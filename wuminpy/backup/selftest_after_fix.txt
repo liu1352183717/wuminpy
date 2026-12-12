@@ -1,0 +1,12 @@
+==== verify.py 自检 ====
+  PASS ok 判 PASS  3/3  0.7s
+  PASS ok 汇总 3/3  3/3  0.7s
+  PASS hang 判 TIMEOUT  宿主硬截止 3s，最后启动的用例：first_case（已执行 1 个用例）
+  PASS hang 后仍继续执行  已执行：ok,hang,trunc,stale
+  PASS trunc 判 ERROR（汇总早写）  2/2  0.7s | 用例未跑完或重复计数：progress 4 例，汇总 2 例
+  PASS stale 判 ERROR（陈旧污染）  结果文件在启动前已存在（陈旧污染）：/sdcard/PYScripts/bridge_tests/runs/20261209-150234-5db0082/suite_stale.
+  PASS 进度逐用例可见  progress 行命中
+  PASS 超时有心跳提示
+  PASS 心跳点名最后启动的用例
+  PASS 报告可序列化
+---- 10/10 ----

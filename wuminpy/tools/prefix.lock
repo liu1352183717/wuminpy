@@ -1,0 +1,21 @@
+# prefix 运行时包的位置与校验值。
+#
+# prefix/ 是交叉编译好的 CPython 运行时（约 108 MB / 6427 个文件），体积太大不进 Git，
+# 只作为 Release 附件发布。首次构建前跑一次：
+#
+#     python wuminpy/tools/fetch_prefix.py
+#
+# 换 CPython 版本时重新跑 tools/pack_prefix.py，把新的 name / sha256 / size 填回来，
+# 并**只在那一次发布**加 --with-prefix 上传；下面的 release 指向挂着该附件的那一版，
+# 日常发版不再重复上传运行时包。
+#
+# 生成方式见 docs/release-process.md。
+
+name = prefix-python3.14-arm64-v8a.zip
+sha256 = 8ef3f14034744542f31143bf96a9dd89fe4bb1c5febc6f90e51fa2cd67f75036
+size = 35120283
+extracted_files = 6427
+extracted_size = 113447218
+release = v2.6.4
+url.1 = https://gitee.com/liu1352183717/wuminpy/releases/download/v2.6.4/prefix-python3.14-arm64-v8a.zip
+url.2 = https://github.com/liu1352183717/wuminpy/releases/download/v2.6.4/prefix-python3.14-arm64-v8a.zip

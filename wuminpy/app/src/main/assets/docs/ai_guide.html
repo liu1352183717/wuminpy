@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WuminPy AI 使用指南</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f7f9fb;--surface:#fff;--soft:#eef3f8;--text:#15202b;--muted:#607181;--line:#d9e2eb;--accent:#0f766e;--accent-strong:#0b5d56;--code-bg:#ffffff;--code-text:#1e293b;--warn:#fff6d8;--warn-text:#6a4a00;--ok:#e2f7e8}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f1419;--surface:#17212b;--soft:#202c37;--text:#e7edf3;--muted:#9fb0bf;--line:#31404f;--accent:#2dd4bf;--accent-strong:#5eead4;--code-bg:#0a0e14;--code-text:#e7edf3;--warn:#3d310b;--warn-text:#f7d86a;--ok:#12351f}}
+    *{box-sizing:border-box;scroll-margin-top:80px}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}
+    a{color:var(--accent);text-decoration:none}
+    main{max-width:980px;margin:0 auto;padding:18px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 18px;margin:-18px -18px 14px;border-bottom:1px solid var(--line)}
+    .back{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;color:var(--accent)}
+    .hero,.content{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px}
+    .hero h1{margin:0 0 8px;font-size:28px}
+    .hero p{margin:0;color:var(--muted)}
+    h2{margin:26px 0 10px;font-size:22px}
+    h3{margin:20px 0 8px;font-size:18px}
+    .note,.warn{border-radius:8px;padding:12px;margin:12px 0}
+    .note{background:var(--soft)}
+    .warn{background:var(--warn);color:var(--warn-text)}
+    .code-block{margin:12px 0;border-radius:8px;overflow:hidden;background:var(--code-bg);border:1px solid var(--line)}
+    .code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--soft)}
+    .copy-btn{border:1px solid var(--line);border-radius:6px;min-width:58px;min-height:28px;padding:0 8px;background:var(--surface);color:var(--accent);font:inherit;font-size:12px;cursor:pointer}
+    .copy-btn:hover{background:var(--accent);color:#fff}
+    .copy-btn:active{transform:scale(0.95)}
+    pre{margin:0;overflow:auto;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.55}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+    code:not(pre code){background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 5px;color:var(--accent-strong)}
+    table{width:100%;border-collapse:collapse;margin:10px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+    th{background:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul,ol{padding-left:24px}
+    li{margin:5px 0}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="python_docs.html#wumin-ai">← 返回主文档</a><span style="color:var(--muted);font-size:14px">AI 专题</span></div>
+  <section class="hero">
+    <h1>AI 使用指南</h1>
+    <p>从普通对话开始，再逐步使用工具调用、记忆、悬浮窗和自动化能力。</p>
+  </section>
+  <section class="content">
+    <h2 id="setup">新手配置顺序</h2>
+    <ol>
+      <li>先配置聊天模型：Provider、Base URL、API Key、Model Name。</li>
+      <li>发送普通问题，确认能返回文本。</li>
+      <li>测试流式输出，确认长回答能持续显示。</li>
+      <li>再开启工具调用，让 AI 读取信息或执行低风险操作。</li>
+      <li>最后配置 Embedding，用于智能记忆。</li>
+    </ol>
+
+    <h2 id="config">模型配置说明</h2>
+    <table>
+      <tr><th>字段</th><th>说明</th><th>常见错误</th></tr>
+      <tr><td>Provider</td><td>模型供应商或兼容协议。</td><td>协议选错会导致请求格式不匹配。</td></tr>
+      <tr><td>Base URL</td><td>API 根地址，OpenAI 兼容一般以 <code>/v1</code> 结尾。</td><td>少写 <code>/v1</code> 或多写接口路径。</td></tr>
+      <tr><td>API Key</td><td>模型访问密钥。</td><td>空格、复制不完整、密钥无权限。</td></tr>
+      <tr><td>Model Name</td><td>聊天模型名。</td><td>模型不存在或账号无权限。</td></tr>
+    </table>
+
+    <h2 id="basic-call">普通脚本调用 LLM</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>ai_call.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ai import call_llm
+
+result = call_llm(
+    provider_idx=0,
+    api_key="你的 API_KEY",
+    base_url="https://api.openai.com/v1",
+    model_name="gpt-4o-mini",
+    messages=[{"role": "user", "content": "用一句话介绍 WuminPy"}],
+)
+
+print(result.get("content"))</code></pre>
+    </div>
+
+    <h2 id="floating">悬浮窗对话</h2>
+    <ul>
+      <li>悬浮窗适合跨应用提问、读取屏幕上下文、执行工具和查看历史。</li>
+      <li>输入框右侧按钮是双态：空闲时发送，运行中停止。</li>
+      <li>停止按钮会标记当前任务取消；长任务和自定义工具应定期检查取消状态。</li>
+      <li>如果气泡偶发不显示，先确认任务是否已经结束、消息是否为空、是否被停止。</li>
+    </ul>
+
+    <h2 id="authorization">工具授权</h2>
+    <table>
+      <tr><th>按钮</th><th>含义</th><th>使用建议</th></tr>
+      <tr><td>允许</td><td>允许当前一次工具调用。</td><td>适合临时读取信息或执行一次操作。</td></tr>
+      <tr><td>本次对话允许</td><td>本会话内同一工具不再重复弹窗。</td><td>适合连续搜索文件、多次自动化点击。</td></tr>
+      <tr><td>拒绝</td><td>拒绝当前工具调用。</td><td>参数不明确、路径不对、操作风险高时使用。</td></tr>
+    </table>
+    <div class="warn">涉及命令执行、文件修改、删除记忆、点击屏幕、打开应用时，先看清楚工具参数再授权。</div>
+
+    <h2 id="memory">记忆系统</h2>
+    <table>
+      <tr><th>工具</th><th>类型</th><th>适合保存什么</th></tr>
+      <tr><td><code>remember</code></td><td>键值记忆</td><td>明确事实、配置、用户偏好。</td></tr>
+      <tr><td><code>recall</code></td><td>键值读取</td><td>按 key 精确读取。</td></tr>
+      <tr><td><code>list_memories</code></td><td>合并列表</td><td>查看键值记忆和向量记忆。</td></tr>
+      <tr><td><code>forget</code></td><td>删除</td><td>删除指定 key 或同名向量记忆。</td></tr>
+      <tr><td><code>smart_remember</code></td><td>向量记忆</td><td>经验总结、长文本、可模糊检索的信息。</td></tr>
+      <tr><td><code>smart_recall</code></td><td>语义检索</td><td>按问题召回相关记忆。</td></tr>
+    </table>
+
+    <h2 id="embedding">Embedding 配置</h2>
+    <p>智能记忆优先使用远程 Embedding。远程不可用时，会降级为本地轻量向量和关键词召回。</p>
+    <table>
+      <tr><th>字段</th><th>说明</th></tr>
+      <tr><td><code>embedding_api_key</code></td><td>Embedding 服务密钥。</td></tr>
+      <tr><td><code>embedding_base_url</code></td><td>OpenAI 兼容 Embedding 服务地址。</td></tr>
+      <tr><td><code>embedding_model</code></td><td>Embedding 模型名，例如 <code>text-embedding-3-small</code>。</td></tr>
+    </table>
+
+    <h2 id="tools">自定义工具建议</h2>
+    <ul>
+      <li>工具参数要清晰，优先使用 JSON 友好的类型。</li>
+      <li>高风险工具必须让用户能看懂执行目标。</li>
+      <li>长任务每隔一段时间检查取消状态。</li>
+      <li>工具返回结果要短而明确，避免把大日志全部塞回对话。</li>
+    </ul>
+
+    <h2 id="troubleshooting">常见失败原因</h2>
+    <h3>聊天模型能用，智能记忆失败</h3>
+    <p>聊天模型和 Embedding 是两套配置。检查 Embedding API Key、Base URL、模型名和服务是否支持 <code>/embeddings</code>。</p>
+    <h3>AI 一直要求授权</h3>
+    <p>点"允许"只授权一次。连续使用同一工具时，可以点"本次对话允许"。</p>
+    <h3>停止后任务还在跑</h3>
+    <p>自定义工具或长循环没有检查取消状态。给循环加取消检查，及时退出。</p>
+
+    <h2 id="resources">相关资源</h2>
+    <ul>
+      <li><a href="python_docs.html#wumin-ai">主文档 - wumin_ai 章节</a></li>
+      <li><a href="troubleshooting.html">故障排查指南</a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const codeBlock = button.closest('.code-block');
+    const code = codeBlock.querySelector('pre code').textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = '已复制';
+      button.style.background = 'var(--ok)';
+      button.style.color = '#fff';
+      button.style.borderColor = 'var(--ok)';
+    } catch (error) {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => {
+      button.textContent = '复制';
+      button.style.background = '';
+      button.style.color = '';
+      button.style.borderColor = '';
+    }, 1500);
+  });
+});
+</script>
+</body>
+</html>

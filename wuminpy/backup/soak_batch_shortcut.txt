@@ -1,0 +1,8 @@
+==== BRIDGE SOAK [batch_shortcut] ====
+rounds=20 proxies_per_round=50 total=1000 ok=True
+  proxy_refs           max=3      limit=512
+  callback_objects     max=250    limit=512
+  callback_types       max=250    limit=256
+  python_proxies       max=0      limit=512
+  python_java_to_py    max=0      limit=512
+saved: backup/soak_batch_shortcut.json

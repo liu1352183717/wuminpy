@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 夜间：浅色状态栏图标 / 浅色导航栏图标 -->
+    <bool name="theme_light_status_bar">false</bool>
+</resources>

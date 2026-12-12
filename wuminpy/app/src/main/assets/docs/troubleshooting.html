@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WuminPy 故障排查指南</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f7f9fb;--surface:#fff;--soft:#eef3f8;--text:#15202b;--muted:#607181;--line:#d9e2eb;--accent:#0f766e;--accent-strong:#0b5d56;--code-bg:#ffffff;--code-text:#1e293b;--warn:#fff6d8;--warn-text:#6a4a00;--ok:#e2f7e8;--ok-text:#14532d;--error:#fee;--error-text:#991b1b}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f1419;--surface:#17212b;--soft:#202c37;--text:#e7edf3;--muted:#9fb0bf;--line:#31404f;--accent:#2dd4bf;--accent-strong:#5eead4;--code-bg:#0a0e14;--code-text:#e7edf3;--warn:#3d310b;--warn-text:#f7d86a;--ok:#12351f;--ok-text:#86efac;--error:#3e1212;--error-text:#fca5a5}}
+    *{box-sizing:border-box;scroll-margin-top:80px}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}a{color:var(--accent);text-decoration:none}main{max-width:1080px;margin:0 auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 18px;margin:-18px -18px 14px;border-bottom:1px solid var(--line)}.back{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;color:var(--accent)}.hero,.content{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px}.hero h1{margin:0 0 8px;font-size:28px}.hero p{margin:0;color:var(--muted)}h2{margin:26px 0 10px;font-size:22px}h3{margin:20px 0 8px;font-size:18px}.problem{border:1px solid #dc2626;border-left:4px solid #dc2626;border-radius:8px;padding:14px;margin:16px 0;background:var(--error)}.problem h3{margin:0 0 8px;color:var(--error-text)}.solution{border:1px solid #16a34a;border-left:4px solid #16a34a;border-radius:8px;padding:14px;margin:10px 0 16px;background:var(--ok)}.solution h4{margin:0 0 8px}.note,.warn{border-radius:8px;padding:12px;margin:12px 0}.note{background:var(--soft)}.warn{background:var(--warn);color:var(--warn-text)}.code-block{margin:12px 0;border-radius:8px;overflow:hidden;background:var(--code-bg);border:1px solid var(--line)}.code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--soft)}.copy-btn{border:1px solid var(--line);border-radius:6px;min-width:58px;min-height:28px;padding:0 8px;background:var(--surface);color:var(--accent);font:inherit;font-size:12px;cursor:pointer}.copy-btn:hover{background:var(--accent);color:#fff}.copy-btn:active{transform:scale(0.95)}pre{margin:0;overflow:auto;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.55}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code:not(pre code){background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 5px;color:var(--accent-strong)}table{width:100%;border-collapse:collapse;margin:10px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:var(--soft)}tr:last-child td{border-bottom:0}ol,ul{padding-left:24px}li{margin:5px 0}.checklist{list-style:none;padding-left:0}.checklist li::before{content:"☐ ";color:var(--accent);font-weight:700;margin-right:6px}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="python_docs.html">← 返回主文档</a></div>
+  <section class="hero">
+    <h1>🔧 故障排查指南</h1>
+    <p>遇到问题不要慌，按照这个指南逐步排查，90% 的问题都能快速解决。</p>
+  </section>
+
+  <section class="content">
+    <h2>🎯 排查通用流程</h2>
+    <ol>
+      <li><strong>查看日志：</strong>底部输出窗口的最后几行通常包含关键错误信息</li>
+      <li><strong>确认错误类型：</strong>ModuleNotFoundError、PermissionError、SyntaxError 等</li>
+      <li><strong>定位错误位置：</strong>错误信息会显示文件名和行号</li>
+      <li><strong>对照本指南：</strong>找到对应的错误类型和解决方案</li>
+      <li><strong>最小化测试：</strong>用最简单的代码验证是环境问题还是脚本问题</li>
+    </ol>
+
+    <h2>❌ 常见错误速查</h2>
+
+    <div class="problem">
+      <h3>ModuleNotFoundError: No module named 'xxx'</h3>
+      <p><strong>错误含义：</strong>Python 找不到指定的模块</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 解决方案</h4>
+      <table>
+        <tr><th>模块类型</th><th>解决方法</th></tr>
+        <tr><td>标准库（如 json, os, pathlib）</td><td>应该可以直接导入，检查拼写是否正确</td></tr>
+        <tr><td>第三方库（如 requests）</td><td>终端运行：<code>pip install requests</code></td></tr>
+        <tr><td>wumin 相关模块</td><td>已内置，检查导入语句是否正确</td></tr>
+        <tr><td>自定义模块</td><td>确认文件在同一目录或 sys.path 中</td></tr>
+      </table>
+      <h4>验证方法</h4>
+      <div class="code-block">
+        <div class="code-bar"><span>check_module.py</span><button class="copy-btn">复制</button></div>
+        <pre><code>try:
+    import requests
+    print("requests 已安装，版本:", requests.__version__)
+except ImportError:
+    print("requests 未安装，请运行: pip install requests")</code></pre>
+      </div>
+    </div>
+
+    <div class="problem">
+      <h3>PermissionError: Permission denied</h3>
+      <p><strong>错误含义：</strong>没有权限访问指定路径或文件</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 解决方案</h4>
+      <ol>
+        <li>不要写入系统目录（如 /system, /data/data/其他应用）</li>
+        <li>优先使用脚本所在目录或 App 私有目录</li>
+        <li>访问外部存储需要存储权限</li>
+      </ol>
+      <h4>推荐路径</h4>
+      <div class="code-block">
+        <div class="code-bar"><span>safe_path.py</span><button class="copy-btn">复制</button></div>
+        <pre><code>from wumin import files
+from pathlib import Path
+
+# 方案1：使用 App 私有目录（推荐）
+safe_path = files.path("mydata.txt")
+files.write_text(safe_path, "内容")
+
+# 方案2：使用脚本当前目录
+script_dir = Path.cwd()
+file_path = script_dir / "output.txt"
+file_path.write_text("内容", encoding="utf-8")</code></pre>
+      </div>
+    </div>
+
+    <div class="problem">
+      <h3>FileNotFoundError: No such file or directory</h3>
+      <p><strong>错误含义：</strong>指定的文件或目录不存在</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 解决方案</h4>
+      <ol>
+        <li>检查文件路径是否正确（注意大小写）</li>
+        <li>使用绝对路径或确认当前工作目录</li>
+        <li>创建文件前确保父目录存在</li>
+      </ol>
+      <h4>调试代码</h4>
+      <div class="code-block">
+        <div class="code-bar"><span>debug_path.py</span><button class="copy-btn">复制</button></div>
+        <pre><code>from pathlib import Path
+
+# 查看当前工作目录
+print("当前目录:", Path.cwd())
+
+# 列出当前目录所有文件
+for item in Path.cwd().iterdir():
+    print(item.name)
+
+# 检查文件是否存在
+file = Path("demo.txt")
+if file.exists():
+    print("文件存在")
+else:
+    print("文件不存在，准备创建")
+    file.write_text("新文件", encoding="utf-8")</code></pre>
+      </div>
+    </div>
+
+    <div class="problem">
+      <h3>SyntaxError: invalid syntax</h3>
+      <p><strong>错误含义：</strong>Python 语法错误</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 常见原因</h4>
+      <ul>
+        <li>括号、引号不匹配</li>
+        <li>缩进不一致（混用 Tab 和空格）</li>
+        <li>关键字拼写错误</li>
+        <li>中文标点符号（如中文逗号、冒号）</li>
+      </ul>
+      <h4>检查清单</h4>
+      <ul class="checklist">
+        <li>所有左括号都有对应的右括号</li>
+        <li>字符串引号成对出现</li>
+        <li>缩进统一使用 4 个空格</li>
+        <li>没有使用中文标点符号</li>
+        <li>if/for/def 后面有冒号</li>
+      </ul>
+    </div>
+
+    <div class="problem">
+      <h3>IndentationError: unexpected indent</h3>
+      <p><strong>错误含义：</strong>缩进错误</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 解决方案</h4>
+      <ol>
+        <li>统一使用 4 个空格缩进，不要混用 Tab</li>
+        <li>同一代码块的缩进必须一致</li>
+        <li>函数、类、if/for 内部代码要缩进</li>
+      </ol>
+      <h4>正确示例</h4>
+      <pre><code>def greet(name):
+    if name:
+        print(f"Hello {name}")
+    else:
+        print("Hello World")
+
+greet("Alice")</code></pre>
+    </div>
+
+    <div class="problem">
+      <h3>UnicodeDecodeError</h3>
+      <p><strong>错误含义：</strong>文件编码不匹配</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 解决方案</h4>
+      <pre><code>from pathlib import Path
+
+# 方案1：指定 UTF-8 编码（推荐）
+content = Path("file.txt").read_text(encoding="utf-8")
+
+# 方案2：忽略无法解码的字符
+content = Path("file.txt").read_text(encoding="utf-8", errors="ignore")
+
+# 方案3：替换无法解码的字符
+content = Path("file.txt").read_text(encoding="utf-8", errors="replace")</code></pre>
+    </div>
+
+    <div class="problem">
+      <h3>ImportError: cannot load shared object / lib*.so</h3>
+      <p><strong>错误含义：</strong>动态库加载失败</p>
+    </div>
+    <div class="solution">
+      <h4>✅ 可能原因</h4>
+      <ol>
+        <li>动态库不存在或路径错误</li>
+        <li>动态库架构与设备不匹配（如 x86 库用在 arm64 设备）</li>
+        <li>缺少依赖的其他动态库</li>
+      </ol>
+      <h4>检查步骤</h4>
+      <pre><code>import platform
+print("当前架构:", platform.machine())
+# arm64 设备需要 arm64-v8a 的 .so 文件</code></pre>
+      <div class="note">纯 Python 包不会有这个问题。优先选择纯 Python 实现的第三方库。</div>
+    </div>
+
+    <h2>🤖 自动化相关问题</h2>
+
+    <div class="problem">
+      <h3>无障碍服务未启动 / 自动化不执行</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 解决步骤</h4>
+      <ol>
+        <li>进入系统设置 → 无障碍 → WuminPy，开启服务</li>
+        <li>部分手机系统会自动关闭无障碍，需要在电池优化中添加白名单</li>
+        <li>脚本中检查服务状态</li>
+      </ol>
+      <pre><code>from wumin_auto import is_service_ready, openAccessibilitySettings
+
+if not is_service_ready():
+    print("请开启无障碍服务")
+    openAccessibilitySettings()
+else:
+    print("无障碍服务已就绪")
+    # 执行自动化操作</code></pre>
+    </div>
+
+    <div class="problem">
+      <h3>找不到控件 / findOne 返回 None</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 排查步骤</h4>
+      <ol>
+        <li>确认目标应用界面已打开</li>
+        <li>使用 <code>dump()</code> 查看当前屏幕控件树</li>
+        <li>检查文字、id 是否完全匹配（注意空格和换行）</li>
+        <li>增加超时时间或使用 <code>textContains</code></li>
+      </ol>
+      <pre><code>from wumin_auto import *
+
+# 打印控件树到日志
+dump()
+
+# 更宽松的查找
+btn = textContains("确定").findOne(5000)
+if btn:
+    btn.click()
+else:
+    print("5秒内未找到包含'确定'的控件")</code></pre>
+    </div>
+
+    <h2>🎨 UI 相关问题</h2>
+
+    <div class="problem">
+      <h3>悬浮窗不显示</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 检查清单</h4>
+      <ul class="checklist">
+        <li>已授予"显示在其他应用上层"权限</li>
+        <li>脚本确实执行到了 <code>show()</code> 方法</li>
+        <li>悬浮窗坐标在屏幕范围内</li>
+        <li>悬浮窗尺寸不为 0</li>
+      </ul>
+      <pre><code>from wumin import android
+from wumin_ui.floating import FloatingWindow
+
+# 检查权限
+if not android.can_draw_overlays():
+    print("未授予悬浮窗权限")
+    android.open_overlay_settings()
+else:
+    print("悬浮窗权限已授予")
+    # 创建悬浮窗</code></pre>
+    </div>
+
+    <div class="problem">
+      <h3>AlertDialog / 页面不显示</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 原因分析</h4>
+      <p>Dialog 和 Activity 页面需要 Activity Context，后台脚本可能拿不到。</p>
+      <h4>解决方案</h4>
+      <pre><code>from wumin.context import get_current_context
+from wumin import android
+
+# 方案1：优先使用 Activity Context
+ctx = get_current_context(prefer_activity=True)
+if ctx is None:
+    android.toast("当前无可用 Activity")
+else:
+    # 创建 Dialog 或页面
+
+# 方案2：改用悬浮窗或 Toast
+android.toast("这是一个提示")</code></pre>
+    </div>
+
+    <h2>🤖 AI 相关问题</h2>
+
+    <div class="problem">
+      <h3>AI 无法连接 / 请求超时</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 检查清单</h4>
+      <ul class="checklist">
+        <li>API Key 正确且有效</li>
+        <li>Base URL 正确（OpenAI 兼容通常以 /v1 结尾）</li>
+        <li>模型名称正确</li>
+        <li>网络可以访问 API 地址</li>
+        <li>没有达到配额限制</li>
+      </ul>
+      <h4>测试代码</h4>
+      <pre><code>from wumin_ai import call_llm
+
+try:
+    result = call_llm(
+        provider_idx=0,
+        api_key="你的API_KEY",
+        base_url="https://api.openai.com/v1",
+        model_name="gpt-4o-mini",
+        messages=[{"role": "user", "content": "Hello"}],
+        stream=False,
+    )
+    print("连接成功:", result.get("content"))
+except Exception as e:
+    print("连接失败:", e)</code></pre>
+    </div>
+
+    <div class="problem">
+      <h3>智能记忆提示远程 Embedding 不可用</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 说明</h4>
+      <p>智能记忆优先使用远程 Embedding，失败时自动降级为本地向量。</p>
+      <h4>检查配置</h4>
+      <ul>
+        <li><code>embedding_api_key</code> 是否正确</li>
+        <li><code>embedding_base_url</code> 是否支持 /embeddings 接口</li>
+        <li><code>embedding_model</code> 模型名是否正确</li>
+      </ul>
+      <div class="note">降级后基础对话不受影响，只是向量检索能力减弱。</div>
+    </div>
+
+    <h2>📦 打包 APK 问题</h2>
+
+    <div class="problem">
+      <h3>独立 APK 提示 ModuleNotFoundError</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 原因</h4>
+      <p>依赖没有被打包进去，尤其是动态导入的模块。</p>
+      <h4>解决方法</h4>
+      <ol>
+        <li>回到打包依赖选择页</li>
+        <li>手动勾选缺失的模块</li>
+        <li>如果是字符串变量动态导入，考虑改为普通 import</li>
+        <li>或选择"完整运行时"方案</li>
+      </ol>
+    </div>
+
+    <div class="problem">
+      <h3>独立 APK 一闪而过 / 白屏</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 调试方法</h4>
+      <ol>
+        <li>给入口脚本加异常捕获模板</li>
+        <li>确保脚本有明确输出或界面</li>
+        <li>普通脚本如果没有输出会快速退出</li>
+      </ol>
+      <pre><code>import traceback
+
+def main():
+    print("独立 APK 启动")
+    # 你的代码
+    print("执行完成")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()
+    finally:
+        input("按回车退出...")  # 保持窗口（仅调试用）</code></pre>
+    </div>
+
+    <div class="problem">
+      <h3>独立 APK 自动化/悬浮窗不工作</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 重要提示</h4>
+      <p><strong>独立 APK 是另一个应用</strong>，权限状态不会从主 App 继承。</p>
+      <h4>解决方法</h4>
+      <ol>
+        <li>在独立 APK 中重新开启无障碍服务</li>
+        <li>在独立 APK 中重新授予悬浮窗权限</li>
+        <li>脚本中引导用户授权</li>
+      </ol>
+    </div>
+
+    <h2>🛠️ 终端和 pip 问题</h2>
+
+    <div class="problem">
+      <h3>pip install 失败</h3>
+    </div>
+    <div class="solution">
+      <h4>✅ 常见原因</h4>
+      <table>
+        <tr><th>错误信息</th><th>原因</th><th>解决方法</th></tr>
+        <tr><td>No module named pip</td><td>pip 未安装</td><td>重新安装 Python 环境</td></tr>
+        <tr><td>connection timeout</td><td>网络问题</td><td>检查网络或换源</td></tr>
+        <tr><td>requires cmake/ninja</td><td>需要编译工具</td><td>选择纯 Python 包</td></tr>
+        <tr><td>no matching distribution</td><td>包不存在或名称错误</td><td>检查包名拼写</td></tr>
+      </table>
+      <h4>推荐做法</h4>
+      <ul>
+        <li>优先选择纯 Python 包</li>
+        <li>查看包的文档确认是否支持 Android</li>
+        <li>安装时查看完整日志</li>
+      </ul>
+    </div>
+
+    <h2>🔍 通用调试技巧</h2>
+
+    <h3>1. 打印调试信息</h3>
+    <pre><code># 打印变量类型和值
+var = [1, 2, 3]
+print(f"类型: {type(var)}, 值: {var}")
+
+# 打印对象所有属性
+obj = some_object
+print(dir(obj))</code></pre>
+
+    <h3>2. 逐步验证</h3>
+    <pre><code>print("步骤1: 开始执行")
+# 代码段1
+print("步骤2: 完成导入")
+# 代码段2
+print("步骤3: 处理完成")</code></pre>
+
+    <h3>3. 最小化测试</h3>
+    <p>如果复杂脚本出错，创建一个只包含问题代码的最小脚本单独测试。</p>
+
+    <h3>4. 查看完整错误</h3>
+    <pre><code>import traceback
+import sys
+
+try:
+    # 你的代码
+    pass
+except Exception as e:
+    print("错误类型:", type(e).__name__)
+    print("错误信息:", str(e))
+    print("\n完整堆栈:")
+    traceback.print_exc()
+    print("\nPython 版本:", sys.version)</code></pre>
+
+    <h2>❓ 仍然无法解决？</h2>
+    <div class="warn">
+      <p>如果按照本指南仍无法解决问题，请记录以下信息：</p>
+      <ul>
+        <li>完整的错误信息（包括堆栈跟踪）</li>
+        <li>复现问题的最小脚本</li>
+        <li>设备型号和 Android 版本</li>
+        <li>WuminPy 版本号</li>
+        <li>是主 App 还是打包后的 APK</li>
+      </ul>
+      <p>这些信息有助于快速定位问题。</p>
+    </div>
+
+  </section>
+
+  <div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0">
+    WuminPy 故障排查指南 · 版本 1.0 · 2026-06
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const codeBlock = button.closest('.code-block');
+    const code = codeBlock.querySelector('pre code').textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = '已复制';
+      button.style.background = 'var(--ok)';
+      button.style.color = 'var(--ok-text)';
+      button.style.borderColor = 'var(--ok)';
+    } catch (error) {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => {
+      button.textContent = '复制';
+      button.style.background = '';
+      button.style.color = '';
+      button.style.borderColor = '';
+    }, 1500);
+  });
+});
+</script>
+</body>
+</html>

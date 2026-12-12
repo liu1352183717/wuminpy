@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    中性容器底：8dp 圆角 + 1dp 描边。
+
+    原名 app_bg_badge_neutral 是个误导——它被当作「角标」用过，
+    但实际上 11 处引用里只有 2 处是标签，其余是 40/72dp 图标容器、
+    Spinner 背景、路径栏和提示文字底色。真正的标签已经改用
+    app_bg_chip_neutral / Widget.Wuminpy.StatusChip（药丸形），
+    所以这里改名成中性容器，名字与用途一致。
+
+    新的角标请用 Widget.Wuminpy.StatusChip，不要再拿这张做 badge。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/colorSurfaceContainerHigh" />
+    <corners android:radius="@dimen/radius_8" />
+    <stroke
+        android:width="1dp"
+        android:color="?attr/colorOutlineVariant" />
+</shape>

@@ -1,0 +1,220 @@
+{
+ "ok": false,
+ "max_regression_pct": 20.0,
+ "missing_metrics": [],
+ "failed": [
+  {
+   "name": "constructor",
+   "baseline_us": 4.166,
+   "current_us": 5.624,
+   "delta_pct": 35.0,
+   "regression": true
+  },
+  {
+   "name": "ctor_string",
+   "baseline_us": 5.341,
+   "current_us": 7.21,
+   "delta_pct": 34.99,
+   "regression": true
+  },
+  {
+   "name": "instance_noargs",
+   "baseline_us": 2.199,
+   "current_us": 2.969,
+   "delta_pct": 35.02,
+   "regression": true
+  },
+  {
+   "name": "instance_str",
+   "baseline_us": 3.123,
+   "current_us": 4.216,
+   "delta_pct": 35.0,
+   "regression": true
+  },
+  {
+   "name": "list_add",
+   "baseline_us": 3.124,
+   "current_us": 4.217,
+   "delta_pct": 34.99,
+   "regression": true
+  },
+  {
+   "name": "object_return",
+   "baseline_us": 3.594,
+   "current_us": 4.852,
+   "delta_pct": 35.0,
+   "regression": true
+  },
+  {
+   "name": "static_field",
+   "baseline_us": 1.233,
+   "current_us": 1.665,
+   "delta_pct": 35.04,
+   "regression": true
+  },
+  {
+   "name": "static_float",
+   "baseline_us": 1.494,
+   "current_us": 2.017,
+   "delta_pct": 35.01,
+   "regression": true
+  },
+  {
+   "name": "static_int2",
+   "baseline_us": 1.61,
+   "current_us": 2.174,
+   "delta_pct": 35.03,
+   "regression": true
+  },
+  {
+   "name": "static_noargs",
+   "baseline_us": 1.888,
+   "current_us": 2.549,
+   "delta_pct": 35.01,
+   "regression": true
+  }
+ ],
+ "rows": [
+  {
+   "name": "constructor",
+   "baseline_us": 4.166,
+   "current_us": 5.624,
+   "delta_pct": 35.0,
+   "regression": true
+  },
+  {
+   "name": "ctor_string",
+   "baseline_us": 5.341,
+   "current_us": 7.21,
+   "delta_pct": 34.99,
+   "regression": true
+  },
+  {
+   "name": "instance_noargs",
+   "baseline_us": 2.199,
+   "current_us": 2.969,
+   "delta_pct": 35.02,
+   "regression": true
+  },
+  {
+   "name": "instance_str",
+   "baseline_us": 3.123,
+   "current_us": 4.216,
+   "delta_pct": 35.0,
+   "regression": true
+  },
+  {
+   "name": "list_add",
+   "baseline_us": 3.124,
+   "current_us": 4.217,
+   "delta_pct": 34.99,
+   "regression": true
+  },
+  {
+   "name": "object_return",
+   "baseline_us": 3.594,
+   "current_us": 4.852,
+   "delta_pct": 35.0,
+   "regression": true
+  },
+  {
+   "name": "static_field",
+   "baseline_us": 1.233,
+   "current_us": 1.665,
+   "delta_pct": 35.04,
+   "regression": true
+  },
+  {
+   "name": "static_float",
+   "baseline_us": 1.494,
+   "current_us": 2.017,
+   "delta_pct": 35.01,
+   "regression": true
+  },
+  {
+   "name": "static_int2",
+   "baseline_us": 1.61,
+   "current_us": 2.174,
+   "delta_pct": 35.03,
+   "regression": true
+  },
+  {
+   "name": "static_noargs",
+   "baseline_us": 1.888,
+   "current_us": 2.549,
+   "delta_pct": 35.01,
+   "regression": true
+  }
+ ],
+ "baseline": "tests/bridge/bench_baseline.json",
+ "current_files": [
+  "backup/bench_regression_fake1.json",
+  "backup/bench_regression_fake2.json",
+  "backup/bench_regression_fake3.json"
+ ],
+ "runs_count": 3,
+ "current_median_us": {
+  "static_noargs": 2.549,
+  "static_int2": 2.174,
+  "static_field": 1.665,
+  "instance_noargs": 2.969,
+  "instance_str": 4.216,
+  "constructor": 5.624,
+  "list_add": 4.217,
+  "object_return": 4.852,
+  "static_float": 2.017,
+  "ctor_string": 7.21
+ },
+ "per_metric_runs": {
+  "static_noargs": [
+   2.53,
+   2.568,
+   2.549
+  ],
+  "static_int2": [
+   2.157,
+   2.19,
+   2.174
+  ],
+  "static_field": [
+   1.652,
+   1.677,
+   1.665
+  ],
+  "instance_noargs": [
+   2.947,
+   2.991,
+   2.969
+  ],
+  "instance_str": [
+   4.185,
+   4.247,
+   4.216
+  ],
+  "constructor": [
+   5.582,
+   5.666,
+   5.624
+  ],
+  "list_add": [
+   4.186,
+   4.249,
+   4.217
+  ],
+  "object_return": [
+   4.816,
+   4.888,
+   4.852
+  ],
+  "static_float": [
+   2.002,
+   2.032,
+   2.017
+  ],
+  "ctor_string": [
+   7.157,
+   7.264,
+   7.21
+  ]
+ }
+}

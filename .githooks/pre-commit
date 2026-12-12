@@ -1,0 +1,14 @@
+#!/bin/sh
+# 提交前闸门（对应 docs/code-review-standard.md §3.4 闸一）
+#
+# 启用一次即可：git config core.hooksPath .githooks
+# 临时跳过（不推荐）：git commit --no-verify
+#
+# 只检查本次改动涉及的源码，秒级返回；全量检查交给 CI。
+
+set -e
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root/wuminpy" || exit 1
+
+python tools/quality_gate.py --changed

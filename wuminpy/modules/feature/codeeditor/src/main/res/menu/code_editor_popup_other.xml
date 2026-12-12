@@ -1,0 +1,26 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/editor_popup_action"
+        android:title="项目" />
+    <item
+        android:id="@+id/other_popup_build"
+        android:title="打包单文件" />
+    <item
+        android:id="@+id/other_popup_search_java"
+        android:title="搜索Java包/类" />
+    <item
+        android:id="@+id/other_popup_search_python"
+        android:title="搜索Python包" />
+    <item
+        android:id="@+id/other_popup_file_info"
+        android:title="信息" />
+    <item
+        android:id="@+id/other_popup_font_size"
+        android:title="字体大小" />
+    <item
+        android:id="@+id/other_popup_editor_theme"
+        android:title="编辑器主题" />
+    <item
+        android:id="@+id/other_popup_other_open"
+        android:title="用其他应用打开" />
+</menu>

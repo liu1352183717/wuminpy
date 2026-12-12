@@ -1,0 +1,14 @@
+{
+  "name": "check_accessibility",
+  "description": "检查手机无障碍服务是否已开启。在执行任何手机操作（点击、滑动、截图等）之前，应先调用此工具确认无障碍服务可用。",
+  "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "check_accessibility"
+  }
+}

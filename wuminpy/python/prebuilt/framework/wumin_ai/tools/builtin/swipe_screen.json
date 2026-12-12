@@ -1,0 +1,20 @@
+{
+  "name": "swipe_screen",
+  "description": "在屏幕上从一点滑动到另一点。常用场景：向上滑动=浏览内容 (y1>y2)，向下滑动=回到顶部 (y1<y2)，左右滑动=切换页面。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "x1": {"type": "integer", "description": "起始 X 坐标"},
+      "y1": {"type": "integer", "description": "起始 Y 坐标"},
+      "x2": {"type": "integer", "description": "结束 X 坐标"},
+      "y2": {"type": "integer", "description": "结束 Y 坐标"},
+      "duration": {"type": "integer", "description": "滑动时长（毫秒），默认 300", "default": 300}
+    },
+    "required": ["x1", "y1", "x2", "y2"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "swipe_screen"
+  }
+}

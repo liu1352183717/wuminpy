@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 顶栏 4：AI 悬浮对话（气泡 + 星芒）。气泡放大到 19.8×17.4，主线 1.6、星芒 1.4。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4.8,3.9h14.4a2.6,2.6 0 0 1,2.6 2.6v8.4a2.6,2.6 0 0 1,-2.6 2.6H10.3L5.6,21.3v-3.8H4.8a2.6,2.6 0 0 1,-2.6 -2.6V6.5a2.6,2.6 0 0 1,2.6 -2.6z"
+        android:strokeColor="?attr/colorPrimary"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M15.8,6.9l0.85,2.1 2.1,0.85 -2.1,0.85 -0.85,2.1 -0.85,-2.1 -2.1,-0.85 2.1,-0.85z"
+        android:strokeColor="?attr/colorPrimary"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.4" />
+</vector>

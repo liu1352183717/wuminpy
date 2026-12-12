@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="@drawable/code_bg_floating_mini"
+    android:elevation="8dp">
+
+    <ImageView
+        android:id="@+id/iv_ai_icon"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="center"
+        android:src="@drawable/code_ic_ai_assistant"
+        app:tint="@android:color/white" />
+
+</FrameLayout>

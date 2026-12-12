@@ -1,0 +1,119 @@
+{
+  "version": 2,
+  "manual_scripts": {
+    "02_ui/10_ui_controls.ui.py": "interactive UI script",
+    "02_ui/11_ui_dialog_floating.ui.py": "interactive UI script",
+    "02_ui/14_ui_list_form.ui.py": "interactive UI script",
+    "02_ui/15_ui_toggle_settings.ui.py": "interactive UI script",
+    "02_ui/16_ui_scroll.ui.py": "interactive UI script",
+    "02_ui/17_ui_counter.ui.py": "interactive UI script",
+    "02_ui/18_ui_todo.ui.py": "interactive UI script",
+    "02_ui/19_ui_form_validation.ui.py": "interactive UI script",
+    "02_ui/20_ui_settings_persist.ui.py": "interactive UI script",
+    "02_ui/21_ui_dynamic_rows.ui.py": "interactive UI script",
+    "02_ui/22_ui_progress.ui.py": "interactive UI script",
+    "02_ui/23_ui_about.ui.py": "interactive UI script",
+    "02_ui/24_ui_card_list.ui.py": "interactive UI script",
+    "02_ui/25_ui_search_filter.ui.py": "interactive UI script",
+    "02_ui/26_ui_navigation.ui.py": "interactive UI script",
+    "02_ui/27_ui_step_form.ui.py": "interactive UI script",
+    "02_ui/28_ui_preferences.ui.py": "interactive UI script",
+    "02_ui/29_ui_reactive.ui.py": "interactive UI script",
+    "02_ui/30_ui_compact_syntax.ui.py": "interactive UI script",
+    "02_ui/31_ui_bound_controls.ui.py": "interactive UI script",
+    "02_ui/32_ui_weights.ui.py": "interactive UI script",
+    "02_ui/33_ui_conditional.ui.py": "interactive UI script",
+    "02_ui/34_ui_for_list.ui.py": "interactive UI script",
+    "02_ui/35_ui_lifecycle_permissions.ui.py": "interactive UI script",
+    "02_ui/36_ui_complex_dashboard.ui.py": "interactive UI script",
+    "02_ui/37_ui_nav_shell.ui.py": "interactive UI script",
+    "03_automation/22_auto_form_workflow.py": "depends on current screen editable field",
+    "03_automation/25_auto_screenshot.py": "screenshot action depends on device screencap permissions",
+    "03_automation/26_auto_gesture_tour.py": "automation gestures require current screen context",
+    "03_automation/27_auto_find_and_click.py": "automation click depends on current screen content",
+    "04_plugins/33_plugin_template.py": "copyable template, not a runnable example",
+    "05_ai/43_mcp_stdio_server.py": "stdio MCP server example, not an Android one-shot script",
+    "06_packaging/example_project/main.py": "WuminPy project template entry",
+    "00_docs/run_tests.py": "local example test runner"
+  },
+  "groups": {
+    "examples": {
+      "testlib_jar": "01_basics/testlib.jar",
+      "scripts": [
+        {"name": "01_basics/00_environment_diagnostics.py", "marker": "FIX_ENV_DIAGNOSTICS_OK", "timeout": 3},
+        {"name": "01_basics/00_smoke_basic.py", "marker": "SMOKE_BASIC_OK", "timeout": 3},
+        {"name": "01_basics/01_thread_timer.py", "marker": "THREAD_TIMER_OK", "timeout": 3},
+        {"name": "01_basics/02_files_json_cache.py", "marker": "FILES_JSON_CACHE_OK", "timeout": 3},
+        {"name": "01_basics/03_android_device_intent.py", "marker": "ANDROID_DEVICE_INTENT_OK", "timeout": 3},
+        {"name": "01_basics/04_bridge_java_api.py", "marker": "BRIDGE_JAVA_API_OK", "timeout": 3},
+        {"name": "01_basics/07_errors_logging.py", "marker": "ERRORS_LOGGING_OK", "timeout": 3},
+        {"name": "01_basics/08_sqlite_crud.py", "marker": "SQLITE_CRUD_OK", "timeout": 3},
+        {"name": "01_basics/09_async_basic.py", "marker": "ASYNC_BASIC_OK", "timeout": 3},
+        {"name": "01_basics/10_files_ops.py", "marker": "FILES_OPS_OK", "timeout": 3},
+        {"name": "01_basics/11_data_formats.py", "marker": "DATA_FORMATS_OK", "timeout": 3},
+        {"name": "01_basics/12_crypto_codec.py", "marker": "CRYPTO_CODEC_OK", "timeout": 3},
+        {"name": "01_basics/13_collections_regex.py", "marker": "COLLECTIONS_REGEX_OK", "timeout": 3},
+        {"name": "06_packaging/50_packaging_requirements.py", "marker": "PACKAGING_REQUIREMENTS_OK", "timeout": 3},
+        {"name": "06_packaging/51_native_so_loading.py", "marker": "TEST_NCNN_PATTERN_OK", "timeout": 3},
+        {"name": "06_packaging/52_build_profile_example.py", "marker": "PACKAGING_PROFILE_EXAMPLE_OK", "timeout": 3},
+        {"name": "06_packaging/53_packaging_metadata.py", "marker": "PACKAGING_METADATA_OK", "timeout": 3},
+        {"name": "07_testing/60_regression_suite.py", "marker": "REGRESSION_SUITE_OK", "timeout": 3},
+        {"name": "07_testing/61_pressure_test.py", "marker": "PRESSURE_TEST_OK", "timeout": 3},
+        {"name": "07_testing/62_assert_patterns.py", "marker": "ASSERT_PATTERNS_OK", "timeout": 3}
+      ]
+    },
+    "extended": {
+      "testlib_jar": "01_basics/testlib.jar",
+      "scripts": [
+        {"name": "01_basics/05_loader_jar_demo.py", "marker": "LOADER_JAR_DEMO_OK", "timeout": 4},
+        {"name": "03_automation/20_auto_status.py", "marker": "AUTO_STATUS_OK", "timeout": 4},
+        {"name": "03_automation/23_auto_inspector_package_check.py", "marker": "AUTO_INSPECTOR_PACKAGE_OK", "timeout": 3},
+        {"name": "03_automation/24_auto_inspector_legacy_check.py", "marker": "AUTO_LEGACY_INSPECTOR_OK", "timeout": 3},
+        {"name": "04_plugins/30_plugin_sdk.py", "marker": "PLUGIN_SDK_OK", "timeout": 4},
+        {"name": "04_plugins/31_plugin_client_calls.py", "marker": "PLUGIN_CLIENT_CALLS_OK", "timeout": 4},
+        {"name": "04_plugins/32_plugin_manifest_example.py", "marker": "PLUGIN_MANIFEST_EXAMPLE_OK", "timeout": 3},
+        {"name": "04_plugins/35_plugin_network_service.py", "marker": "TEST_NETWORK_PLUGIN_OK", "timeout": 6},
+        {"name": "04_plugins/36_plugin_sysinfo_service.py", "marker": "TEST_SYSINFO_PLUGIN_OK", "timeout": 4},
+        {"name": "04_plugins/37_plugin_calculator.py", "marker": "PLUGIN_CALCULATOR_OK", "timeout": 3},
+        {"name": "04_plugins/34_plugin_clipboard_service.py", "marker": "PLUGIN_CLIPBOARD_SERVICE_OK", "timeout": 3},
+        {"name": "04_plugins/38_plugin_echo_service.py", "marker": "PLUGIN_ECHO_SERVICE_OK", "timeout": 3},
+        {"name": "05_ai/40_ai_package_check.py", "marker": "AI_PACKAGE_CHECK_OK", "timeout": 4},
+        {"name": "05_ai/41_ai_tools_demo.py", "marker": "AI_TOOLS_DEMO_OK", "timeout": 4},
+        {"name": "05_ai/42_ai_memory_vector_demo.py", "marker": "AI_MEMORY_VECTOR_DEMO_OK", "timeout": 4},
+        {"name": "05_ai/44_ai_file_search_demo.py", "marker": "AI_FILE_SEARCH_DEMO_OK", "timeout": 4}
+      ]
+    },
+    "optional": {
+      "demo_apk": "app/src/main/assets/template.apk",
+      "scripts": [
+        {"name": "01_basics/05_loader_apk_demo.py", "marker": "CALL_APK_DEMO_OK", "timeout": 5},
+        {"name": "01_basics/06_network_http_json.py", "marker": "NETWORK_HTTP_JSON_OK", "timeout": 6},
+        {"name": "03_automation/21_auto_query_actions.py", "marker": "AUTO_QUERY_ACTIONS_OK", "timeout": 5},
+        {"name": "05_ai/45_ai_web_tools_demo.py", "marker": "AI_WEB_TOOLS_DEMO_OK", "timeout": 8}
+      ]
+    },
+    "ui": {
+      "activity": "com.wumin.ui.PythonUIActivity",
+      "scripts": [
+        {"name": "02_ui/12_ui_dashboard.ui.py", "timeout": 3},
+        {"name": "02_ui/13_ui_login_form.ui.py", "timeout": 3}
+      ]
+    },
+    "ui_gallery": {
+      "activity": "com.wumin.ui.PythonUIActivity",
+      "scripts": [
+        {"name": "02_ui/38_ui_hello_card.ui.py", "marker": "UI_EXAMPLE_38_OK", "timeout": 2},
+        {"name": "02_ui/39_ui_profile_card.ui.py", "marker": "UI_EXAMPLE_39_OK", "timeout": 2},
+        {"name": "02_ui/40_ui_color_theme.ui.py", "marker": "UI_EXAMPLE_40_OK", "timeout": 2},
+        {"name": "02_ui/41_ui_reactive_dashboard.ui.py", "marker": "UI_EXAMPLE_41_OK", "timeout": 2},
+        {"name": "02_ui/42_ui_searchable_list.ui.py", "marker": "UI_EXAMPLE_42_OK", "timeout": 2},
+        {"name": "02_ui/43_ui_settings_panel.ui.py", "marker": "UI_EXAMPLE_43_OK", "timeout": 2},
+        {"name": "02_ui/44_ui_multi_step_form.ui.py", "marker": "UI_EXAMPLE_44_OK", "timeout": 2},
+        {"name": "02_ui/45_ui_component_gallery.ui.py", "marker": "UI_EXAMPLE_45_OK", "timeout": 2},
+        {"name": "02_ui/46_ui_task_workspace.ui.py", "marker": "UI_EXAMPLE_46_OK", "timeout": 3},
+        {"name": "02_ui/47_ui_main_app_home.ui.py", "marker": "UI_EXAMPLE_47_OK", "timeout": 3},
+        {"name": "02_ui/48_ui_lazy_list.ui.py", "marker": "UI_EXAMPLE_48_OK", "timeout": 3}
+      ]
+    }
+  }
+}

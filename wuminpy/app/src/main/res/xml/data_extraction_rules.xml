@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- AI Key / Git 令牌不进云备份 -->
+        <exclude domain="sharedpref" path="ai_config.xml" />
+        <exclude domain="sharedpref" path="git_config.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="ai_config.xml" />
+        <exclude domain="sharedpref" path="git_config.xml" />
+    </device-transfer>
+</data-extraction-rules>

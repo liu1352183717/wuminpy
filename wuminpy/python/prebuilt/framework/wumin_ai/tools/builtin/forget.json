@@ -1,0 +1,19 @@
+{
+  "name": "forget",
+  "description": "删除一条之前保存的记忆；会同时尝试删除同名键值记忆和向量记忆。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "要删除的记忆标识"
+      }
+    },
+    "required": ["key"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "wumin_ai.tools.builtin_helpers",
+    "function": "forget_memory"
+  }
+}

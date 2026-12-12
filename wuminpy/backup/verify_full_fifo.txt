@@ -1,0 +1,123 @@
+== 桥接验证 20261209-160541-5db0082（mode=full）
+   设备：Redmi Note 7 Pro / Android 10 (API 29) / arm64-v8a
+   应用：com.wumin.wuminpy ? (?)   git：5db0082 [dirty]
+-- MCP 工具层
+  PASS    tools_present                  78 tools
+  PASS    shell_eval                     shell
+  PASS    app_eval                       app
+  PASS    session_state                  7
+  PASS    java_call_field                29
+  FAIL    java_call_method               7
+  FAIL    java_call_long                 ff
+  FAIL    java_call_ctor                 None
+  PASS    java_call_error                AttributeError: Java Class 'java.lang.Math' has no static attribute 'nope'
+  PASS    python_run                     标记文件已生成
+  PASS    timeout                        timeout=True
+  PASS    recover_after_timeout          alive
+  PASS    big_output                     100001 chars
+  FAIL    concurrent_java_call           [False, False, False, False, False]
+  PASS    script_pool                    slots=5 busy=0 free=5
+  PASS    pool_release                   busy=0 free=5
+  PASS    clipboard                      'wuminpy-clip-test'
+  PASS    notify                         100668
+  PASS    apps_list                      com.htetznaing.adbotg,me.bmax.apatch
+  SKIP    download                       依赖外网，未加 --allow-net
+  PASS    events_wait                    selftest_event
+  PASS    events_recent                  count=3
+  PASS    trigger_add                    1796807299623
+  PASS    trigger_list                   count=1
+  PASS    trigger_run                    78de6970-5bc3-4efe-88c0-c0f4af8f1614
+  PASS    trigger_remove                 count=0
+  PASS    record_roundtrip               steps=0
+-- 套件 core
+      [core]      0.00s  start
+      [core]      0.01s  == run static_method_int
+      [core]      0.00s  start
+      [core]      0.01s  == run static_method_int
+      [core]      0.01s  static_method_int ok 2.6ms
+      [core]      0.01s  == run static_method_float
+      … core 已执行 21s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+      … core 已执行 37s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+      … core 已执行 52s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+      … core 已执行 68s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+      … core 已执行 84s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+      … core 已执行 99s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+      … core 已执行 115s，16s 内无新用例（设备仍在跑，最后启动：static_method_float）
+  TIMEOUT core                           设备侧超时，已执行 1 个用例
+-- 套件 proxy
+      [proxy]     0.00s  start
+      [proxy]     0.01s  == run wrong_signature
+      [proxy]     0.00s  start
+      [proxy]     0.01s  == run wrong_signature
+      … proxy 已执行 21s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+      … proxy 已执行 37s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+      … proxy 已执行 52s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+      … proxy 已执行 68s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+      … proxy 已执行 84s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+      … proxy 已执行 99s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+      … proxy 已执行 115s，16s 内无新用例（设备仍在跑，最后启动：wrong_signature）
+  TIMEOUT proxy                          设备侧超时，已执行 0 个用例
+-- 套件 edge
+      [edge]      0.00s  start
+      [edge]      0.01s  == run int_return
+      [edge]      0.01s  int_return ok
+      [edge]      0.01s  == run long_return
+      [edge]      0.00s  start
+      [edge]      0.01s  == run int_return
+      [edge]      0.01s  int_return ok
+      [edge]      0.01s  == run long_return
+      … edge 已执行 21s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 37s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 52s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 68s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 84s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 99s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 115s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 131s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+      … edge 已执行 147s，16s 内无新用例（设备仍在跑，最后启动：long_return）
+  TIMEOUT edge                           设备侧超时，已执行 2 个用例
+-- 套件 brutal
+      [brutal]    0.00s  start
+      [brutal]    0.01s  == run type_long_max
+      [brutal]    0.01s  type_long_max ok 1.9ms
+      [brutal]    0.01s  == run type_short_neg
+      [brutal]    0.00s  start
+      [brutal]    0.01s  == run type_long_max
+      [brutal]    0.01s  type_long_max ok 1.5ms
+      [brutal]    0.01s  == run type_short_neg
+      … brutal 已执行 21s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 37s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 52s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 68s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 84s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 99s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 115s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 131s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 146s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 162s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 178s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 193s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 209s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 225s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 240s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 256s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 272s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 288s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 303s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 319s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 335s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+      … brutal 已执行 350s，16s 内无新用例（设备仍在跑，最后启动：type_short_neg）
+  TIMEOUT brutal                         设备侧超时，已执行 2 个用例
+  PASS    script_crash_isolated          崩溃后池子自愈，脚本仍可执行（busy=1，崩溃于 3.0s）
+
+==== 汇总 20261209-160541-5db0082 ====
+   PASS 23 / FAIL 4 / TIMEOUT 4 / ERROR 0 / SKIP 1 / INFO 0  共 32
+   ! FAIL    java_call_method               7
+   ! FAIL    java_call_long                 ff
+   ! FAIL    java_call_ctor                 None
+   ! FAIL    concurrent_java_call           [False, False, False, False, False]
+   ! TIMEOUT core                           设备侧超时，已执行 1 个用例
+   ! TIMEOUT proxy                          设备侧超时，已执行 0 个用例
+   ! TIMEOUT edge                           设备侧超时，已执行 2 个用例
+   ! TIMEOUT brutal                         设备侧超时，已执行 2 个用例
+   报告：C:\Users\13521\AppData\Local\Temp\wumin_verify_20261209-160541-5db0082.json

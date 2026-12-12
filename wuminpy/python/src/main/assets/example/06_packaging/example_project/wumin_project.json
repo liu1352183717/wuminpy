@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "type": "wuminpy-project",
+  "build": {
+    "packageName": "com.wumin.script.test",
+    "appName": "test",
+    "versionName": "1.0",
+    "pythonPackageMode": "RECOMMENDED",
+    "obfuscateSource": false,
+    "permissions": [],
+    "pythonModules": [],
+    "plugins": []
+  },
+  "entry": "main.py"
+}

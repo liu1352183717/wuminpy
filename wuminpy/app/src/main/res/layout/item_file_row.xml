@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ListRow（设计规范 §3.3）—— 文件浏览器的一行，首页 / 例子 / reflow 三页共用。
+
+    这三页原先各自手写一份布局，id 一致（连 reflow 都照抄了 image_view_item_transform）
+    但参数已经漂移：行高 72 vs 76dp、圆角 18 vs 8dp、图标框 44 vs 48dp、描边色两套。
+    合成一份后尺寸由 Widget.Wuminpy.ListRow* 统一定义。
+
+    id 是 BaseFileBrowserFragment.ViewHolder 的契约，不能改名。
+-->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Wuminpy.ListRow"
+    tools:ignore="ResourceName">
+
+    <LinearLayout style="@style/Widget.Wuminpy.ListRowContent">
+
+        <FrameLayout style="@style/Widget.Wuminpy.ListRowIconFrame">
+
+            <!-- 描边容器由 BaseFileBrowserFragment 按主题 accent 现画 -->
+            <View
+                android:id="@+id/icon_background"
+                style="@style/Widget.Wuminpy.ListRowIconSlot" />
+
+            <ImageView
+                android:id="@+id/image_view_item_transform"
+                style="@style/Widget.Wuminpy.ListRowIconImage"
+                tools:src="@drawable/ic_folder_line" />
+        </FrameLayout>
+
+        <LinearLayout style="@style/Widget.Wuminpy.ListRowTextColumn">
+
+            <TextView
+                android:id="@+id/text_view_item_transform_name"
+                style="@style/Widget.Wuminpy.ListRowTitle"
+                tools:text="文件名.txt" />
+
+            <TextView
+                android:id="@+id/text_view_item_transform_size"
+                style="@style/Widget.Wuminpy.ListRowSubtitle"
+                tools:text="Python 脚本 · 2.3 KB · 11-20 23:05" />
+
+            <TextView
+                android:id="@+id/text_view_item_transform_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                tools:text="2023-01-01 12:00" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layout_item_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/button_item_run"
+                style="@style/Widget.Wuminpy.ListRowActionButton"
+                android:contentDescription="运行"
+                android:src="@drawable/ic_play"
+                android:visibility="gone"
+                app:tint="?attr/colorPrimary" />
+
+            <ImageButton
+                android:id="@+id/button_item_settings"
+                style="@style/Widget.Wuminpy.ListRowActionButton"
+                android:contentDescription="更多"
+                android:src="@drawable/ic_more"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

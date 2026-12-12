@@ -1,0 +1,20 @@
+{
+  "name": "recall",
+  "description": "读取一条之前保存的记忆。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "记忆的标识 key"
+      }
+    },
+    "required": ["key"]
+  },
+  "executor": {
+    "type": "java_static",
+    "class": "com.wumin.ai.AIMemoryStore",
+    "method": "recall",
+    "args": ["key"]
+  }
+}

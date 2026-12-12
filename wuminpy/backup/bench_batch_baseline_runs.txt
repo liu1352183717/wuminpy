@@ -1,0 +1,57 @@
+
+==== BRIDGE BENCH [batch_baseline1]  (us/call) ====
+  static_noargs       1.853
+  static_int2         1.589
+  static_field        1.183
+  instance_noargs     2.082
+  instance_str        3.158
+  constructor         4.191
+  list_add            3.109
+  object_return       3.628
+  static_float        1.465
+  ctor_string         5.741
+  many_args_objects   29.113
+  callback_run        6.152
+  batch_1            18.795
+  batch_8            96.219
+saved: backup/bench_batch_baseline1.json
+BENCH_JSON={"static_noargs": 1.853, "static_int2": 1.589, "static_field": 1.183, "instance_noargs": 2.082, "instance_str": 3.158, "constructor": 4.191, "list_add": 3.109, "object_return": 3.628, "static_float": 1.465, "ctor_string": 5.741, "many_args_objects": 29.113, "callback_run": 6.152, "batch_1": 18.795, "batch_8": 96.219}
+RUN=0
+
+==== BRIDGE BENCH [batch_baseline2]  (us/call) ====
+  static_noargs       1.859
+  static_int2         1.608
+  static_field        1.185
+  instance_noargs     2.099
+  instance_str        3.122
+  constructor         4.194
+  list_add            3.191
+  object_return       3.650
+  static_float        1.459
+  ctor_string         5.442
+  many_args_objects   29.136
+  callback_run        6.038
+  batch_1            18.840
+  batch_8            96.213
+saved: backup/bench_batch_baseline2.json
+BENCH_JSON={"static_noargs": 1.859, "static_int2": 1.608, "static_field": 1.185, "instance_noargs": 2.099, "instance_str": 3.122, "constructor": 4.194, "list_add": 3.191, "object_return": 3.65, "static_float": 1.459, "ctor_string": 5.442, "many_args_objects": 29.136, "callback_run": 6.038, "batch_1": 18.84, "batch_8": 96.213}
+RUN=0
+
+==== BRIDGE BENCH [batch_baseline3]  (us/call) ====
+  static_noargs       1.855
+  static_int2         1.581
+  static_field        1.187
+  instance_noargs     2.104
+  instance_str        3.151
+  constructor         4.187
+  list_add            3.118
+  object_return       3.638
+  static_float        1.462
+  ctor_string         5.830
+  many_args_objects   29.105
+  callback_run        6.140
+  batch_1            18.829
+  batch_8            95.874
+saved: backup/bench_batch_baseline3.json
+BENCH_JSON={"static_noargs": 1.855, "static_int2": 1.581, "static_field": 1.187, "instance_noargs": 2.104, "instance_str": 3.151, "constructor": 4.187, "list_add": 3.118, "object_return": 3.638, "static_float": 1.462, "ctor_string": 5.83, "many_args_objects": 29.105, "callback_run": 6.14, "batch_1": 18.829, "batch_8": 95.874}
+RUN=0

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 页面骨架约定的公共 id：宿主 app 与各模块都能直接 findViewById -->
+<resources>
+    <item name="app_bar" type="id" />
+    <item name="toolbar" type="id" />
+</resources>

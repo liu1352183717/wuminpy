@@ -1,0 +1,25 @@
+{
+  "name": "execute_command",
+  "description": "在 Android 设备的 shell 中执行一条命令，返回 stdout/stderr 输出和 exit code。支持任意 shell 命令（sh -c）。超时默认 30 秒，最长 120 秒。输出超过 50000 字符会自动截断。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "command": {
+        "type": "string",
+        "description": "要执行的 shell 命令，例如 'ls -la' 或 'cat file.txt'"
+      },
+      "timeout_ms": {
+        "type": "integer",
+        "description": "超时毫秒数，默认 30000 (30秒)，最大 120000 (2分钟)",
+        "default": 30000
+      }
+    },
+    "required": ["command"]
+  },
+  "executor": {
+    "type": "java_static",
+    "class": "com.wumin.ai.AITerminalBridge",
+    "method": "executeCommand",
+    "args": ["command", "timeout_ms"]
+  }
+}

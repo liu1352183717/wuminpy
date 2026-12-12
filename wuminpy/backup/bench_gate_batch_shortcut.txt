@@ -1,0 +1,17 @@
+bench gate: runs=3 threshold=20.0%
+  batch_1          base= 18.829 median=  6.347 -66.29% ok
+  batch_8          base= 96.213 median= 35.044 -63.58% ok
+  callback_run     base=  6.140 median=  6.087  -0.86% ok
+  constructor      base=  4.166 median=  4.453  +6.89% ok
+  ctor_string      base=  5.341 median=  5.669  +6.14% ok
+  instance_noargs  base=  2.199 median=  2.125  -3.37% ok
+  instance_str     base=  3.123 median=  3.112  -0.35% ok
+  list_add         base=  3.124 median=  3.123  -0.03% ok
+  many_args_objects base= 29.113 median= 30.257  +3.93% ok
+  object_return    base=  3.594 median=  3.861  +7.43% ok
+  static_field     base=  1.233 median=  1.230  -0.24% ok
+  static_float     base=  1.494 median=  1.638  +9.64% ok
+  static_int2      base=  1.610 median=  1.700  +5.59% ok
+  static_noargs    base=  1.888 median=  1.970  +4.34% ok
+bench gate: PASS
+saved: backup/bench_gate_batch_shortcut.json

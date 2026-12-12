@@ -1,0 +1,2111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WuminPy Python 使用文档</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f9fb;
+      --surface: #ffffff;
+      --surface-soft: #eef3f8;
+      --text: #15202b;
+      --muted: #607181;
+      --line: #d9e2eb;
+      --accent: #0f766e;
+      --accent-strong: #0b5d56;
+      --accent-soft: #d9f3ef;
+      --code-bg: #ffffff;
+      --code-text: #1e293b;
+      --warn-bg: #fff6d8;
+      --warn-text: #6a4a00;
+      --ok-bg: #e2f7e8;
+      --ok-text: #14532d;
+      --shadow: 0 10px 30px rgba(21, 32, 43, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1419;
+        --surface: #17212b;
+        --surface-soft: #202c37;
+        --text: #e7edf3;
+        --muted: #9fb0bf;
+        --line: #31404f;
+        --accent: #2dd4bf;
+        --accent-strong: #5eead4;
+        --accent-soft: #123d3a;
+        --code-bg: #0a0e14;
+        --code-text: #e7edf3;
+        --warn-bg: #3d310b;
+        --warn-text: #f7d86a;
+        --ok-bg: #12351f;
+        --ok-text: #86efac;
+        --shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .app-bar {
+      display: none;
+    }
+
+    .app-bar-inner {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 18px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 750;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .version {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      color: var(--muted);
+      font-size: 12px;
+      background: var(--surface-soft);
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    #searchInput {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      outline: none;
+    }
+
+    #searchInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .toc {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+      width: min(320px, 86vw);
+      transform: translateX(-105%);
+      border: 1px solid var(--line);
+      border-left: 0;
+      border-radius: 0 8px 8px 0;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow-y: auto;
+      transition: transform 180ms ease;
+    }
+
+    .toc.open {
+      transform: translateX(0);
+    }
+
+    .toc-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      background: rgba(0, 0, 0, 0.36);
+    }
+
+    .toc-backdrop.open {
+      display: block;
+    }
+
+    .toc-toggle {
+      position: fixed;
+      left: 12px;
+      top: 12px;
+      z-index: 25;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-width: 58px;
+      min-height: 38px;
+      padding: 0 12px;
+      background: var(--surface);
+      color: var(--accent-strong);
+      box-shadow: var(--shadow);
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .toc h2 {
+      margin: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+
+    .toc nav {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+    }
+
+    .toc a {
+      display: block;
+      min-height: 42px;
+      padding: 10px 12px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .toc a:active,
+    .toc a:hover {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+    }
+
+    .toc a.active {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .side-section {
+      border-top: 1px solid var(--line);
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+
+    .side-section h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .side-section ol,
+    .side-section ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .side-section li {
+      margin: 4px 0;
+    }
+
+    main {
+      display: grid;
+      gap: 16px;
+      padding-top: 48px;
+    }
+
+    section {
+      display: none;
+      scroll-margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    section.active,
+    section.search-match {
+      display: block;
+    }
+
+    .section-head {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+
+    .section-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .content {
+      padding: 18px;
+    }
+
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    h3:first-child {
+      margin-top: 0;
+    }
+
+    p {
+      margin: 8px 0;
+    }
+
+    ul,
+    ol {
+      padding-left: 20px;
+      margin: 8px 0 14px;
+    }
+
+    li {
+      margin: 5px 0;
+    }
+
+    code:not(pre code) {
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px 5px;
+      background: var(--surface-soft);
+      color: var(--accent-strong);
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+    }
+
+    .note,
+    .warning,
+    .success {
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+
+    .note {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .warning {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .success {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .code-block {
+      margin: 12px 0 16px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--code-bg);
+      border: 1px solid var(--line);
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 38px;
+      padding: 0 10px 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .copy-btn {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      min-width: 58px;
+      min-height: 28px;
+      padding: 0 8px;
+      background: var(--surface);
+      color: var(--accent-strong);
+      font: inherit;
+      font-size: 12px;
+    }
+
+    pre {
+      margin: 0;
+      overflow-x: auto;
+      padding: 14px;
+      color: var(--code-text);
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      tab-size: 4;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 10px 0;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      font-weight: 650;
+      background: var(--surface-soft);
+    }
+
+    details .detail-body {
+      padding: 12px 14px 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--surface);
+    }
+
+    .mini-card h3 {
+      margin: 0 0 6px;
+    }
+
+    .mini-card p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hero-panel {
+      padding: 22px;
+      background: linear-gradient(135deg, var(--surface), var(--surface-soft));
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.18;
+      font-weight: 800;
+    }
+
+    .hero-subtitle {
+      max-width: 760px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .hero-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: var(--surface);
+      color: var(--accent-strong);
+      font-weight: 650;
+      font-size: 14px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--surface);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .api-table-wrap {
+      margin: 12px 0 16px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .api-table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .api-table th,
+    .api-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .api-table th {
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .api-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .api-table td:first-child {
+      width: 210px;
+      white-space: nowrap;
+    }
+
+    .hidden-by-search {
+      display: none;
+    }
+
+    .footer {
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+      padding: 12px 0 34px;
+    }
+
+    .back-top {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--accent-strong);
+      box-shadow: var(--shadow);
+      font-size: 18px;
+    }
+
+    .toc-search {
+      padding: 12px 16px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    @media (min-width: 760px) {
+      .app-bar-inner {
+        grid-template-columns: minmax(0, 1fr) 360px;
+        align-items: center;
+      }
+
+      .layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+        align-items: start;
+        padding: 18px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 18px;
+        bottom: auto;
+        width: auto;
+        max-height: calc(100vh - 36px);
+        transform: none;
+        border-left: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .toc-toggle,
+      .toc-backdrop {
+        display: none;
+      }
+
+      main {
+        padding-top: 0;
+      }
+
+      .toc nav {
+        grid-template-columns: 1fr;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="toc-toggle" id="tocToggle" type="button">目录</button>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+  <div id="top"></div>
+
+  <div class="layout">
+    <aside class="toc" aria-label="目录">
+      <h2>目录</h2>
+      <div class="toc-search">
+        <input id="searchInput" type="search" placeholder="搜索：文件、json、pip、错误..." autocomplete="off">
+      </div>
+      <nav>
+        <a href="#home" data-page="home">WuminPy 首页</a>
+        <a href="quickstart.html">🚀 快速入门</a>
+        <a href="#quickstart" data-page="quickstart">快速开始</a>
+        <a href="#app-usage" data-page="app-usage">App 使用和配置</a>
+        <a href="#apk-build" data-page="apk-build">打包 APK</a>
+        <a href="#syntax" data-page="syntax">基础语法</a>
+        <a href="#files" data-page="files">文件和路径</a>
+        <a href="#stdlib" data-page="stdlib">常用标准库</a>
+        <a href="#packages" data-page="packages">第三方库</a>
+        <a href="#wumin-core" data-page="wumin-core">wumin 基础库</a>
+        <a href="#wumin-auto" data-page="wumin-auto">wumin_auto 自动化</a>
+        <a href="#wumin-ui" data-page="wumin-ui">wumin_ui 界面库</a>
+        <a href="#wumin-plugin" data-page="wumin-plugin">wumin_plugin 插件</a>
+        <a href="#wumin-ai" data-page="wumin-ai">wumin_ai AI 扩展</a>
+        <a href="ui_guide.html">UI 专题</a>
+        <a href="plugin_dev.html">插件专题</a>
+        <a href="ai_guide.html">AI 专题</a>
+        <a href="apk_build_guide.html">打包专题</a>
+        <a href="#network" data-page="network">网络请求</a>
+        <a href="#json" data-page="json">JSON 数据</a>
+        <a href="#automation" data-page="automation">自动化示例</a>
+        <a href="#terminal" data-page="terminal">终端环境</a>
+        <a href="#performance" data-page="performance">性能建议</a>
+        <a href="#errors" data-page="errors">常见错误</a>
+        <a href="troubleshooting.html">🔧 故障排查</a>
+        <a href="#examples" data-page="examples">示例合集</a>
+      </nav>
+      <div class="side-section">
+        <h3>推荐阅读顺序</h3>
+        <ol>
+          <li>先看 App 使用和配置</li>
+          <li>再看 wumin 基础库</li>
+          <li>自动化脚本看 wumin_auto</li>
+          <li>悬浮窗和页面看 wumin_ui</li>
+          <li>插件和 AI 再看高级章节</li>
+        </ol>
+      </div>
+      <div class="side-section">
+        <h3>专题文档</h3>
+        <ul>
+          <li><a href="quickstart.html">🚀 快速入门指南</a></li>
+          <li><a href="apk_build_guide.html">打包 APK 完整指南</a></li>
+          <li><a href="ui_guide.html">wumin_ui UI 开发指南</a></li>
+          <li><a href="plugin_dev.html">插件开发指南</a></li>
+          <li><a href="ai_guide.html">AI 使用指南</a></li>
+          <li><a href="troubleshooting.html">🔧 故障排查指南</a></li>
+        </ul>
+      </div>
+      <div class="side-section">
+        <h3>常用模块速查</h3>
+        <ul>
+          <li><code>wumin.files</code> 文件和配置</li>
+          <li><code>wumin.android</code> Toast、权限、设置</li>
+          <li><code>wumin_auto</code> 无障碍自动化</li>
+          <li><code>wumin_ui.floating</code> 悬浮窗</li>
+          <li><code>wumin_ai</code> AI 调用</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main>
+      <section id="home" class="active" data-search="WuminPy App Python Android 脚本 自动化 AI 悬浮窗 插件 终端 文档 首页">
+        <div class="hero-panel">
+          <h2 class="hero-title">WuminPy：把 Android 变成随身 Python 工作台</h2>
+          <p class="hero-subtitle">它不只是一个脚本运行器，而是把 Python 解释器、终端环境、无障碍自动化、悬浮窗 UI、插件系统和 AI 能力放进同一个 App。写脚本、跑任务、调工具、做自动化，都可以直接在手机上完成。</p>
+          <div class="hero-actions">
+            <a class="hero-link" href="#quickstart" data-page="quickstart">新手先看</a>
+            <a class="hero-link" href="#app-usage" data-page="app-usage">查看 App 使用</a>
+            <a class="hero-link" href="apk_build_guide.html">打包专题</a>
+            <a class="hero-link" href="plugin_dev.html">插件专题</a>
+          </div>
+          <div class="metric-grid">
+            <div class="metric"><strong>Python</strong><span>离线脚本运行、标准库、pip 包和 pyc 缓存</span></div>
+            <div class="metric"><strong>Android</strong><span>权限、Intent、文件、设备信息和 Java 桥接</span></div>
+            <div class="metric"><strong>Auto/UI</strong><span>无障碍点击、控件选择、悬浮窗和原生界面</span></div>
+            <div class="metric"><strong>AI/Plugin</strong><span>LLM 调用、工具执行、会话授权、记忆和插件通信</span></div>
+          </div>
+        </div>
+        <div class="content">
+          <h3>适合拿来做什么</h3>
+          <div class="grid">
+            <div class="mini-card"><h3>手机自动化</h3><p>用 <code>wumin_auto</code> 查找控件、点击、滑动、输入文本，适合批量操作、辅助测试和个人工作流。</p></div>
+            <div class="mini-card"><h3>随身脚本工具箱</h3><p>用 Python 处理文件、JSON、网络请求、日志、配置和重复任务，不用每次都开电脑。</p></div>
+            <div class="mini-card"><h3>悬浮窗小工具</h3><p>用 <code>wumin_ui</code> 做按钮、文本、输入框、开关和悬浮窗，把脚本包装成可操作的小面板。</p></div>
+            <div class="mini-card"><h3>AI 能力接入</h3><p>用 <code>wumin_ai</code> 调 LLM、接工具调用、流式输出结果、保存记忆，让脚本可以分析、生成和执行复杂任务。</p></div>
+          </div>
+
+          <h3>新用户先完成这 5 步</h3>
+          <ol>
+            <li>打开 <a href="#quickstart" data-page="quickstart"><code>快速开始</code></a>，复制 <code>hello.py</code> 并运行，确认能看到输出。</li>
+            <li>运行“读写文件示例”，确认脚本目录和 App 私有目录可以正常读写。</li>
+            <li>只在需要时开启权限：自动化要开无障碍，悬浮窗要开悬浮窗权限，AI 要先填模型配置。</li>
+            <li>先在主 App 里反复运行稳定，再考虑打包成独立 APK。</li>
+            <li>打包前看 <a href="#apk-build" data-page="apk-build"><code>打包 APK</code></a> 的检查清单，特别是第三方库和动态导入。</li>
+          </ol>
+
+          <h3>我该写哪种脚本</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>目标</th><th>从哪里开始</th><th>先学什么</th></tr></thead>
+            <tbody>
+              <tr><td>处理文本、文件、JSON</td><td>普通 Python 脚本</td><td><code>pathlib</code>、<code>json</code>、异常处理。</td></tr>
+              <tr><td>点按钮、查控件、自动操作 App</td><td><code>wumin_auto</code></td><td>无障碍权限、选择器、点击和滑动。</td></tr>
+              <tr><td>做一个小面板或悬浮按钮</td><td><code>wumin_ui</code></td><td>布局、按钮事件、悬浮窗权限。</td></tr>
+              <tr><td>让 AI 帮你分析和执行任务</td><td><code>wumin_ai</code></td><td>模型配置、工具授权、记忆系统。</td></tr>
+              <tr><td>把脚本发给别人安装</td><td>打包 APK</td><td>依赖扫描、包名、应用名、权限验证。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>推荐阅读路线</h3>
+          <ol>
+            <li>先看 <a href="#app-usage" data-page="app-usage"><code>App 使用和配置</code></a>，把运行、权限、终端、AI 配置弄清楚。</li>
+            <li>再看 <a href="#quickstart" data-page="quickstart"><code>快速开始</code></a> 和基础语法，确认脚本能稳定运行。</li>
+            <li>需要发布独立应用时看 <a href="#apk-build" data-page="apk-build"><code>打包 APK</code></a>，确认依赖、插件和动态导入处理方式。</li>
+            <li>需要访问 Android 能力时看 <a href="#wumin-core" data-page="wumin-core"><code>wumin 基础库</code></a>。</li>
+            <li>做无障碍操作看 <a href="#wumin-auto" data-page="wumin-auto"><code>wumin_auto</code></a>，做悬浮窗看 <a href="#wumin-ui" data-page="wumin-ui"><code>wumin_ui</code></a>。</li>
+            <li>扩展插件和 AI 工作流再看 <a href="#wumin-plugin" data-page="wumin-plugin"><code>wumin_plugin</code></a> 与 <a href="#wumin-ai" data-page="wumin-ai"><code>wumin_ai</code></a>。</li>
+          </ol>
+
+          <h3>当前架构速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>层级</th><th>负责内容</th><th>使用场景</th></tr></thead>
+            <tbody>
+              <tr><td>主 App</td><td>编辑器、运行器、终端、AI 悬浮窗、插件管理和 APK 打包入口。</td><td>日常开发、调试和配置。</td></tr>
+              <tr><td>Python 运行时</td><td>Python 3.14、标准库、第三方包、<code>wumin</code>、<code>wumin_ui</code>、<code>wumin_ai</code>。</td><td>脚本执行和模块导入。</td></tr>
+              <tr><td>桥接层</td><td>Android Context、Activity、Java 类调用、无障碍、文件、设备和 Intent 能力。</td><td>Python 调 Android 能力。</td></tr>
+              <tr><td>standalone-template</td><td>独立 APK 的启动页、普通脚本终端页、UI 容器页和模板资源。</td><td>把脚本发布成独立应用。</td></tr>
+              <tr><td>apk-builder-core</td><td>依赖扫描、模板注入、Manifest 修改、签名和输出 APK。</td><td>构建打包产物。</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section id="quickstart" data-search="快速开始 hello world 运行 脚本 print main">
+        <div class="section-head">
+          <h2>快速开始</h2>
+          <p>新用户先按这一章跑通最小脚本、文件读写和异常输出，再逐步加入网络、自动化和 AI。</p>
+        </div>
+        <div class="content">
+          <h3>第一次运行要看到什么</h3>
+          <ol>
+            <li>新建 <code>hello.py</code>。</li>
+            <li>复制下面的最小脚本并运行。</li>
+            <li>运行页应该出现 <code>Hello WuminPy</code>。</li>
+            <li>如果没有输出，先看底部日志最后一行，再看 <a href="#errors" data-page="errors"><code>常见错误</code></a>。</li>
+          </ol>
+
+          <h3>最小脚本</h3>
+          <p>Python 文件通常使用 <code>.py</code> 后缀。最简单的脚本只需要一行输出。</p>
+          <div class="code-block"><div class="code-bar"><span>hello.py</span><button class="copy-btn">复制</button></div><pre><code>print("Hello WuminPy")</code></pre></div>
+
+          <h3>推荐入口写法</h3>
+          <p>脚本变复杂后，建议把主要逻辑放到 <code>main()</code> 函数里，方便复用和测试。</p>
+          <div class="code-block"><div class="code-bar"><span>main.py</span><button class="copy-btn">复制</button></div><pre><code>def main():
+    name = "Python"
+    print(f"Hello {name}")
+
+
+if __name__ == "__main__":
+    main()</code></pre></div>
+
+          <h3>读写一个文件</h3>
+          <p>文件脚本建议从当前脚本目录开始，不要一开始就写系统目录或其他 App 目录。</p>
+          <div class="code-block"><div class="code-bar"><span>file_demo.py</span><button class="copy-btn">复制</button></div><pre><code>from pathlib import Path
+
+path = Path("demo.txt")
+path.write_text("这是 WuminPy 写入的内容", encoding="utf-8")
+
+text = path.read_text(encoding="utf-8")
+print("读取到:", text)
+print("文件位置:", path.resolve())</code></pre></div>
+
+          <h3>给脚本加异常输出</h3>
+          <p>新手调试时建议保留这个模板。出错时它会打印完整行号，比只看到“运行失败”更容易定位。</p>
+          <div class="code-block"><div class="code-bar"><span>debug_template.py</span><button class="copy-btn">复制</button></div><pre><code>import traceback
+
+def main():
+    print("开始运行")
+    # 在这里写你的代码
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()</code></pre></div>
+
+          <h3>下一步怎么选</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>你想做什么</th><th>下一章</th><th>先跑的示例</th></tr></thead>
+            <tbody>
+              <tr><td>保存配置、读写文件</td><td><a href="#files" data-page="files">文件和路径</a></td><td><code>pathlib</code> 读写文本。</td></tr>
+              <tr><td>请求接口、下载数据</td><td><a href="#network" data-page="network">网络请求</a></td><td><code>urllib</code> GET 示例。</td></tr>
+              <tr><td>自动点击屏幕</td><td><a href="#wumin-auto" data-page="wumin-auto">wumin_auto</a></td><td>先检查无障碍权限。</td></tr>
+              <tr><td>做悬浮窗按钮</td><td><a href="#wumin-ui" data-page="wumin-ui">wumin_ui</a></td><td><code>FloatingWindow</code> 示例。</td></tr>
+              <tr><td>让 AI 执行任务</td><td><a href="#wumin-ai" data-page="wumin-ai">wumin_ai</a></td><td>先配置模型并测试对话。</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="success">建议从小脚本开始，每次只验证一个能力：输出、读文件、写文件、请求网络、处理数据。每一步稳定后再合并到一个大脚本。</div>
+        </div>
+      </section>
+
+      <section id="app-usage" data-search="App 使用 配置 脚本 运行 终端 AI 悬浮窗 无障碍 权限 插件 设置 PYTHONDONTWRITEBYTECODE pip">
+        <div class="section-head">
+          <h2>App 使用和配置</h2>
+          <p>这里整理 WuminPy 常见入口和配置项，先把运行环境配稳，再写脚本会少很多问题。</p>
+        </div>
+        <div class="content">
+          <h3>基础使用流程</h3>
+          <ol>
+            <li>新建或导入 <code>.py</code> 脚本。</li>
+            <li>先运行一个只包含 <code>print()</code> 的小脚本，确认 Python 环境正常。</li>
+            <li>需要文件读写时，优先使用 <code>wumin.files</code> 或 App 私有目录。</li>
+            <li>需要点击、查控件、截图时，先开启无障碍服务。</li>
+            <li>需要悬浮窗时，先授予悬浮窗权限。</li>
+            <li>需要 AI 对话或工具调用时，先配置模型、API Key、Base URL。</li>
+          </ol>
+
+          <h3>第一次配置检查表</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>检查项</th><th>正常表现</th><th>不正常时怎么做</th></tr></thead>
+            <tbody>
+              <tr><td>Python 运行</td><td><code>print()</code> 能显示输出。</td><td>先换成最小脚本，确认不是脚本自身语法错误。</td></tr>
+              <tr><td>文件路径</td><td>能创建并读取 <code>demo.txt</code>。</td><td>换到脚本目录或 App 私有目录，避免写系统目录。</td></tr>
+              <tr><td>无障碍</td><td>能 dump 屏幕或按文字查找控件。</td><td>重新开启无障碍服务，并确认系统没有自动关闭。</td></tr>
+              <tr><td>悬浮窗</td><td>悬浮窗能显示在其他应用上层。</td><td>打开系统“显示在其他应用上层”权限。</td></tr>
+              <tr><td>AI 配置</td><td>能完成一次普通对话。</td><td>检查模型名、Base URL、API Key 和网络。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>脚本运行建议</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>场景</th><th>建议</th><th>原因</th></tr></thead>
+            <tbody>
+              <tr><td>普通脚本</td><td>使用 <code>main()</code> 作为入口</td><td>方便复用、调试和异常捕获。</td></tr>
+              <tr><td>长任务</td><td>定期检查停止状态，减少循环内日志</td><td>避免界面一直显示停止中，也减少 IO 开销。</td></tr>
+              <tr><td>导入大型库</td><td>用到时再 <code>import</code></td><td>降低启动阶段耗时。</td></tr>
+              <tr><td>多次运行</td><td>允许生成 <code>.pyc</code></td><td>后续导入通常更快。</td></tr>
+              <tr><td>异常排查</td><td>保留 <code>traceback.print_exc()</code></td><td>能看到具体文件和行号。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>权限和系统设置</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>能力</th><th>需要什么</th><th>常用入口</th></tr></thead>
+            <tbody>
+              <tr><td>无障碍自动化</td><td>开启无障碍服务</td><td><code>wumin_auto.openAccessibilitySettings()</code></td></tr>
+              <tr><td>悬浮窗</td><td>允许显示在其他应用上层</td><td><code>wumin.android.open_overlay_settings()</code></td></tr>
+              <tr><td>通知</td><td>Android 13+ 需要通知权限</td><td><code>wumin.android.request_permissions()</code></td></tr>
+              <tr><td>剪贴板</td><td>通常不需要额外权限</td><td><code>wumin.clipboard.copy()</code> / <code>paste()</code></td></tr>
+              <tr><td>外部链接</td><td>需要可处理 Intent 的 App</td><td><code>wumin.intent.open_uri()</code></td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>权限使用原则</h3>
+          <ul>
+            <li>普通文件、JSON、网络脚本通常不需要无障碍和悬浮窗权限。</li>
+            <li>只有脚本需要操作其他 App 界面时，才开启无障碍服务。</li>
+            <li>只有脚本需要常驻小面板、跨应用按钮或 AI 悬浮窗时，才开启悬浮窗权限。</li>
+            <li>打包独立 APK 后，权限要在独立应用里重新授予，不能复用主 App 的权限状态。</li>
+          </ul>
+
+          <h3>终端和包管理</h3>
+          <ul>
+            <li>终端适合安装纯 Python 包、检查环境变量、运行临时命令。</li>
+            <li>带 <code>.so</code> 的包要匹配 Android ABI，例如 <code>arm64-v8a</code>。</li>
+            <li><code>pip install</code> 失败时，优先看最后几十行日志，通常会提示缺少编译工具、头文件或网络失败。</li>
+            <li>如果开启 <code>PYTHONDONTWRITEBYTECODE=1</code>，Python 不会写 <code>.pyc</code>，首次之后的导入加速会少一些。</li>
+          </ul>
+
+          <h3>AI 和插件配置</h3>
+          <ul>
+            <li>AI 配置至少需要模型、API Key、Base URL 和 Provider 类型。</li>
+            <li>OpenAI 兼容接口通常使用 <code>openai_compat</code>，自定义服务也可以走这个协议。</li>
+            <li>智能记忆如果要使用远程语义向量，需要单独填写 Embedding API Key、Embedding Base URL 和 Embedding Model。</li>
+            <li>如果远程 Embedding 不可用，智能记忆会降级为本地轻量向量和关键词召回，不会影响基础对话。</li>
+            <li>插件脚本建议把对外能力写成 <code>@export</code> 函数，把生命周期写到 <code>@on_activate</code> / <code>@on_deactivate</code>。</li>
+            <li>插件内不要在后台线程直接操作 Android UI，对外状态用 <code>update_status()</code>，周期任务用 <code>@on_tick</code>。</li>
+          </ul>
+
+          <div class="note">配置类问题优先从“权限是否打开、路径是否可写、API Key 是否正确、ABI 是否匹配、网络是否可达”五项排查。</div>
+        </div>
+      </section>
+
+      <section id="apk-build" data-search="打包 APK standalone-template 模板 依赖 自动扫描 模块 选择 动态 import 混淆 插件 保存路径">
+        <div class="section-head">
+          <h2>打包 APK 和模板运行</h2>
+          <p>打包功能会把当前脚本、Python 运行时依赖、必要资源和模板 APK 合成为一个可安装应用。</p>
+        </div>
+        <div class="content">
+          <div class="note">这一节是快速说明。完整流程、依赖选择规则和打包后排查请看 <a href="apk_build_guide.html">打包 APK 完整指南</a>。</div>
+
+          <h3>打包流程</h3>
+          <ol>
+            <li>选择入口 <code>.py</code> 脚本，并填写打包后的软件名称、包名、版本等信息。</li>
+            <li>先执行依赖扫描，系统会分析普通 <code>import</code>、部分字面量动态导入和 Wumin 运行时桥接包。</li>
+            <li>在依赖选择页确认需要带入的 Python 包，插件默认不勾选，按实际需要手动选择。</li>
+            <li>再次解析依赖并注入模板 APK，生成的 APK 默认保存到当前脚本所在目录。</li>
+            <li>安装后普通脚本进入终端样式运行页，UI 脚本进入原生 UI 容器页。</li>
+          </ol>
+
+          <h3>新手打包前检查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>检查项</th><th>建议</th><th>原因</th></tr></thead>
+            <tbody>
+              <tr><td>入口脚本</td><td>先在主 App 里运行成功。</td><td>打包只负责换运行容器，不会修复脚本逻辑错误。</td></tr>
+              <tr><td>应用名</td><td>填写用户能看懂的软件名称。</td><td>安装后桌面和系统设置里会显示这个名称。</td></tr>
+              <tr><td>包名</td><td>使用唯一包名，例如 <code>com.example.tool</code>。</td><td>同包名应用会互相覆盖，包名不规范会安装失败。</td></tr>
+              <tr><td>依赖选择</td><td>自动扫描后再人工确认。</td><td>动态导入、插件和部分第三方库可能需要手动补选。</td></tr>
+              <tr><td>权限</td><td>安装独立 APK 后重新授权。</td><td>独立 APK 和主 App 是两个应用，权限状态不共享。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>依赖选择怎么判断</h3>
+          <ul>
+            <li>脚本里直接写了 <code>import requests</code>，就要确保 <code>requests</code> 被选中。</li>
+            <li>脚本使用 <code>wumin</code>、<code>wumin_auto</code>、<code>wumin_ui</code>、<code>wumin_ai</code>，对应运行时包要保留。</li>
+            <li>插件默认不勾选。只有脚本确实调用插件能力，或者希望独立 APK 内置插件时，才手动勾选。</li>
+            <li>不确定某个包是否需要时，优先勾选。APK 会大一点，但比安装后缺模块更容易接受。</li>
+          </ul>
+
+          <h3>主 App 和模板 APK 的关系</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>项目</th><th>主 App</th><th>模板 APK</th></tr></thead>
+            <tbody>
+              <tr><td>运行时</td><td>使用完整内置 Python 环境。</td><td>从模板中启动同一套 Python 桥接和被注入的依赖。</td></tr>
+              <tr><td>脚本入口</td><td>由主 App 编辑器或运行器启动。</td><td>由打包时写入的入口脚本启动。</td></tr>
+              <tr><td>依赖范围</td><td>通常能访问 App 内完整运行时。</td><td>只保证已打包进去的模块可用；动态导入需要额外确认。</td></tr>
+              <tr><td>资源和插件</td><td>使用主 App 当前资源和插件列表。</td><td>按打包选择注入，插件需要手动勾选。</td></tr>
+              <tr><td>输出界面</td><td>主 App 内运行输出。</td><td>独立应用内的 M3 风格运行界面。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>依赖扫描和动态导入</h3>
+          <ul>
+            <li>推荐优先使用普通 <code>import xxx</code>，这种最容易被扫描到。</li>
+            <li><code>importlib.import_module("包名")</code> 和 <code>__import__("包名")</code> 这类字面量动态导入会尽量解析。</li>
+            <li>如果包名是变量、拼接字符串、配置文件读取或服务端返回，扫描器无法可靠判断，需要在选择页手动勾选。</li>
+            <li>当脚本存在无法静态确认的高风险动态导入时，建议选择完整运行时或手动补齐相关包，避免主 App 能运行、独立 APK 缺模块。</li>
+          </ul>
+
+          <h3>混淆和源码保护</h3>
+          <ul>
+            <li>打包可开启源码保护，入口脚本会以受保护形式写入模板。</li>
+            <li>源码保护主要降低直接查看脚本的风险，不等于强安全加密；不要把长期有效的密钥硬编码进脚本。</li>
+            <li>发布前建议在一台未安装主 App 的设备上安装生成 APK，单独验证导入、权限、网络、文件路径和 UI 行为。</li>
+          </ul>
+
+          <h3>打包后问题排查顺序</h3>
+          <ol>
+            <li>安装后白屏或一闪而过：先确认普通脚本是否有输出或异常，给入口脚本加 <code>traceback.print_exc()</code>。</li>
+            <li>提示 <code>ModuleNotFoundError</code>：回到依赖选择页补选缺失模块。</li>
+            <li>提示动态库加载失败：检查是否带入 <code>lib-dynload</code> 或对应 <code>.so</code>，并确认设备 ABI。</li>
+            <li>自动化脚本没有动作：在独立 APK 里重新开启无障碍权限。</li>
+            <li>悬浮窗或 UI 不显示：在独立 APK 里重新授予悬浮窗权限，并确认脚本是 UI 脚本还是普通脚本。</li>
+          </ol>
+
+          <div class="warning">如果独立 APK 出现 <code>ModuleNotFoundError</code>，优先回到依赖选择页补选模块；如果是动态库错误，再检查 ABI 和 <code>lib-dynload</code> 依赖。</div>
+        </div>
+      </section>
+
+      <section id="syntax" data-search="基础语法 变量 字符串 列表 字典 条件 循环 函数 异常">
+        <div class="section-head">
+          <h2>基础语法</h2>
+          <p>这些是写脚本最常用的语法，不需要一次记完，边用边查即可。</p>
+        </div>
+        <div class="content">
+          <div class="grid">
+            <div class="mini-card"><h3>变量和字符串</h3><p>变量不需要声明类型，字符串可以用 f-string 拼接。</p></div>
+            <div class="mini-card"><h3>列表和字典</h3><p>列表适合保存一组值，字典适合保存结构化配置。</p></div>
+            <div class="mini-card"><h3>条件和循环</h3><p>使用缩进表示代码块，通常缩进 4 个空格。</p></div>
+            <div class="mini-card"><h3>函数和异常</h3><p>函数用于复用逻辑，异常用于处理失败情况。</p></div>
+          </div>
+
+          <h3>变量、列表、字典</h3>
+          <div class="code-block"><div class="code-bar"><span>data.py</span><button class="copy-btn">复制</button></div><pre><code>name = "demo"
+count = 3
+items = ["apple", "banana", "orange"]
+config = {
+    "enabled": True,
+    "timeout": 10,
+}
+
+print(name, count)
+print(items[0])
+print(config["timeout"])</code></pre></div>
+
+          <h3>条件、循环、函数</h3>
+          <div class="code-block"><div class="code-bar"><span>flow.py</span><button class="copy-btn">复制</button></div><pre><code>def format_name(name):
+    if not name:
+        return "未命名"
+    return name.strip().title()
+
+
+names = ["alice", " bob ", ""]
+for name in names:
+    print(format_name(name))</code></pre></div>
+
+          <h3>异常处理</h3>
+          <div class="code-block"><div class="code-bar"><span>try_except.py</span><button class="copy-btn">复制</button></div><pre><code>try:
+    number = int("123")
+    print(number)
+except ValueError as exc:
+    print("转换失败:", exc)</code></pre></div>
+        </div>
+      </section>
+
+      <section id="files" data-search="文件 路径 pathlib 读取 写入 安卓 目录 utf-8">
+        <div class="section-head">
+          <h2>文件和路径</h2>
+          <p>安卓环境里路径最容易出错，优先使用脚本可写目录或 App 私有目录。</p>
+        </div>
+        <div class="content">
+          <h3>推荐使用 pathlib</h3>
+          <p><code>pathlib.Path</code> 比字符串拼路径更可靠，也更容易跨平台。</p>
+          <div class="code-block"><div class="code-bar"><span>file_text.py</span><button class="copy-btn">复制</button></div><pre><code>from pathlib import Path
+
+file = Path("data.txt")
+file.write_text("hello\n", encoding="utf-8")
+
+text = file.read_text(encoding="utf-8")
+print(text)</code></pre></div>
+
+          <h3>扫描目录</h3>
+          <div class="code-block"><div class="code-bar"><span>list_files.py</span><button class="copy-btn">复制</button></div><pre><code>from pathlib import Path
+
+root = Path(".")
+for path in root.iterdir():
+    kind = "目录" if path.is_dir() else "文件"
+    print(kind, path.name)</code></pre></div>
+
+          <div class="warning">不要把数据写到系统目录。遇到 <code>PermissionError</code> 时，先换到脚本目录或 App 私有目录测试。</div>
+        </div>
+      </section>
+
+      <section id="stdlib" data-search="标准库 os pathlib json time datetime random re sqlite3 subprocess threading asyncio">
+        <div class="section-head">
+          <h2>常用标准库</h2>
+          <p>标准库不需要安装，适合优先解决日常脚本需求。</p>
+        </div>
+        <div class="content">
+          <div class="chips">
+            <span class="chip">pathlib</span><span class="chip">json</span><span class="chip">datetime</span>
+            <span class="chip">random</span><span class="chip">re</span><span class="chip">sqlite3</span>
+            <span class="chip">subprocess</span><span class="chip">threading</span>
+          </div>
+
+          <h3>时间和随机数</h3>
+          <div class="code-block"><div class="code-bar"><span>time_random.py</span><button class="copy-btn">复制</button></div><pre><code>from datetime import datetime
+import random
+
+now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+code = random.randint(1000, 9999)
+
+print("时间:", now)
+print("验证码:", code)</code></pre></div>
+
+          <h3>SQLite 本地数据库</h3>
+          <div class="code-block"><div class="code-bar"><span>sqlite_demo.py</span><button class="copy-btn">复制</button></div><pre><code>import sqlite3
+
+conn = sqlite3.connect("notes.db")
+cur = conn.cursor()
+cur.execute("create table if not exists notes (text text)")
+cur.execute("insert into notes values (?)", ("第一条记录",))
+conn.commit()
+
+for row in cur.execute("select text from notes"):
+    print(row[0])
+
+conn.close()</code></pre></div>
+        </div>
+      </section>
+
+      <section id="packages" data-search="第三方库 pip requests import module so 编译 cmake ninja">
+        <div class="section-head">
+          <h2>第三方库</h2>
+          <p>优先选择纯 Python 包；带 C/C++ 扩展的包在安卓上可能需要编译工具或预编译 so。</p>
+        </div>
+        <div class="content">
+          <h3>判断库是否可用</h3>
+          <div class="code-block"><div class="code-bar"><span>check_import.py</span><button class="copy-btn">复制</button></div><pre><code>try:
+    import requests
+except ImportError:
+    print("requests 未安装")
+else:
+    print("requests 可用", requests.__version__)</code></pre></div>
+
+          <h3>安装建议</h3>
+          <ul>
+            <li>纯 Python 包通常更容易安装。</li>
+            <li>带 <code>.so</code> 的包需要匹配安卓架构，例如 arm64-v8a。</li>
+            <li>源码编译类包可能依赖 <code>cmake</code>、<code>ninja</code>、编译器和头文件。</li>
+            <li>安装失败时先看最后 30 行错误，通常能看到缺少哪个工具或库。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="wumin-core" data-search="wumin 基础库 android files device intent clipboard loader JavaClass JavaObject JavaProxyMeta 权限 剪贴板 路径 toast Java 接口 继承 Runnable">
+        <div class="section-head">
+          <h2>wumin 基础库</h2>
+          <p><code>wumin</code> 是 WuminPy 的 Android 能力入口，适合处理 Toast、权限、剪贴板、路径、设备信息、Intent 和 Java 桥接。</p>
+        </div>
+        <div class="content">
+          <div class="chips">
+            <span class="chip">wumin.android</span><span class="chip">wumin.files</span><span class="chip">wumin.device</span>
+            <span class="chip">wumin.intent</span><span class="chip">wumin.clipboard</span><span class="chip">JavaClass</span><span class="chip">JavaProxyMeta</span>
+          </div>
+
+          <h3>模块选择</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>模块</th><th>适合做什么</th><th>常用 API</th></tr></thead>
+            <tbody>
+              <tr><td><code>wumin.android</code></td><td>Android 上下文、Toast、权限、设置页、剪贴板、Activity 跳转。</td><td><code>toast()</code>, <code>check_permission()</code>, <code>request_permissions()</code>, <code>open_settings()</code></td></tr>
+              <tr><td><code>wumin.files</code></td><td>App 可写目录、文本、JSON、复制移动删除、列目录。</td><td><code>path()</code>, <code>read_text()</code>, <code>write_json()</code>, <code>list_dir()</code></td></tr>
+              <tr><td><code>wumin.device</code></td><td>设备品牌、型号、系统版本、屏幕、电量、语言和 App 信息。</td><td><code>info()</code>, <code>screen_size()</code>, <code>battery_level()</code>, <code>sdk_int()</code></td></tr>
+              <tr><td><code>wumin.intent</code></td><td>打开网页、分享文字、拨号、短信、邮件、启动 App。</td><td><code>open_uri()</code>, <code>share_text()</code>, <code>launch_package()</code></td></tr>
+              <tr><td><code>wumin.loader</code></td><td>加载 dex、jar、so、apk，反射查看方法字段。</td><td><code>load_dex()</code>, <code>load_so()</code>, <code>get_methods()</code></td></tr>
+              <tr><td><code>wumin.context</code></td><td>获取 Activity/Context，切回 UI 线程，判断脚本模式。</td><td><code>get_current_context()</code>, <code>run_on_ui_thread()</code></td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>wumin.android API 速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>返回/说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>context()</code></td><td>获取当前可用 Context。</td><td>优先 Activity，可切换为应用 Context。</td></tr>
+              <tr><td><code>toast(text, long=False)</code></td><td>显示短提示。</td><td><code>long=True</code> 显示更久。</td></tr>
+              <tr><td><code>check_permission(permission)</code></td><td>检查单个权限。</td><td>返回布尔值。</td></tr>
+              <tr><td><code>request_permissions(*permissions)</code></td><td>请求一个或多个运行时权限。</td><td>适合 Activity 场景。</td></tr>
+              <tr><td><code>open_app_settings(pkg=None)</code></td><td>打开应用详情设置页。</td><td>不传包名则打开当前 App。</td></tr>
+              <tr><td><code>open_overlay_settings()</code></td><td>打开悬浮窗权限设置。</td><td>用于悬浮窗前置检查。</td></tr>
+              <tr><td><code>can_draw_overlays()</code></td><td>判断是否有悬浮窗权限。</td><td>返回布尔值。</td></tr>
+              <tr><td><code>set_clip()</code> / <code>get_clip()</code></td><td>写入和读取剪贴板。</td><td>读取失败可返回默认值。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>wumin.files API 速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>建议</th></tr></thead>
+            <tbody>
+              <tr><td><code>files_dir()</code></td><td>App 私有文件目录。</td><td>保存长期数据。</td></tr>
+              <tr><td><code>cache_dir()</code></td><td>App 缓存目录。</td><td>保存可重新生成的数据。</td></tr>
+              <tr><td><code>path(*parts)</code></td><td>拼接 App 文件目录路径。</td><td>优先替代硬编码路径。</td></tr>
+              <tr><td><code>read_text()</code> / <code>write_text()</code></td><td>读写文本。</td><td>默认 UTF-8。</td></tr>
+              <tr><td><code>read_json()</code> / <code>write_json()</code></td><td>读写 JSON 配置。</td><td>适合脚本配置。</td></tr>
+              <tr><td><code>copy()</code> / <code>move()</code> / <code>remove()</code></td><td>复制、移动、删除文件。</td><td>删除前确认路径。</td></tr>
+              <tr><td><code>list_dir()</code></td><td>列出目录内容。</td><td>默认列 App 文件目录。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>wumin.device 和 intent API 速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>示例场景</th></tr></thead>
+            <tbody>
+              <tr><td><code>device.info()</code></td><td>汇总设备信息。</td><td>日志上报、调试环境。</td></tr>
+              <tr><td><code>device.screen_size()</code></td><td>获取屏幕宽高。</td><td>自动化坐标计算。</td></tr>
+              <tr><td><code>device.dp(value)</code></td><td>dp 转像素。</td><td>UI 尺寸计算。</td></tr>
+              <tr><td><code>device.battery_level()</code></td><td>读取电量。</td><td>长任务前检查。</td></tr>
+              <tr><td><code>intent.open_uri(uri)</code></td><td>打开链接或 URI。</td><td>网页、地图、深链。</td></tr>
+              <tr><td><code>intent.share_text(text)</code></td><td>调起系统分享。</td><td>分享日志、结果。</td></tr>
+              <tr><td><code>intent.launch_package(pkg)</code></td><td>启动指定包名 App。</td><td>自动化前打开目标应用。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>Toast、剪贴板和应用信息</h3>
+          <div class="code-block"><div class="code-bar"><span>wumin_android.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import android
+from wumin import device
+
+android.toast("你好 WuminPy")
+android.set_clip("来自 Python 的文本")
+
+print("包名:", android.package_name())
+print("剪贴板:", android.get_clip())
+print("设备:", device.brand(), device.model())</code></pre></div>
+
+          <h3>读写 App 私有文件</h3>
+          <p><code>wumin.files</code> 默认使用 App 可写目录，比手写绝对路径更稳。</p>
+          <div class="code-block"><div class="code-bar"><span>wumin_files.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import files
+
+config_path = files.path("config.json")
+files.write_json(config_path, {
+    "enabled": True,
+    "count": 3,
+})
+
+config = files.read_json(config_path, default={})
+print(config)
+print("文件列表:", files.list_dir())</code></pre></div>
+
+          <h3>打开页面、分享和权限</h3>
+          <div class="code-block"><div class="code-bar"><span>wumin_intent.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import android, intent
+
+intent.open_uri("https://example.com")
+intent.share_text("这段文字来自 WuminPy")
+
+permission = "android.permission.POST_NOTIFICATIONS"
+if not android.check_permission(permission):
+    android.request_permissions(permission)</code></pre></div>
+
+          <h3>访问 Android Java 类</h3>
+          <p>通过 <code>JavaClass</code> 可以直接访问 Android 或 Java 类。涉及界面更新时，放到 UI 线程执行。</p>
+          <div class="code-block"><div class="code-bar"><span>java_bridge.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import JavaClass
+from wumin.context import get_current_context, run_on_ui_thread
+
+Build = JavaClass("android.os.Build")
+print(Build.MANUFACTURER, Build.MODEL)
+
+def show_message():
+    Toast = JavaClass("android.widget.Toast")
+    ctx = get_current_context(prefer_activity=True)
+    Toast.makeText(ctx, "UI 线程 Toast", 0).show()
+
+run_on_ui_thread(show_message)</code></pre></div>
+
+          <h3>实现 Java 接口</h3>
+          <p>通过 <code>JavaProxyMeta</code> 可以让 Python 类实现 Java 接口，常用于监听器、回调和 <code>Runnable</code>。</p>
+          <div class="code-block"><div class="code-bar"><span>java_interface.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import JavaClass, JavaProxyMeta
+from wumin.context import require_current_activity, run_on_ui_thread
+
+Button = JavaClass("android.widget.Button")
+OnClickListener = JavaClass("android.view.View$OnClickListener")
+
+class ClickListener(OnClickListener, metaclass=JavaProxyMeta):
+    def onClick(self, view):
+        view.setText("已点击")
+
+def build():
+    ctx = require_current_activity()
+    button = Button(ctx)
+    button.setText("点击我")
+    button.setOnClickListener(ClickListener())
+    ctx.setContentView(button)
+
+run_on_ui_thread(build)</code></pre></div>
+
+          <h3>实现 Runnable 回调</h3>
+          <p>Java 需要 <code>Runnable</code>、监听器或回调对象时，可以直接用 Python 类实现对应接口。</p>
+          <div class="code-block"><div class="code-bar"><span>java_runnable.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import JavaClass, JavaProxyMeta
+
+Handler = JavaClass("android.os.Handler")
+Looper = JavaClass("android.os.Looper")
+Runnable = JavaClass("java.lang.Runnable")
+
+class Task(Runnable, metaclass=JavaProxyMeta):
+    def run(self):
+        print("这段代码运行在主线程 Handler 中")
+
+handler = Handler(Looper.getMainLooper())
+handler.post(Task())</code></pre></div>
+
+          <h3>继承 Java 类并调用父类</h3>
+          <p>Python 类也可以继承 Java 类。实例创建时传入的参数会先用于匹配 Java 构造函数，重写方法里可以通过 <code>self._java_super</code> 调用父类实现。</p>
+          <div class="code-block"><div class="code-bar"><span>java_extend_view.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import JavaClass, JavaProxyMeta
+from wumin.context import require_current_activity
+
+TextView = JavaClass("android.widget.TextView")
+
+class CounterTextView(TextView, metaclass=JavaProxyMeta):
+    def __init__(self, ctx):
+        self.count = 0
+        self.setText("点击 0 次")
+        self.setTextSize(20)
+
+    def performClick(self):
+        self.count += 1
+        self.setText(f"点击 {self.count} 次")
+        return self._java_super.performClick()
+
+ctx = require_current_activity()
+view = CounterTextView(ctx)
+view.setClickable(True)
+ctx.setContentView(view)</code></pre></div>
+
+          <h3>继承 Java 类并实现接口</h3>
+          <p>第一个 Java 基类会作为父类，后面的 Java 基类会作为接口实现。这个写法适合自定义 View，同时实现点击、长按、触摸等回调。</p>
+          <div class="code-block"><div class="code-bar"><span>java_extend_interface.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import JavaClass, JavaProxyMeta
+from wumin.context import require_current_activity
+
+TextView = JavaClass("android.widget.TextView")
+OnClickListener = JavaClass("android.view.View$OnClickListener")
+
+class ClickableLabel(TextView, OnClickListener, metaclass=JavaProxyMeta):
+    def __init__(self, ctx):
+        self.setText("点击标签")
+        self.setTextSize(18)
+        self.setOnClickListener(self)
+
+    def onClick(self, view):
+        self.setText("标签已点击")
+
+ctx = require_current_activity()
+label = ClickableLabel(ctx)
+ctx.setContentView(label)</code></pre></div>
+
+          <div class="warning">继承 Java 类时，构造参数必须能匹配 Java 构造函数。UI 相关对象建议在 Activity 场景和主线程中创建。</div>
+
+          <h3>加载 dex、jar、so</h3>
+          <div class="code-block"><div class="code-bar"><span>wumin_loader.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin import loader
+
+# 加载 Java 扩展
+loader.load_dex("/sdcard/demo/classes.dex")
+cls = loader.load_class("/sdcard/demo/classes.dex", "com.example.Demo")
+
+# 加载 native so
+loader.load_so("/data/local/tmp/libdemo.so")</code></pre></div>
+
+          <div class="warning">加载外部 dex、jar、so 时要确认来源可信，并且 ABI 要和当前设备一致，例如 arm64-v8a。</div>
+        </div>
+      </section>
+
+      <section id="wumin-auto" data-search="wumin_auto 无障碍 自动化 click swipe text selector UiSelector UiObject 截图 输入 返回 桌面">
+        <div class="section-head">
+          <h2>wumin_auto 自动化</h2>
+          <p><code>wumin_auto</code> 封装无障碍服务，适合点击、滑动、找控件、输入文本、截图和全局按键。</p>
+        </div>
+        <div class="content">
+          <div class="note">使用前需要开启 WuminPy 的无障碍服务。脚本里可以用 <code>is_service_ready()</code> 判断状态。</div>
+
+          <h3>核心 API 速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>注意</th></tr></thead>
+            <tbody>
+              <tr><td><code>is_service_ready()</code></td><td>判断无障碍服务是否可用。</td><td>自动化前先检查。</td></tr>
+              <tr><td><code>click(x, y)</code></td><td>点击屏幕坐标。</td><td>坐标基于当前屏幕。</td></tr>
+              <tr><td><code>longClick(x, y)</code></td><td>长按屏幕坐标。</td><td>适合弹出上下文菜单。</td></tr>
+              <tr><td><code>swipe(x1, y1, x2, y2, duration)</code></td><td>滑动手势。</td><td><code>duration</code> 为毫秒。</td></tr>
+              <tr><td><code>gesture()</code> / <code>gestures()</code></td><td>复杂手势。</td><td>多点或路径操作时使用。</td></tr>
+              <tr><td><code>home()</code> / <code>back()</code> / <code>recents()</code></td><td>系统导航键。</td><td>依赖无障碍全局动作。</td></tr>
+              <tr><td><code>inputText(text)</code></td><td>输入文本。</td><td>目标输入框需要已聚焦。</td></tr>
+              <tr><td><code>takeScreenshot()</code></td><td>截图。</td><td>返回截图路径或结果，视运行环境而定。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>选择器 API 速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>示例</th></tr></thead>
+            <tbody>
+              <tr><td><code>text(value)</code></td><td>按完整文字查找。</td><td><code>text("确定")</code></td></tr>
+              <tr><td><code>textContains(value)</code></td><td>按包含文字查找。</td><td><code>textContains("登录")</code></td></tr>
+              <tr><td><code>id(value)</code></td><td>按控件 id 查找。</td><td><code>id("com.demo:id/ok")</code></td></tr>
+              <tr><td><code>desc(value)</code></td><td>按内容描述查找。</td><td>适合图标按钮。</td></tr>
+              <tr><td><code>className(value)</code></td><td>按控件类名查找。</td><td><code>android.widget.Button</code></td></tr>
+              <tr><td><code>clickable()</code> / <code>enabled()</code></td><td>按控件状态过滤。</td><td>和文字/id 组合使用。</td></tr>
+              <tr><td><code>findOne(timeout)</code></td><td>等待并返回一个控件。</td><td>找不到返回空值。</td></tr>
+              <tr><td><code>find()</code></td><td>返回多个控件。</td><td>用于列表遍历。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>基础点击和滑动</h3>
+          <div class="code-block"><div class="code-bar"><span>auto_basic.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_auto import *
+
+if not is_service_ready():
+    toast("请先开启无障碍服务")
+    openAccessibilitySettings()
+else:
+    width, height = getDeviceSize()
+    click(width // 2, height // 2)
+    swipe(width // 2, height - 300, width // 2, 300, 500)</code></pre></div>
+
+          <h3>按文字查找控件</h3>
+          <div class="code-block"><div class="code-bar"><span>auto_selector.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_auto import *
+
+button = text("确定").findOne(3000)
+if button:
+    button.click()
+else:
+    toast("没有找到确定按钮")
+
+items = textContains("设置").find()
+for item in items:
+    print(item.text(), item.bounds())</code></pre></div>
+
+          <h3>输入、返回和截图</h3>
+          <div class="code-block"><div class="code-bar"><span>auto_device.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_auto import *
+
+launchApp("设置")
+sleep(1000)
+inputText("WuminPy")
+back()
+
+image_path = takeScreenshot()
+print("截图:", image_path)</code></pre></div>
+
+          <div class="warning">自动化脚本要避免无限循环。长任务建议定期检查停止条件，并在找不到控件时设置超时。</div>
+        </div>
+      </section>
+
+      <section id="wumin-ui" data-search="wumin_ui UI 界面 App State VStack Card Input Slider FloatingWindow show_floating Text Button 生命周期 悬浮窗">
+        <div class="section-head">
+          <h2>wumin_ui 界面库</h2>
+          <p><code>wumin_ui</code> 提供轻量 Android UI 封装，可以创建控件、布局、弹窗、页面和悬浮窗。</p>
+        </div>
+        <div class="content">
+          <div class="note">这一节是 API 速查。普通脚本、Activity、悬浮窗、Context 和打包 UI 脚本的细节请看 <a href="ui_guide.html">wumin_ui UI 开发指南</a>。</div>
+
+          <h3>先判断你需要哪种界面</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>场景</th><th>建议</th><th>注意</th></tr></thead>
+            <tbody>
+              <tr><td>只输出日志、处理文件</td><td>普通脚本</td><td>不用创建 UI，直接 <code>print()</code> 更简单。</td></tr>
+              <tr><td>需要一个常驻小工具</td><td>悬浮窗</td><td>需要悬浮窗权限，适合按钮、状态文本、快捷操作。</td></tr>
+              <tr><td>需要完整页面</td><td><code>App</code> UI 脚本</td><td>适合表单、列表、设置页等需要 Activity 的界面。</td></tr>
+              <tr><td>只提示一句话</td><td>Toast 或 AlertDialog</td><td>不要为了一条提示创建复杂页面。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>Context 怎么理解</h3>
+          <ul>
+            <li>普通脚本通常拿到的是 App Context，适合 Toast、文件、系统服务等轻量操作。</li>
+            <li>UI 页面脚本需要 Activity Context，适合创建 View、弹窗和页面级交互。</li>
+            <li>如果要更新 Android View，尽量放到 UI 线程执行，避免偶发崩溃或界面不刷新。</li>
+            <li>后台脚本没有可见 Activity 时，优先使用悬浮窗或 Toast，不要强行弹页面。</li>
+          </ul>
+
+          <h3>模块和控件速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>模块/API</th><th>用途</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>wumin_ui.widgets.TextView</code></td><td>文本显示。</td><td>支持 <code>text()</code>、<code>text_size()</code>、<code>text_color()</code>。</td></tr>
+              <tr><td><code>Button</code></td><td>按钮。</td><td>继承 TextView，可用 <code>on_click()</code>。</td></tr>
+              <tr><td><code>EditText</code></td><td>输入框。</td><td>支持 <code>hint()</code>、<code>input_type()</code>、<code>password()</code>。</td></tr>
+              <tr><td><code>CheckBox</code> / <code>Switch</code></td><td>开关和勾选。</td><td>支持 <code>checked()</code>、<code>on_checked_change()</code>。</td></tr>
+              <tr><td><code>SeekBar</code></td><td>滑杆。</td><td>支持 <code>max()</code>、<code>progress()</code>、<code>on_seek_change()</code>。</td></tr>
+              <tr><td><code>LinearLayout</code></td><td>线性布局。</td><td><code>vertical</code> 或 <code>horizontal</code>。</td></tr>
+              <tr><td><code>FloatingWindow</code></td><td>悬浮窗。</td><td>需要悬浮窗权限。</td></tr>
+              <tr><td><code>show_alert()</code></td><td>弹出 AlertDialog。</td><td>无 Activity 时会降级提示。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>通用 ViewElement 方法</h3>
+          <div class="note"><code>size()</code>、<code>padding()</code>、<code>margin()</code>、布局高度和卡片圆角使用 dp；<code>text_size()</code> 使用 sp。</div>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>size(width, height)</code></td><td>设置尺寸。</td><td><code>-1</code> 为 MATCH_PARENT，<code>-2</code> 为 WRAP_CONTENT。</td></tr>
+              <tr><td><code>padding(...)</code></td><td>设置内边距。</td><td>可传一个、两个或四个值。</td></tr>
+              <tr><td><code>background_color(color)</code></td><td>设置背景色。</td><td>使用 Android ARGB 整数，如 <code>0xE0000000</code>。</td></tr>
+              <tr><td><code>visible(flag)</code></td><td>显示或隐藏。</td><td>隐藏使用 GONE。</td></tr>
+              <tr><td><code>enabled(flag)</code></td><td>启用或禁用。</td><td>影响点击和输入。</td></tr>
+              <tr><td><code>add_child(child)</code></td><td>添加子控件。</td><td>布局容器常用。</td></tr>
+              <tr><td><code>on_click(callback)</code></td><td>点击事件。</td><td>回调参数是 Java View。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>创建简单布局</h3>
+          <div class="code-block"><div class="code-bar"><span>ui_layout.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ui import App, Button, Text, VStack
+
+app = App()
+
+
+@app
+def page():
+    title = Text("WuminPy UI").text_size(20)
+    button = Button("点我", on_click=lambda _view: title.text("已点击"))
+    return VStack(title, button).padding(32).fill()
+
+
+app.run()</code></pre></div>
+
+          <h3>弹出 AlertDialog</h3>
+          <div class="code-block"><div class="code-bar"><span>ui_dialog.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ui import show_alert
+
+def on_ok(which):
+    print("点击确定", which)
+
+show_alert(
+    title="提示",
+    message="脚本执行完成",
+    positive_text="确定",
+    positive_callback=on_ok,
+)</code></pre></div>
+
+          <h3>显示悬浮窗</h3>
+          <div class="code-block"><div class="code-bar"><span>ui_floating.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ui import Button, FloatingWindow, LinearLayout, Text
+
+window = FloatingWindow()
+
+def build(ctx):
+    root = LinearLayout(ctx, "vertical").padding(24)
+    root.background_color(0xE0000000)
+    root.add_child(Text(ctx, "AI 悬浮窗").text_color(0xFFFFFFFF).text_size(16))
+    root.add_child(Button(ctx, "关闭").on_click(lambda view: window.close()))
+    return root
+
+window.show(build, width=-2, height=-2, x=80, y=180)</code></pre></div>
+
+          <h3>生命周期页面</h3>
+          <div class="code-block"><div class="code-bar"><span>ui_app.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ui import App, Text, VStack
+
+app = App()
+
+
+@app
+def page():
+    return VStack(
+        Text("页面已创建").text_size(18),
+    ).padding(32).fill()
+
+
+app.on_resume(lambda: print("onResume"))
+app.on_destroy(lambda: print("onDestroy"))
+app.run()</code></pre></div>
+
+          <div class="note">UI 和 Android View 操作建议放到主线程。没有 Activity 的后台脚本更适合用 Toast 或悬浮窗。</div>
+        </div>
+      </section>
+
+      <section id="wumin-plugin" data-search="wumin_plugin 插件 SDK on_activate on_deactivate on_event on_call export update_status wait_forever 权限 热重载">
+        <div class="section-head">
+          <h2>wumin_plugin 插件 SDK</h2>
+          <p><code>wumin_plugin</code> 用于编写可被宿主加载的插件，支持生命周期、事件、导出函数、插件互调、权限和热重载。</p>
+        </div>
+        <div class="content">
+          <div class="note">这一节是快速示例。插件目录结构、生命周期、导出函数、事件、互调和发布检查请看 <a href="plugin_dev.html">插件开发指南</a>。</div>
+
+          <h3>生命周期和通信 API</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>@on_activate</code></td><td>插件启动回调。</td><td>读取配置、初始化状态。</td></tr>
+              <tr><td><code>@on_deactivate</code></td><td>插件停止回调。</td><td>释放资源、保存状态。</td></tr>
+              <tr><td><code>@on_event(type)</code></td><td>监听事件。</td><td>接收宿主或其他插件事件。</td></tr>
+              <tr><td><code>@on_call(method)</code></td><td>处理 RPC 调用。</td><td>适合统一分发方法。</td></tr>
+              <tr><td><code>@export</code></td><td>导出可调用函数。</td><td>函数名默认作为方法名。</td></tr>
+              <tr><td><code>@on_tick</code></td><td>周期任务。</td><td>由宿主周期调用。</td></tr>
+              <tr><td><code>send_event()</code></td><td>发送事件。</td><td>异步通知其他模块。</td></tr>
+              <tr><td><code>call_plugin()</code></td><td>调用其他插件。</td><td>支持超时参数。</td></tr>
+              <tr><td><code>update_status()</code></td><td>更新插件状态。</td><td>适合显示运行状态。</td></tr>
+              <tr><td><code>wait_forever()</code></td><td>保持插件运行。</td><td>插件主脚本常用。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>高级能力</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>建议</th></tr></thead>
+            <tbody>
+              <tr><td><code>load_plugin_async()</code></td><td>异步加载插件。</td><td>避免阻塞主流程。</td></tr>
+              <tr><td><code>AsyncPluginProxy</code></td><td>异步插件代理。</td><td>需要并发调用时使用。</td></tr>
+              <tr><td><code>PermissionManager</code></td><td>插件权限管理。</td><td>限制路径、域名等访问。</td></tr>
+              <tr><td><code>SecureFileOps</code></td><td>安全文件操作。</td><td>插件处理文件时优先考虑。</td></tr>
+              <tr><td><code>enable_hot_reload()</code></td><td>启用热重载。</td><td>开发调试使用。</td></tr>
+              <tr><td><code>scan_plugins()</code></td><td>扫描插件目录。</td><td>插件管理器场景。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>最小插件</h3>
+          <div class="code-block"><div class="code-bar"><span>plugin_main.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_plugin import on_activate, on_deactivate, export, update_status, wait_forever
+
+@on_activate
+def start(config):
+    update_status(1, "插件已启动")
+
+@on_deactivate
+def stop():
+    update_status(0, "插件已停止")
+
+@export
+def echo(message=""):
+    return {"echo": message}
+
+wait_forever()</code></pre></div>
+
+          <h3>处理事件和调用</h3>
+          <div class="code-block"><div class="code-bar"><span>plugin_events.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_plugin import on_event, on_call, send_event, call_plugin
+
+@on_event("message")
+def handle_message(data):
+    print("收到事件:", data)
+
+@on_call("sum")
+def sum_numbers(a=0, b=0):
+    return a + b
+
+send_event("plugin_ready", {"name": "demo"})
+result = call_plugin("other_plugin", "echo", {"message": "hello"})
+print(result)</code></pre></div>
+
+          <h3>周期任务</h3>
+          <p>插件里需要周期执行时，优先使用 <code>@on_tick</code>，它由宿主周期调度；不要用后台线程里长时间 <code>sleep</code> 后直接操作 Java 对象。</p>
+          <div class="code-block"><div class="code-bar"><span>plugin_tick.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_plugin import on_tick, update_status, wait_forever
+
+count = 0
+
+@on_tick
+def heartbeat():
+    global count
+    count += 1
+    update_status(1, f"心跳 {count}")
+
+wait_forever()</code></pre></div>
+
+          <div class="warning">插件后台线程不要直接调用 Android Java UI 对象。状态更新、事件发送等 SDK 队列接口更安全。</div>
+        </div>
+      </section>
+
+      <section id="wumin-ai" data-search="wumin_ai AI LLM call_llm get_llm tools bridge agent openai claude gemini 流式 工具调用 悬浮窗 授权 记忆 embedding 向量 停止">
+        <div class="section-head">
+          <h2>wumin_ai AI 扩展</h2>
+          <p><code>wumin_ai</code> 封装 LLM 调用、工具执行和 AI 脚本运行桥接。普通脚本优先使用 <code>call_llm()</code>。</p>
+        </div>
+        <div class="content">
+          <div class="note">这一节是 AI API 速查。模型配置、悬浮窗对话、工具授权、记忆和 Embedding 细节请看 <a href="ai_guide.html">AI 使用指南</a>。</div>
+
+          <h3>新手先这样配置 AI</h3>
+          <ol>
+            <li>先只配置聊天模型：Provider、Base URL、API Key、Model Name。</li>
+            <li>发送一句普通问题，确认基础对话能返回。</li>
+            <li>再测试流式输出，确认长回答可以持续显示。</li>
+            <li>最后再启用工具调用、记忆和 Embedding 配置。</li>
+            <li>不要一开始就让 AI 执行高风险操作，先让它解释计划，再决定是否授权。</li>
+          </ol>
+
+          <h3>LLM API 速查</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API/参数</th><th>用途</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>call_llm()</code></td><td>快速调用模型。</td><td>返回 <code>{"content": ..., "tool_calls": ...}</code>。</td></tr>
+              <tr><td><code>get_llm(config)</code></td><td>获取模型客户端。</td><td>高级用法，可直接调用客户端方法。</td></tr>
+              <tr><td><code>provider_idx</code></td><td>选择供应商。</td><td>0 OpenAI，1 Anthropic，3 Gemini，其他按 App 配置。</td></tr>
+              <tr><td><code>api_key</code></td><td>模型密钥。</td><td>不要写进公开脚本。</td></tr>
+              <tr><td><code>base_url</code></td><td>接口地址。</td><td>OpenAI 兼容服务填 <code>/v1</code> 根地址。</td></tr>
+              <tr><td><code>model_name</code></td><td>模型名。</td><td>例如 <code>gpt-4o-mini</code>。</td></tr>
+              <tr><td><code>stream_callback</code></td><td>流式回调。</td><td>每次收到文本片段时调用。</td></tr>
+              <tr><td><code>tools</code></td><td>工具定义。</td><td>用于函数调用/工具调用。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>AI 工具和桥接 API</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>API</th><th>用途</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>get_all_tools(config)</code></td><td>读取可用工具。</td><td>返回工具定义列表。</td></tr>
+              <tr><td><code>execute_tool(name, args, config)</code></td><td>执行指定工具。</td><td>工具名和参数必须匹配定义。</td></tr>
+              <tr><td><code>invalidate_tools_cache()</code></td><td>清理工具缓存。</td><td>工具文件变化后使用。</td></tr>
+              <tr><td><code>bridge.send_status()</code></td><td>发送任务状态。</td><td>AI 内部运行桥接。</td></tr>
+              <tr><td><code>bridge.send_chunk()</code></td><td>发送流式片段。</td><td>用于对话逐步显示。</td></tr>
+              <tr><td><code>bridge.send_result()</code></td><td>发送最终结果。</td><td>任务完成时调用。</td></tr>
+              <tr><td><code>bridge.is_task_cancelled()</code></td><td>检查取消状态。</td><td>长任务应定期检查。</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>AI 悬浮窗交互</h3>
+          <ul>
+            <li>悬浮窗用于跨应用对话、读取屏幕上下文、执行工具和查看历史。</li>
+            <li>输入框右侧按钮是双态按钮：空闲时发送，AI 正在回答或执行工具时变为停止。</li>
+            <li>点击停止会标记当前任务取消，Python 端在流式输出、工具执行和长循环中通过 <code>bridge.is_task_cancelled()</code> 检查并尽快退出。</li>
+            <li>长时间运行的自定义工具也应该周期性检查取消状态，避免界面已经停止但后台仍继续执行。</li>
+          </ul>
+
+          <h3>工具授权弹窗</h3>
+          <p>AI 执行高风险工具时会弹出授权确认，例如命令执行、脚本执行、打开应用、点击屏幕、编辑文件、保存或删除记忆等。</p>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>按钮</th><th>含义</th><th>适合场景</th></tr></thead>
+            <tbody>
+              <tr><td>允许</td><td>只允许当前这一次工具调用。</td><td>临时执行一次高风险操作。</td></tr>
+              <tr><td>本次对话允许</td><td>本会话内同一个工具后续不再重复弹窗。</td><td>连续执行同类操作，例如多次读写文件或多次自动化点击。</td></tr>
+              <tr><td>拒绝</td><td>拒绝当前工具调用。</td><td>参数不清楚、路径不对、操作风险过高时使用。</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">“本次对话允许”只在当前对话有效。新对话开始后，会话级授权会自动清空。</div>
+
+          <h3>授权按钮怎么选</h3>
+          <ul>
+            <li>不确定工具参数是否正确时，选“拒绝”，让 AI 重新说明要做什么。</li>
+            <li>只需要执行一次时，选“允许”。例如读取一次目录、执行一次截图。</li>
+            <li>同一轮对话要连续执行同类操作时，选“本次对话允许”。例如连续搜索多个文件、多次点击确认按钮。</li>
+            <li>涉及删除、覆盖、执行命令、修改文件时，先看清路径、命令和参数，再决定是否授权。</li>
+          </ul>
+
+          <h3>记忆系统</h3>
+          <div class="api-table-wrap"><table class="api-table">
+            <thead><tr><th>工具</th><th>存储类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>remember</code></td><td>键值记忆</td><td>按 key 精确保存内容，可带分类、标签、优先级和作用域。</td></tr>
+              <tr><td><code>recall</code></td><td>键值记忆</td><td>按 key 精确读取。</td></tr>
+              <tr><td><code>forget</code></td><td>键值/向量</td><td>删除指定 key；如果同名向量记忆存在，也会尝试删除。</td></tr>
+              <tr><td><code>list_memories</code></td><td>合并列表</td><td>同时列出键值记忆和向量记忆，可按分类或标签过滤。</td></tr>
+              <tr><td><code>smart_remember</code></td><td>向量记忆</td><td>优先使用远程 Embedding，失败时生成本地轻量向量。</td></tr>
+              <tr><td><code>smart_recall</code></td><td>向量检索</td><td>优先语义召回；远程不可用时回退到本地向量和关键词召回。</td></tr>
+            </tbody>
+          </table></div>
+          <ul>
+            <li><code>remember</code> / <code>recall</code> / <code>forget</code> 是精确键值存储，适合保存明确配置和事实。</li>
+            <li><code>smart_remember</code> / <code>smart_recall</code> 是向量记忆，适合保存长文本、经验总结和可模糊检索的内容。</li>
+            <li>远程向量配置独立于聊天模型配置，字段是 <code>embedding_api_key</code>、<code>embedding_base_url</code>、<code>embedding_model</code>。</li>
+          </ul>
+
+          <h3>调用大模型</h3>
+          <div class="code-block"><div class="code-bar"><span>ai_call.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ai import call_llm
+
+messages = [
+    {"role": "system", "content": "你是简洁的 Python 助手。"},
+    {"role": "user", "content": "用一句话介绍 WuminPy。"},
+]
+
+result = call_llm(
+    provider_idx=0,
+    api_key="你的 API_KEY",
+    messages=messages,
+    stream=False,
+    base_url="https://api.openai.com/v1",
+    model_name="gpt-4o-mini",
+)
+
+print(result.get("content"))</code></pre></div>
+
+          <h3>流式输出</h3>
+          <div class="code-block"><div class="code-bar"><span>ai_stream.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ai import call_llm
+
+def on_chunk(text):
+    print(text, end="", flush=True)
+
+call_llm(
+    provider_idx=0,
+    api_key="你的 API_KEY",
+    messages=[{"role": "user", "content": "写一个三行 Python 示例"}],
+    stream=True,
+    stream_callback=on_chunk,
+    base_url="https://api.openai.com/v1",
+    model_name="gpt-4o-mini",
+)</code></pre></div>
+
+          <h3>执行内置工具</h3>
+          <div class="code-block"><div class="code-bar"><span>ai_tools.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ai.tools import get_all_tools, execute_tool
+
+config = {}
+tools = get_all_tools(config)
+print("工具数量:", len(tools))
+
+result = execute_tool("get_device_time", {}, config)
+print(result)</code></pre></div>
+
+          <h3>AI 运行桥接</h3>
+          <p><code>wumin_ai.core.bridge</code> 主要给 AI 对话引擎内部使用，可以发送状态、结果、代码块、计划、图片和工具历史。</p>
+          <div class="code-block"><div class="code-bar"><span>ai_bridge_advanced.py</span><button class="copy-btn">复制</button></div><pre><code>from wumin_ai.core import bridge
+
+task_id = "demo-task"
+bridge.send_status(task_id, "running", {"step": "start"})
+bridge.send_chunk(task_id, "正在处理...")
+bridge.send_result(task_id, "处理完成")</code></pre></div>
+
+          <div class="warning">AI 桥接接口偏内部，适合高级脚本和工具开发。普通聊天调用用 <code>call_llm()</code> 更稳定。</div>
+        </div>
+      </section>
+
+      <section id="network" data-search="网络 请求 urllib requests get post json timeout 超时">
+        <div class="section-head">
+          <h2>网络请求</h2>
+          <p>网络脚本一定要设置超时，并处理失败情况。</p>
+        </div>
+        <div class="content">
+          <h3>使用标准库 urllib</h3>
+          <div class="code-block"><div class="code-bar"><span>http_get.py</span><button class="copy-btn">复制</button></div><pre><code>import urllib.request
+
+url = "https://example.com"
+try:
+    with urllib.request.urlopen(url, timeout=10) as response:
+        text = response.read().decode("utf-8", errors="replace")
+    print(text[:200])
+except Exception as exc:
+    print("请求失败:", exc)</code></pre></div>
+
+          <h3>POST JSON</h3>
+          <div class="code-block"><div class="code-bar"><span>http_post.py</span><button class="copy-btn">复制</button></div><pre><code>import json
+import urllib.request
+
+url = "https://example.com/api"
+payload = json.dumps({"name": "demo"}).encode("utf-8")
+request = urllib.request.Request(
+    url,
+    data=payload,
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+
+try:
+    with urllib.request.urlopen(request, timeout=10) as response:
+        print(response.read().decode("utf-8", errors="replace"))
+except Exception as exc:
+    print("请求失败:", exc)</code></pre></div>
+        </div>
+      </section>
+
+      <section id="json" data-search="json 数据 配置 ensure_ascii dumps loads read write 中文">
+        <div class="section-head">
+          <h2>JSON 数据</h2>
+          <p>JSON 适合保存配置、接口结果和简单结构化数据。</p>
+        </div>
+        <div class="content">
+          <h3>保存配置</h3>
+          <div class="code-block"><div class="code-bar"><span>save_json.py</span><button class="copy-btn">复制</button></div><pre><code>import json
+from pathlib import Path
+
+config = {
+    "name": "demo",
+    "enabled": True,
+    "items": ["a", "b", "c"],
+}
+
+Path("config.json").write_text(
+    json.dumps(config, ensure_ascii=False, indent=2),
+    encoding="utf-8",
+)</code></pre></div>
+
+          <h3>读取配置</h3>
+          <div class="code-block"><div class="code-bar"><span>load_json.py</span><button class="copy-btn">复制</button></div><pre><code>import json
+from pathlib import Path
+
+text = Path("config.json").read_text(encoding="utf-8")
+config = json.loads(text)
+
+print(config["name"])
+print(config.get("enabled", False))</code></pre></div>
+        </div>
+      </section>
+
+      <section id="automation" data-search="自动化 批量 重命名 查找 日志 下载 csv 脚本">
+        <div class="section-head">
+          <h2>自动化脚本示例</h2>
+          <p>把重复操作写成脚本，通常比手动处理更可靠。</p>
+        </div>
+        <div class="content">
+          <h3>批量查找文本</h3>
+          <div class="code-block"><div class="code-bar"><span>find_text.py</span><button class="copy-btn">复制</button></div><pre><code>from pathlib import Path
+
+keyword = "TODO"
+for path in Path(".").rglob("*.py"):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        continue
+
+    if keyword in text:
+        print(path)</code></pre></div>
+
+          <h3>批量改扩展名</h3>
+          <div class="code-block"><div class="code-bar"><span>rename_ext.py</span><button class="copy-btn">复制</button></div><pre><code>from pathlib import Path
+
+for path in Path(".").glob("*.txt"):
+    new_path = path.with_suffix(".bak")
+    print(path, "->", new_path)
+    path.rename(new_path)</code></pre></div>
+        </div>
+      </section>
+
+      <section id="terminal" data-search="终端 shell bash pip python3 cmake ninja 环境变量 LD_LIBRARY_PATH">
+        <div class="section-head">
+          <h2>终端环境</h2>
+          <p>终端适合运行脚本、安装包、查看环境和排查问题。</p>
+        </div>
+        <div class="content">
+          <h3>常用命令</h3>
+          <div class="code-block"><div class="code-bar"><span>shell</span><button class="copy-btn">复制</button></div><pre><code>python3 --version
+python3 script.py
+python3 -m pip --version
+python3 -m pip install requests</code></pre></div>
+
+          <h3>环境变量</h3>
+          <p>终端里可能会设置 <code>PATH</code>、<code>PYTHONHOME</code>、<code>PYTHONPATH</code>、<code>LD_LIBRARY_PATH</code> 等变量。动态库加载失败时，优先检查 <code>LD_LIBRARY_PATH</code> 是否包含 Python 和 native lib 目录。</p>
+        </div>
+      </section>
+
+      <section id="performance" data-search="性能 速度 pyc PYTHONDONTWRITEBYTECODE import 缓存 日志 大文件">
+        <div class="section-head">
+          <h2>性能建议</h2>
+          <p>脚本慢通常不是 Python 本身，而是重复导入、频繁 IO、日志过多或一次处理太大数据。</p>
+        </div>
+        <div class="content">
+          <ul>
+            <li>避免在循环里频繁打开和关闭文件。</li>
+            <li>处理大文件时分块读取，不要一次全部读入内存。</li>
+            <li>启动阶段少导入重量库，用到时再导入。</li>
+            <li>重复计算的结果可以缓存到变量或文件。</li>
+            <li>长任务要定期检查停止信号，避免界面显示一直停止中。</li>
+            <li>日志要控制数量，循环内大量 <code>print()</code> 会拖慢脚本。</li>
+          </ul>
+
+          <div class="note"><code>PYTHONDONTWRITEBYTECODE=1</code> 会禁止生成 <code>.pyc</code>。如果允许生成 <code>.pyc</code>，后续导入通常更快，但会多占一点内部存储。</div>
+
+          <h3>大文件分块读取</h3>
+          <div class="code-block"><div class="code-bar"><span>read_chunks.py</span><button class="copy-btn">复制</button></div><pre><code>from pathlib import Path
+
+path = Path("large.txt")
+with path.open("r", encoding="utf-8", errors="replace") as file:
+    for line in file:
+        if "error" in line.lower():
+            print(line.rstrip())</code></pre></div>
+        </div>
+      </section>
+
+      <section id="errors" data-search="常见错误 ModuleNotFoundError PermissionError FileNotFoundError UnicodeDecodeError SyntaxError IndentationError ImportError pip">
+        <div class="section-head">
+          <h2>常见错误</h2>
+          <p>先看错误最后一行，再回到上面几行找具体文件和行号。</p>
+        </div>
+        <div class="content">
+          <details open><summary>ModuleNotFoundError: No module named ...</summary><div class="detail-body"><p>模块没有安装，或当前 Python 环境找不到它。先确认模块名是否写错，再检查是否需要通过 <code>pip</code> 安装。</p></div></details>
+          <details><summary>PermissionError: Permission denied</summary><div class="detail-body"><p>当前路径不可写或不可读。换到脚本目录、App 私有目录，或确认文件权限。</p></div></details>
+          <details><summary>FileNotFoundError: No such file or directory</summary><div class="detail-body"><p>路径不存在。打印 <code>Path.cwd()</code> 查看当前工作目录，再使用绝对路径或正确的相对路径。</p></div></details>
+          <details><summary>UnicodeDecodeError</summary><div class="detail-body"><p>文件编码不是你指定的编码。优先尝试 <code>encoding="utf-8"</code>，必要时加 <code>errors="replace"</code> 排查。</p></div></details>
+          <details><summary>IndentationError</summary><div class="detail-body"><p>缩进不一致。建议统一使用 4 个空格，不混用 Tab 和空格。</p></div></details>
+          <details><summary>ImportError: cannot load shared object</summary><div class="detail-body"><p>动态库缺失、架构不匹配，或 <code>LD_LIBRARY_PATH</code> 没包含依赖目录。检查包是否支持 Android arm64-v8a。</p></div></details>
+          <details><summary>pip install 失败</summary><div class="detail-body"><p>看日志末尾是否提示缺少编译器、<code>cmake</code>、<code>ninja</code>、头文件或网络失败。优先安装纯 Python 包。</p></div></details>
+          <details><summary>打包后主 App 能运行，独立 APK 提示缺模块</summary><div class="detail-body"><p>通常是依赖没有被打包进去，尤其是变量形式的动态导入。回到打包依赖选择页手动勾选模块，或选择完整运行时方案。</p></div></details>
+          <details><summary>智能记忆提示远程 Embedding 不可用</summary><div class="detail-body"><p>检查 <code>embedding_api_key</code>、<code>embedding_base_url</code> 和 <code>embedding_model</code>。服务不支持 <code>/embeddings</code> 或模型名错误时会自动降级到本地轻量向量。</p></div></details>
+          <details><summary>AI 工具授权反复弹窗</summary><div class="detail-body"><p>只点“允许”时只授权当前一次。连续使用同一个高风险工具，可以点“本次对话允许”；新对话会重新要求授权。</p></div></details>
+        </div>
+      </section>
+
+      <section id="examples" data-search="示例 合集 复制 运行 配置 下载 日志 菜单">
+        <div class="section-head">
+          <h2>示例合集</h2>
+          <p>这些示例可以直接复制运行，再按自己的需求修改。</p>
+        </div>
+        <div class="content">
+          <h3>简单日志系统</h3>
+          <div class="code-block"><div class="code-bar"><span>logger.py</span><button class="copy-btn">复制</button></div><pre><code>from datetime import datetime
+from pathlib import Path
+
+def log(message):
+    time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    line = f"[{time}] {message}\n"
+    Path("app.log").open("a", encoding="utf-8").write(line)
+    print(line, end="")
+
+
+log("脚本启动")
+log("任务完成")</code></pre></div>
+
+          <h3>简单命令菜单</h3>
+          <div class="code-block"><div class="code-bar"><span>menu.py</span><button class="copy-btn">复制</button></div><pre><code>actions = {
+    "1": "查看状态",
+    "2": "执行任务",
+    "0": "退出",
+}
+
+for key, name in actions.items():
+    print(key, name)
+
+choice = input("请选择: ").strip()
+if choice == "1":
+    print("状态正常")
+elif choice == "2":
+    print("开始执行")
+else:
+    print("退出")</code></pre></div>
+
+          <h3>异常捕获模板</h3>
+          <div class="code-block"><div class="code-bar"><span>safe_main.py</span><button class="copy-btn">复制</button></div><pre><code>import traceback
+
+def main():
+    print("开始执行")
+    # 在这里写你的逻辑
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()</code></pre></div>
+        </div>
+      </section>
+
+      <div class="footer">WuminPy Python Docs v1.3 · 离线文档 · 多页专题 · 2026-06-11</div>
+    </main>
+  </div>
+
+  <a class="back-top" href="#top" aria-label="回到顶部">↑</a>
+
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const sections = Array.from(document.querySelectorAll('main section'));
+    const pageLinks = Array.from(document.querySelectorAll('[data-page]'));
+    const toc = document.querySelector('.toc');
+    const tocToggle = document.getElementById('tocToggle');
+    const tocBackdrop = document.getElementById('tocBackdrop');
+    let currentPage = 'home';
+
+    function setTocOpen(open) {
+      toc.classList.toggle('open', open);
+      tocBackdrop.classList.toggle('open', open);
+    }
+
+    function showPage(id, updateHash = true) {
+      const target = document.getElementById(id) || document.getElementById('home');
+      currentPage = target.id;
+      sections.forEach((section) => {
+        section.classList.remove('search-match');
+        section.classList.toggle('active', section === target);
+      });
+      pageLinks.forEach((link) => {
+        link.classList.toggle('active', link.dataset.page === target.id);
+      });
+      if (searchInput.value) {
+        searchInput.value = '';
+      }
+      if (updateHash && location.hash !== '#' + target.id) {
+        history.replaceState(null, '', '#' + target.id);
+      }
+      window.scrollTo(0, 0);
+    }
+
+    tocToggle.addEventListener('click', () => {
+      setTocOpen(!toc.classList.contains('open'));
+    });
+
+    tocBackdrop.addEventListener('click', () => {
+      setTocOpen(false);
+    });
+
+    pageLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        showPage(link.dataset.page);
+        setTocOpen(false);
+      });
+    });
+
+    searchInput.addEventListener('input', () => {
+      const keyword = searchInput.value.trim().toLowerCase();
+      sections.forEach((section) => {
+        const text = (section.innerText + ' ' + (section.dataset.search || '')).toLowerCase();
+        section.classList.toggle('active', !keyword && section.id === currentPage);
+        section.classList.toggle('search-match', Boolean(keyword && text.includes(keyword)));
+      });
+      pageLinks.forEach((link) => {
+        link.classList.toggle('active', !keyword && link.dataset.page === currentPage);
+      });
+    });
+
+    document.querySelectorAll('.copy-btn').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const code = button.closest('.code-block').querySelector('code').innerText;
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = '已复制';
+        } catch (error) {
+          button.textContent = '选择复制';
+        }
+        setTimeout(() => {
+          button.textContent = '复制';
+        }, 1400);
+      });
+    });
+
+    showPage((location.hash || '#home').slice(1), false);
+
+    window.addEventListener('hashchange', () => {
+      showPage((location.hash || '#home').slice(1), false);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+baseline HEAD 8b6544d:
+dc78e071c4c662dff59abfaea65abf7d *-
+e5eeee858456f5f425dcbb1c57bb4ac1 *-
+working tree after sync:
+dc78e071c4c662dff59abfaea65abf7d *wuminpy/python/src/main/jniLibs/arm64-v8a/libwuminpy.so
+dc78e071c4c662dff59abfaea65abf7d *wuminpy/standalone-template/jniLibs/arm64-v8a/libwuminpy.so

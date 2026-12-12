@@ -1,0 +1,7 @@
+== quality gate: 改动文件 48 个（base=HEAD~1），命中 1 条，其中新增 1 条 ==
+[S1] standalone-native-lib-out-of-sync  standalone-template/jniLibs/arm64-v8a/libwuminpy.so:1
+       standalone-template 的 libwuminpy.so 与宿主预编译产物不一致（标准 §5.6）
+       > host=609292144ca7 template=d9f8b5d8f5d2
+
+合计：S1 严重 1 条。
+按标准 §6.2：S0/S1/S2 未清零，本 PR 不允许合并。

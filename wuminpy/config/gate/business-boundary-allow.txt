@@ -1,0 +1,14 @@
+# 业务层边界门禁基线（feature 只许依赖 api 面）。
+# 格式：<feature-module> -> <被依赖模块>
+# 每条都是待消除的存量违规：迁移阶段逐一删除；门禁对"新增边"立即失败。
+# 允许的 api 面：core-api, host-config, python-api, ai-api, plugin-api
+ai -> runtime-shared
+ai -> merminal
+ai -> ai-core
+apk-builder-core -> runtime-shared
+apk-builder-core -> python-bridge
+codeeditor -> runtime-shared
+codeeditor -> git
+debug -> runtime-shared
+merminal -> runtime-shared
+merminal -> terminal

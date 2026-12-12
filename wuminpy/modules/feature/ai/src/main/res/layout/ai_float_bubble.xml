@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 悬浮气泡 — 最小化后的圆形入口 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="52dp"
+    android:layout_height="52dp"
+    android:clickable="true"
+    android:contentDescription="AI 助手"
+    android:focusable="true">
+
+    <!-- 背景圆盘 -->
+    <View
+        android:id="@+id/bubble_bg"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:background="@drawable/ai_bg_floating_mini"
+        android:elevation="8dp" />
+
+    <!-- AI 图标 -->
+    <ImageView
+        android:id="@+id/bubble_icon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center"
+        android:contentDescription="AI"
+        android:src="@drawable/ai_ic_assistant"
+        app:tint="@android:color/white" />
+
+    <!-- 状态指示灯（右上角小圆点） -->
+    <View
+        android:id="@+id/bubble_status_dot"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="4dp"
+        android:background="@drawable/ai_bg_status_dot_idle"
+        android:elevation="10dp" />
+
+</FrameLayout>

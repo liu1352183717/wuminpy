@@ -1,0 +1,18 @@
+{
+  "name": "git_status",
+  "description": "查看 Git 仓库的工作区文件状态。显示已修改、未跟踪、已暂存等所有变更文件列表。需要先在编辑器中打开 Git 仓库内的文件。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "Git 仓库根目录路径，留空则自动使用编辑器当前打开的仓库"
+      }
+    }
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.git_helpers",
+    "function": "git_status"
+  }
+}

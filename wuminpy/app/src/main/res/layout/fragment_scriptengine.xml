@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:orientation="vertical"
+    tools:context=".ui.scriptengine.ScriptengineFragment"
+    tools:ignore="ResourceName">
+
+    <!-- ScreenHeader：页面身份由顶栏承担，这里只有图标 + 一句话说明，右侧是本页操作 -->
+    <LinearLayout style="@style/Widget.Wuminpy.ScreenHeader">
+
+        <ImageView
+            style="@style/Widget.Wuminpy.ScreenHeaderIcon"
+            android:contentDescription="脚本引擎"
+            android:src="@drawable/code_action"
+            app:tint="?attr/colorPrimary" />
+
+        <TextView
+            style="@style/Widget.Wuminpy.ScreenHeaderDesc"
+            android:text="监控运行中的 Python 脚本和插件状态" />
+
+        <TextView
+            android:id="@+id/tv_engine_status"
+            style="@style/Widget.Wuminpy.StatusChip"
+            android:text="待机" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/stats_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_12"
+        android:paddingEnd="@dimen/space_12"
+        android:paddingBottom="@dimen/space_8">
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_scripts"
+            style="@style/Widget.Wuminpy.StatTile">
+
+            <LinearLayout style="@style/Widget.Wuminpy.StatTileContent">
+
+                <TextView
+                    android:id="@+id/tv_script_count"
+                    style="@style/Widget.Wuminpy.StatTileValue"
+                    android:text="0" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.StatTileLabel"
+                    android:text="运行中" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_plugins"
+            style="@style/Widget.Wuminpy.StatTile">
+
+            <LinearLayout style="@style/Widget.Wuminpy.StatTileContent">
+
+                <TextView
+                    android:id="@+id/tv_plugin_count"
+                    style="@style/Widget.Wuminpy.StatTileValue"
+                    android:text="0" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.StatTileLabel"
+                    android:text="活跃插件" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_pool"
+            style="@style/Widget.Wuminpy.StatTile">
+
+            <LinearLayout style="@style/Widget.Wuminpy.StatTileContent">
+
+                <TextView
+                    android:id="@+id/tv_pool_slots"
+                    style="@style/Widget.Wuminpy.StatTileValue"
+                    android:text="5" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.StatTileLabel"
+                    android:text="进程槽位" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/space_16"
+        android:paddingTop="@dimen/space_8"
+        android:paddingEnd="@dimen/space_16"
+        android:paddingBottom="@dimen/space_8"
+        android:text="运行中的脚本"
+        android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textStyle="bold" />
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefreshLayout"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerview_transform"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="16dp"
+                tools:listitem="@layout/item_script" />
+
+            <!-- 空态：套用 Widget.Wuminpy.EmptyState，与其它列表的空态同源 -->
+            <LinearLayout
+                android:id="@+id/empty_view"
+                style="@style/Widget.Wuminpy.EmptyState"
+                android:layout_gravity="center"
+                tools:visibility="visible">
+
+                <ImageView
+                    style="@style/Widget.Wuminpy.EmptyStateIcon"
+                    android:src="@drawable/code_open" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.EmptyStateTitle"
+                    android:text="暂无运行中的脚本" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.EmptyStateDesc"
+                    android:text="在首页选择 .py 文件运行" />
+            </LinearLayout>
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

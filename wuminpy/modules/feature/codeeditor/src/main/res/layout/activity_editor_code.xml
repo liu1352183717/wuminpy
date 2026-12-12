@@ -1,0 +1,520 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawerLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    tools:ignore="ResourceName">
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/mainContent"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+            <!-- 椤堕儴宸ュ叿鏍?-->
+            <LinearLayout
+                android:id="@+id/topToolbar"
+            android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@color/effect_glass_solid"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_file"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="文件"
+                    app:icon="@drawable/code_ic_file" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_editor"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="编辑"
+                    app:icon="@drawable/code_ic_editor" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_debug"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="调试"
+                    app:icon="@drawable/code_ic_debug" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_terminal"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="终端"
+                    app:icon="@drawable/code_ic_terminal" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_other"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="更多"
+                    app:icon="@drawable/code_ic_other" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_run"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="运行"
+                    app:icon="@drawable/code_ic_run" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_undo"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="撤销"
+                    app:icon="@drawable/code_ic_undo" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_redo"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="重做"
+                    app:icon="@drawable/code_ic_redo" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_save"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="保存"
+                    app:icon="@drawable/code_ic_save" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_code_log"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="日志"
+                    app:icon="@drawable/code_ic_log" />
+            </LinearLayout>
+
+
+            <LinearLayout
+                android:id="@+id/debugToolbar"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="@android:color/transparent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_debug_continue"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="继续"
+                    app:icon="@drawable/code_ic_debug_continue" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_debug_step_over"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="跳过"
+                    app:icon="@drawable/code_ic_debug_step_over" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_debug_step_into"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="进入"
+                    app:icon="@drawable/code_ic_debug_step_into" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_debug_step_out"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="跳出"
+                    app:icon="@drawable/code_ic_debug_step_out" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_debug_stop"
+                    style="@style/code_toolbar_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="停止"
+                    app:icon="@drawable/code_ic_stop" />
+
+                <TextView
+                    android:id="@+id/tvDebugStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.2"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <WebView
+                android:id="@+id/webview"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent" />
+
+            <!-- 编辑器不可用兜底：WebView 渲染进程起不来时显示，避免用户看到纯白屏。
+                 见 docs/design-system.md §3.7（空态/错误态） -->
+            <LinearLayout
+                android:id="@+id/editorUnavailable"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/space_24"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/code_editor_unavailable_title"
+                    android:textAppearance="@style/TextAppearance.Wuminpy.ItemTitle"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:gravity="center"
+                    android:text="@string/code_editor_unavailable_desc"
+                    android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_24"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_editor_retry"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_min"
+                        android:text="@string/code_editor_unavailable_retry" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_editor_plaintext"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_8"
+                        android:minHeight="@dimen/touch_min"
+                        android:text="@string/code_editor_unavailable_plaintext" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/statusBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/tvCursorPos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Ln 1, Col 1"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:alpha="0.4"
+                    android:background="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/tvLintStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/tvFileName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:ellipsize="start"
+                    android:maxLines="1"
+                    android:text=""
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/symbolBar1"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:background="@android:color/transparent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp">
+
+                <Button
+                    android:id="@+id/btn_tab"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="TAB"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/btn_open_paren"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="(" />
+
+                <Button
+                    android:id="@+id/btn_close_paren"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text=")" />
+
+                <Button
+                    android:id="@+id/btn_open_bracket"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="[" />
+
+                <Button
+                    android:id="@+id/btn_close_bracket"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="]" />
+
+                <Button
+                    android:id="@+id/btn_open_brace"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="{" />
+
+                <Button
+                    android:id="@+id/btn_close_brace"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="}" />
+
+                <Button
+                    android:id="@+id/btn_semicolon"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text=";" />
+
+                <Button
+                    android:id="@+id/btn_colon"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text=":" />
+
+                <Button
+                    android:id="@+id/btn_dot"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="." />
+
+                <Button
+                    android:id="@+id/btn_equals"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="=" />
+
+                <Button
+                    android:id="@+id/btn_slash"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="/" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/symbolBar2"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:background="@android:color/transparent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp">
+
+                <Button
+                    android:id="@+id/btn_double_quote"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text='"' />
+
+                <Button
+                    android:id="@+id/btn_single_quote"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="'" />
+
+                <Button
+                    android:id="@+id/btn_hash"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="#" />
+
+                <Button
+                    android:id="@+id/btn_underscore"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="_" />
+
+                <Button
+                    android:id="@+id/btn_at"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="@" />
+
+                <Button
+                    android:id="@+id/btn_plus"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="+" />
+
+                <Button
+                    android:id="@+id/btn_minus"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="-" />
+
+                <Button
+                    android:id="@+id/btn_asterisk"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="*" />
+
+                <Button
+                    android:id="@+id/btn_lt"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="&lt;" />
+
+                <Button
+                    android:id="@+id/btn_gt"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="&gt;" />
+
+                <Button
+                    android:id="@+id/btn_exclaim"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="!" />
+
+                <Button
+                    android:id="@+id/btn_pipe"
+                    style="@style/code_symbol_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="|" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/bottomSheetContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+            <include layout="@layout/code_layout_bottom_log" />
+        </FrameLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <include layout="@layout/code_layout_navigation_drawer" />
+</androidx.drawerlayout.widget.DrawerLayout>

@@ -1,0 +1,18 @@
+{
+  "name": "long_click_at",
+  "description": "长按屏幕上指定坐标位置，duration 为按住时长（毫秒，默认 1000ms）",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "x": {"type": "integer", "description": "X 坐标（像素）"},
+      "y": {"type": "integer", "description": "Y 坐标（像素）"},
+      "duration": {"type": "integer", "description": "按住时长（毫秒），默认 1000", "default": 1000}
+    },
+    "required": ["x", "y"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "long_click_at"
+  }
+}

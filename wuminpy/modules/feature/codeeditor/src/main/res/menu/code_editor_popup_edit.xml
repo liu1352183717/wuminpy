@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/edit_popup_find"
+        android:title="查找/替换" />
+    <item
+        android:id="@+id/edit_popup_jump"
+        android:title="跳转">
+        <menu>
+            <item
+                android:id="@+id/edit_popup_go_line"
+                android:title="跳转到行" />
+            <item
+                android:id="@+id/edit_popup_go_file_start"
+                android:title="跳转到文件开始" />
+            <item
+                android:id="@+id/edit_popup_go_file_end"
+                android:title="跳转到文件末尾" />
+            <item
+                android:id="@+id/edit_popup_go_line_start"
+                android:title="跳转到行首" />
+            <item
+                android:id="@+id/edit_popup_go_line_end"
+                android:title="跳转到行尾" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/edit_popup_copy"
+        android:title="复制">
+        <menu>
+            <item
+                android:id="@+id/edit_popup_copy_all"
+                android:title="复制全部" />
+            <item
+                android:id="@+id/edit_popup_copy_line"
+                android:title="复制行" />
+
+        </menu>
+    </item>
+    <item
+        android:id="@+id/edit_popup_del"
+        android:title="删除">
+        <menu>
+            <item
+                android:id="@+id/edit_popup_del_line"
+                android:title="删除行" />
+            <item
+                android:id="@+id/edit_popup_del_all"
+                android:title="清空" />
+
+
+        </menu>
+    </item>
+    <item
+        android:id="@+id/edit_popup_move"
+        android:title="移动">
+        <menu>
+            <item
+                android:id="@+id/edit_popup_line_up"
+                android:title="上移行" />
+            <item
+                android:id="@+id/edit_popup_line_down"
+                android:title="下移行" />
+
+        </menu>
+    </item>
+    <item
+        android:id="@+id/edit_popup_fold"
+        android:title="折叠">
+        <menu>
+            <item
+                android:id="@+id/edit_popup_fold_all"
+                android:title="全部折叠" />
+            <item
+                android:id="@+id/edit_popup_expand_all"
+                android:title="全部展开" />
+
+        </menu>
+    </item>
+    <item
+        android:id="@+id/edit_popup_format"
+        android:title="格式化代码" />
+
+    <item
+        android:id="@+id/edit_popup_ui_snippets"
+        android:title="插入 UI 代码">
+        <menu>
+            <item
+                android:id="@+id/snippet_ui_app"
+                android:title="App 页面骨架" />
+            <item
+                android:id="@+id/snippet_ui_layout"
+                android:title="VStack / HStack 布局" />
+            <item
+                android:id="@+id/snippet_ui_text"
+                android:title="Text 文本" />
+            <item
+                android:id="@+id/snippet_ui_button"
+                android:title="Button 点击" />
+            <item
+                android:id="@+id/snippet_ui_state"
+                android:title="State 双向绑定" />
+            <item
+                android:id="@+id/snippet_ui_card"
+                android:title="Card 卡片" />
+            <item
+                android:id="@+id/snippet_ui_list"
+                android:title="For 动态列表" />
+            <item
+                android:id="@+id/snippet_ui_lazy_list"
+                android:title="LazyTextList 快速长列表" />
+            <item
+                android:id="@+id/snippet_ui_toast"
+                android:title="show_toast 提示" />
+            <item
+                android:id="@+id/snippet_ui_dialog"
+                android:title="弹窗 / 悬浮窗" />
+            <item
+                android:id="@+id/snippet_ui_lifecycle"
+                android:title="生命周期回调" />
+        </menu>
+    </item>
+</menu>

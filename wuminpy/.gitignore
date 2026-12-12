@@ -1,0 +1,25 @@
+# 构建产物
+build/
+*/build/
+.gradle/
+.cxx/
+local.properties
+build.log
+*.iml
+.idea/
+
+# 手机端构建生成
+native-out/
+app/src/main/assets/template.apk
+docs/site/
+
+# 自托管真机 CI 的临时报告
+tests/bridge/ci_out/
+
+# 旧代码归档（已被新实现替代，保留在本地磁盘供查阅，不入库）
+legacy/
+
+# 本地 .so 备份（重编前的手工备份，不入库）
+*.so.bak_*
+
+wuminpy/b*.txt

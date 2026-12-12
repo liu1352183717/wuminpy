@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  背景预设：surface / container / containerHigh / preview，外加该底色上前景（on_surface / variant / on_secondary）
+  与预览色。日间档位：浅底配深字，深底配浅字。
+-->
+<resources>
+    <color name="bg_cream_surface">#FAF7F2</color>
+    <color name="bg_cream_container">#F2EDE4</color>
+    <color name="bg_cream_container_high">#EBE4D8</color>
+    <color name="bg_cream_preview">#F2EDE4</color>
+    <color name="bg_cream_on_surface">#1B1B1F</color>
+    <color name="bg_cream_on_surface_variant">#49454F</color>
+
+    <color name="bg_grey_surface">#F4F5F7</color>
+    <color name="bg_grey_container">#E9EBEF</color>
+    <color name="bg_grey_container_high">#DDE1E7</color>
+    <color name="bg_grey_preview">#E9EBEF</color>
+    <color name="bg_grey_on_surface">#1B1B1F</color>
+    <color name="bg_grey_on_surface_variant">#49454F</color>
+
+    <color name="bg_lavender_surface">#F7F1FD</color>
+    <color name="bg_lavender_container">#EFE7F7</color>
+    <color name="bg_lavender_container_high">#E6DBF1</color>
+    <color name="bg_lavender_preview">#EFE7F7</color>
+    <color name="bg_lavender_on_surface">#1B1B1F</color>
+    <color name="bg_lavender_on_surface_variant">#49454F</color>
+
+    <color name="bg_ink_surface">#141214</color>
+    <color name="bg_ink_container">#1E1A1D</color>
+    <color name="bg_ink_container_high">#262126</color>
+    <color name="bg_ink_preview">#1E1A1D</color>
+    <color name="bg_ink_on_surface">#FFFFFF</color>
+    <color name="bg_ink_on_surface_variant">#E6E6E6</color>
+
+    <color name="bg_navy_surface">#141B26</color>
+    <color name="bg_navy_container">#1C2635</color>
+    <color name="bg_navy_container_high">#243044</color>
+    <color name="bg_navy_preview">#1C2635</color>
+    <color name="bg_navy_on_surface">#FFFFFF</color>
+    <color name="bg_navy_on_surface_variant">#E6E6E6</color>
+
+    <!-- 旧名保留：仍被别处引用时可直接复用。 -->
+    <color name="bg_on_surface_dark">#1B1B1F</color>
+    <color name="bg_on_surface_variant_dark">#49454F</color>
+    <color name="bg_on_surface_light">#FFFFFF</color>
+    <color name="bg_on_surface_variant_light">#E6E6E6</color>
+    <!--
+      表面栈补全：让 colorBackground / colorSurfaceVariant / colorOutline / containerLow..highest
+      也跟随背景预设，否则换底色后输入框、分割线、开关轨道仍是基础主题色。
+      outline 取 on_surface 的 38% / 12% 透明度。
+    -->
+    <color name="bg_cream_background">#FAF7F2</color>
+    <color name="bg_cream_surface_variant">#F2EDE4</color>
+    <color name="bg_cream_container_low">#F2EDE4</color>
+    <color name="bg_cream_container_lowest">#FAF7F2</color>
+    <color name="bg_cream_container_highest">#EBE4D8</color>
+    <color name="bg_cream_outline">#611B1B1F</color>
+    <color name="bg_cream_outline_variant">#1F1B1B1F</color>
+
+    <color name="bg_grey_background">#F4F5F7</color>
+    <color name="bg_grey_surface_variant">#E9EBEF</color>
+    <color name="bg_grey_container_low">#E9EBEF</color>
+    <color name="bg_grey_container_lowest">#F4F5F7</color>
+    <color name="bg_grey_container_highest">#DDE1E7</color>
+    <color name="bg_grey_outline">#611B1B1F</color>
+    <color name="bg_grey_outline_variant">#1F1B1B1F</color>
+
+    <color name="bg_lavender_background">#F7F1FD</color>
+    <color name="bg_lavender_surface_variant">#EFE7F7</color>
+    <color name="bg_lavender_container_low">#EFE7F7</color>
+    <color name="bg_lavender_container_lowest">#F7F1FD</color>
+    <color name="bg_lavender_container_highest">#E6DBF1</color>
+    <color name="bg_lavender_outline">#611B1B1F</color>
+    <color name="bg_lavender_outline_variant">#1F1B1B1F</color>
+
+    <color name="bg_ink_background">#141214</color>
+    <color name="bg_ink_surface_variant">#1E1A1D</color>
+    <color name="bg_ink_container_low">#1E1A1D</color>
+    <color name="bg_ink_container_lowest">#141214</color>
+    <color name="bg_ink_container_highest">#262126</color>
+    <color name="bg_ink_outline">#61FFFFFF</color>
+    <color name="bg_ink_outline_variant">#1FFFFFFF</color>
+
+    <color name="bg_navy_background">#141B26</color>
+    <color name="bg_navy_surface_variant">#1C2635</color>
+    <color name="bg_navy_container_low">#1C2635</color>
+    <color name="bg_navy_container_lowest">#141B26</color>
+    <color name="bg_navy_container_highest">#243044</color>
+    <color name="bg_navy_outline">#61FFFFFF</color>
+    <color name="bg_navy_outline_variant">#1FFFFFFF</color>
+</resources>

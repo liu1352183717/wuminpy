@@ -1,0 +1,23 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/debug_popup_stop"
+        android:title="强行停止"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/debug_popup_stop_all"
+        android:title="强行停止所有脚本"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/debug_popup_breakpoint"
+        android:title="断点"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/debug_popup_start_debug"
+        android:title="启动调试"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/debug_popup_del_all_breakpoint"
+        android:title="删除所有断点"
+        app:showAsAction="never" />
+</menu>

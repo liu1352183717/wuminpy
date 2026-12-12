@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    StatusChip 成功底（设计规范 §3.5）。
+    用主题的 tertiaryContainer，而不是原来的硬编码 #FF81C784：
+    硬编码绿在深色模式下不变，近白色的 onSurface 文字压在上面读不清。
+    配套文字色必须是 colorOnTertiaryContainer。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/colorTertiaryContainer" />
+    <corners android:radius="999dp" />
+</shape>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 预设主色（夜间）。取 Material 深色档的 P80/P30 组合。 -->
+<resources>
+    <color name="accent_rose_primary">#F2A8C4</color>
+        <color name="accent_rose_on_primary">#101010</color>
+<color name="accent_rose_primary_container">#7B2E4C</color>
+    <color name="accent_rose_on_primary_container">#F8D9E4</color>
+    <color name="accent_rose_preview">#F2A8C4</color>
+
+    <color name="accent_teal_primary">#4DB6AC</color>
+        <color name="accent_teal_on_primary">#101010</color>
+<color name="accent_teal_primary_container">#004D40</color>
+    <color name="accent_teal_on_primary_container">#B2DFDB</color>
+    <color name="accent_teal_preview">#4DB6AC</color>
+
+    <color name="accent_indigo_primary">#7986CB</color>
+        <color name="accent_indigo_on_primary">#101010</color>
+<color name="accent_indigo_primary_container">#303F9F</color>
+    <color name="accent_indigo_on_primary_container">#C5CAE9</color>
+    <color name="accent_indigo_preview">#7986CB</color>
+
+    <color name="accent_amber_primary">#FFB74D</color>
+        <color name="accent_amber_on_primary">#101010</color>
+<color name="accent_amber_primary_container">#7A4F00</color>
+    <color name="accent_amber_on_primary_container">#FFE0B2</color>
+    <color name="accent_amber_preview">#FFB74D</color>
+
+    <color name="accent_violet_primary">#C9A7F5</color>
+        <color name="accent_violet_on_primary">#101010</color>
+<color name="accent_violet_primary_container">#4A2B70</color>
+    <color name="accent_violet_on_primary_container">#E9DDFF</color>
+    <color name="accent_violet_preview">#C9A7F5</color>
+
+    <color name="accent_slate_primary">#A9BCD8</color>
+        <color name="accent_slate_on_primary">#101010</color>
+<color name="accent_slate_primary_container">#2E3B4E</color>
+    <color name="accent_slate_on_primary_container">#DCE3EE</color>
+    <color name="accent_slate_preview">#A9BCD8</color>
+
+    <color name="accent_moss_primary">#A8C98A</color>
+        <color name="accent_moss_on_primary">#101010</color>
+<color name="accent_moss_primary_container">#34491F</color>
+    <color name="accent_moss_on_primary_container">#DCE8C8</color>
+    <color name="accent_moss_preview">#A8C98A</color>
+
+    <color name="accent_ocean_primary">#7FB3F5</color>
+        <color name="accent_ocean_on_primary">#101010</color>
+<color name="accent_ocean_primary_container">#0D3F7A</color>
+    <color name="accent_ocean_on_primary_container">#D6E4FF</color>
+    <color name="accent_ocean_preview">#7FB3F5</color>
+
+    <color name="accent_clay_primary">#E0A184</color>
+        <color name="accent_clay_on_primary">#101010</color>
+<color name="accent_clay_primary_container">#6B3A20</color>
+    <color name="accent_clay_on_primary_container">#F5D9C8</color>
+    <color name="accent_clay_preview">#E0A184</color>
+
+    <color name="accent_graphite_primary">#C8C8C8</color>
+        <color name="accent_graphite_on_primary">#101010</color>
+<color name="accent_graphite_primary_container">#2A2A2A</color>
+    <color name="accent_graphite_on_primary_container">#E3E3E3</color>
+    <color name="accent_graphite_preview">#C8C8C8</color>
+</resources>

@@ -1,0 +1,43 @@
+{
+ "debug": "wuminpy\\python\\src\\main\\jniLibs\\arm64-v8a\\libwuminpy.so",
+ "release": "wuminpy\\backup\\libwuminpy_nodiag.so",
+ "debug_diag": {
+  "diag_get": true,
+  "diag_cache_reset": true,
+  "diag_cache_prime": true,
+  "diag_object_prime": true,
+  "diag_object_collect": true,
+  "diag_callback_collect": true,
+  "stats_reset": true,
+  "stats_cb_reset": true,
+  "stats_cb_get": true,
+  "stats_get": true,
+  "set_gil_release": true
+ },
+ "release_diag": {
+  "diag_get": false,
+  "diag_cache_reset": false,
+  "diag_cache_prime": false,
+  "diag_object_prime": false,
+  "diag_object_collect": false,
+  "diag_callback_collect": false,
+  "stats_reset": false,
+  "stats_cb_reset": false,
+  "stats_cb_get": false,
+  "stats_get": false,
+  "set_gil_release": false
+ },
+ "debug_core": {
+  "call_static": true,
+  "call_instance": true,
+  "bind_static": true,
+  "create_subclass": true
+ },
+ "release_core": {
+  "call_static": true,
+  "call_instance": true,
+  "bind_static": true,
+  "create_subclass": true
+ },
+ "ok": true
+}

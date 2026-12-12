@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="ResourceName">
+    <!-- Restrict to specific subdirectories — never expose root -->
+    <external-path name="pyscripts" path="PYScripts/" />
+    <external-path name="sdcard_download" path="Download/" />
+    <external-path name="wuminpy_apk" path="WuminPy/" />
+    <external-path name="external_root" path="." />
+    <external-files-path name="external_files" path="scripts/" />
+    <files-path name="crash_reports" path="logs/crashes/" />
+    <cache-path name="share_temp" path="share/" />
+    <cache-path name="apk_install" path="apk/" />
+    <external-cache-path name="external_cache" path="exports/" />
+    <files-path name="plugins" path="plugins/" />
+    <files-path name="usr" path="usr/" />
+    <files-path name="internal_files" path="." />
+</paths>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 本地 APK 插件：实现 IPluginHost，通过 plugin.json 声明元数据 -->
+
+    <application>
+        <!-- 宿主日志服务不该被打进插件 APK -->
+        <service android:name="com.wumin.logger.LogService" tools:node="remove" tools:ignore="MissingClass" /><!-- 宿主 :runtime-shared 的类，插件不链接，merge 时移除 -->
+    </application>
+
+</manifest>

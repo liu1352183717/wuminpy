@@ -1,0 +1,44 @@
+{
+  "tools": [
+    {
+      "name": "ml_train",
+      "description": "训练手机端小型图像分类模型（numpy，无需 torch）",
+      "timeout_ms": 300000,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "data_dir": {"type": "string", "description": "数据集目录，按类别分子目录"},
+          "epochs": {"type": "integer", "description": "训练轮数，默认 30"},
+          "lr": {"type": "number", "description": "学习率，默认 0.1"},
+          "hidden": {"type": "integer", "description": "隐藏层大小，默认 128"},
+          "out": {"type": "string", "description": "模型保存路径"}
+        },
+        "required": ["data_dir"]
+      },
+      "module": "wumin_training",
+      "function": "train"
+    },
+    {
+      "name": "ml_predict",
+      "description": "用小模型预测单张图片",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"model": {"type": "string"}, "image": {"type": "string"}},
+        "required": ["model", "image"]
+      },
+      "module": "wumin_training",
+      "function": "predict"
+    },
+    {
+      "name": "ml_eval",
+      "description": "在数据集上评估模型准确率",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"model": {"type": "string"}, "data_dir": {"type": "string"}},
+        "required": ["model", "data_dir"]
+      },
+      "module": "wumin_training",
+      "function": "evaluate"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    WuminPy 设计规范 v0.1 —— 间距 / 圆角 / 行高 / 触控
+    见 docs/design-system.md §2.3 §2.4
+
+    规则：
+    - 页边距只用 space_16。
+    - 禁止再出现 2/3/5/6/9/10/14/18/20dp 这类裸值（就近映射到本表）。
+    - 触控热区一律 >= touch_min（视觉可以更小，用 padding 撑）。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
+
+    <!-- 间距（唯一 6 档） -->
+    <dimen name="space_2">2dp</dimen>
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_6">6dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+
+    <!-- 圆角 -->
+    <dimen name="radius_8">8dp</dimen>
+    <dimen name="radius_12">12dp</dimen>
+    <dimen name="radius_16">16dp</dimen>
+    <dimen name="radius_28">28dp</dimen>
+
+    <!-- 触控与行高 -->
+    <dimen name="touch_min">48dp</dimen>
+    <dimen name="row_single">56dp</dimen>
+    <dimen name="row_double">72dp</dimen>
+    <dimen name="toolbar_height">64dp</dimen>
+
+</resources>

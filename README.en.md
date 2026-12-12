@@ -1,0 +1,176 @@
+# WuminPy
+
+Write Python directly on Android.
+
+Bundled CPython 3.14 runtime, a terminal emulator, a code editor, and a declarative
+Python UI toolkit (`wumin_ui` / `wumin_ui2`) — a few lines of Python give you a real UI
+on the phone, and scripts can be packaged into standalone APKs.
+
+- **Current version**: 2.6.5　·　**Package**: `com.wumin.wuminpy`
+- **Requirements**: Android 8.0 (API 26)+, **arm64-v8a only**
+- **License**: [MIT](LICENSE)
+
+**English** | [简体中文](README.md)
+
+## Download
+
+| Platform | Link |
+| --- | --- |
+| GitHub | <https://github.com/liu1352183717/wuminpy/releases/latest> |
+| Gitee (China) | <https://gitee.com/liu1352183717/wuminpy/releases/latest> |
+
+Every release ships two assets:
+
+- `app-release.apk` — install it and you are done, nothing else is needed.
+- `prefix-python3.14-arm64-v8a.zip` — the CPython runtime, **only needed when building from source**.
+
+## What it does
+
+- **Run Python directly**: interactive interpreter, script files, full standard library,
+  `pip` works for pure-Python packages.
+- **Build UIs**: `wumin_ui` / `wumin_ui2` are declarative — `Button`, `VStack`, `Slider`
+  and friends are described in Python, one edit and the screen updates.
+- **Terminal and editor**: merminal (a real PTY with coreutils) and a code editor with
+  syntax highlighting.
+- **Accessibility automation**: tap, swipe and find widgets through the Android
+  accessibility service — automation scripts in plain Python.
+- **Package as APK**: bundle a script together with the runtime into a standalone APK.
+- **Plugins**: the host supports plugin extensions (`wuminpy/plugins/` has samples).
+
+## Screenshots
+
+<p align="center">
+  <img src="wuminpy/docs/screenshots/01-home.png" width="24%" alt="Home">
+  <img src="wuminpy/docs/screenshots/07-terminal.png" width="24%" alt="Terminal">
+  <img src="wuminpy/docs/screenshots/04-editor.png" width="24%" alt="Code editor">
+  <img src="wuminpy/docs/screenshots/08-theme.png" width="24%" alt="Theme presets">
+</p>
+
+<p align="center">
+  <img src="wuminpy/docs/screenshots/demo-controls.gif" width="32%" alt="UI written in Python">
+  <img src="wuminpy/docs/screenshots/03-night-home.png" width="32%" alt="Night mode">
+  <img src="wuminpy/docs/screenshots/05-dashboard.png" width="32%" alt="Reading device info from Python">
+</p>
+
+All screenshots are from a real device (PKR110 / Android 16); the originals live in
+`wuminpy/docs/screenshots/`. More runnable examples are in the app's "Examples" tab,
+with sources under `wuminpy/python/src/main/assets/example/`.
+
+## About this repository (please read first)
+
+This repository ships **application source plus compiled framework artifacts** —
+it is not a full source drop:
+
+| Part | Form | Location |
+| --- | --- | --- |
+| Application layer: host, editor, terminal, AI, automation, plugin SDK, examples | **source** | `wuminpy/app`, `wuminpy/modules`, `wuminpy/plugins`, … |
+| Python framework packages (`wumin`, `wumin_ui`, `wumin_ui2`, `wumin_auto`, …) | **bytecode** (`.pyc`) | `wuminpy/python/prebuilt/framework/` |
+| Bridge layer (`libwuminpy.so`, `libmerminal.so`, `assets/bin/*`) | **prebuilt binaries** | `wuminpy/python/src/main/jniLibs/`, `wuminpy/modules/feature/merminal/prebuilt/assets/` |
+| CPython runtime (~108 MB / 6400+ files) | **release asset** | fetched into `prefix/` by `wuminpy/tools/fetch_prefix.py` |
+
+In other words: use it, read and modify the application layer and examples, write plugins
+against the SDK — but the framework implementation and the C/C++ bridge are **not provided
+as source**, and cannot be reconstructed from this repository.
+
+## Building from source
+
+### 1. Requirements
+
+- **JDK 17+** (required by AGP 8.11; Gradle 8.14.3 is downloaded by the wrapper)
+- **Android SDK**, via `ANDROID_HOME` or `sdk.dir` in `wuminpy/local.properties`
+- **Python 3.10+**, to run the scripts in `wuminpy/tools/` (runtime fetch, quality gate, packaging)
+
+### 2. Fetch the CPython runtime
+
+`prefix/` is far too large for Git, so run this once before the first build:
+
+```bash
+python wuminpy/tools/fetch_prefix.py            # download and extract into prefix/
+python wuminpy/tools/fetch_prefix.py --check    # verify local copy only
+python wuminpy/tools/fetch_prefix.py --force    # re-download even if present
+```
+
+The script verifies `sha256` / `size` against `wuminpy/tools/prefix.lock` and fails
+immediately on a mismatch, so you never end up with a half-extracted runtime.
+
+### 3. Build
+
+```bash
+cd wuminpy
+./gradlew :app:assembleDebug        # debug build
+./gradlew :app:assembleRelease      # release build (signing config required, see below)
+```
+
+Artifacts land in `wuminpy/app/build/outputs/apk/`.
+
+Release signing: keep the keystore outside the repository and configure
+`storeFile` / `storePassword` / `keyAlias` / `keyPassword` in
+`wuminpy/local.properties`.
+**Never commit `*.jks` or `local.properties`.**
+
+### 4. Gates and tests
+
+```bash
+cd wuminpy
+./gradlew checkNoHardcodedColors checkRuntimeModularization checkPageShell :app:testDebugUnitTest
+python tools/quality_gate.py
+```
+
+`quality_gate.py` additionally checks module dependency boundaries, byte-for-byte equality
+between the `.so` files in the standalone template and `jniLibs`, and that shipped
+binaries have their symbols stripped.
+
+### 5. Note: the framework defaults to prebuilt bytecode
+
+Gradle takes the bytecode from `wuminpy/python/prebuilt/framework/`, which is why the
+public tree builds as-is. `-Ppython.framework=source` switches to the sources under
+`python/src/main/assets/python/` — that directory **only exists in the internal
+development repository** and is empty here.
+
+## Layout
+
+```
+pydroid/
+├── wuminpy/
+│   ├── app/                  ← host app (activities, theme, update check…)
+│   ├── modules/              ← domain modules: api / base / bridge / runtime / feature
+│   │   └── feature/merminal/ ← terminal; prebuilt/assets holds the binary runtime
+│   ├── python/               ← bridge module
+│   │   ├── prebuilt/framework/   ← framework bytecode (.pyc)
+│   │   ├── src/main/jniLibs/     ← libwuminpy.so
+│   │   └── src/main/assets/bin/  ← prebuilt tools such as python3
+│   ├── standalone-template/  ← template project used to package APKs
+│   ├── plugins/              ← bundled plugin samples
+│   ├── tests/ tools/ scripts/
+│   └── docs/                 ← project docs
+├── prefix/                   ← CPython runtime (downloaded, not committed)
+├── android.py / android-env.sh  ← CPython's official Android build scripts
+└── README.md
+```
+
+## Version and updates
+
+- Check manually via "About → Check for updates"; the app also checks silently at startup
+  and **only shows a dialog when a newer version exists**.
+- The dialog lists the changelog and APK size and can download and install in place;
+  choosing "skip this version" remembers it until an even higher version appears.
+- Both Gitee and GitHub are queried and the higher version wins (the two may publish at
+  different times).
+
+## Feedback
+
+- **Issues**: [GitHub Issues](https://github.com/liu1352183717/wuminpy/issues) /
+  [Gitee Issues](https://gitee.com/liu1352183717/wuminpy/issues)
+- **QQ group**: 674341803 (Wumin.Py users); inside the app, the group name on the
+  "Open source notice" / "Sponsor" pages opens the group directly
+- **Email**: 1352183717@qq.com
+
+## Third party
+
+The CPython runtime comes from CPython's official Android build and is covered by the PSF
+license; AndroidX / Material Components and friends are Apache-2.0; the full list is in
+the app under "About → Open source notice".
+
+## License
+
+[MIT](LICENSE)
