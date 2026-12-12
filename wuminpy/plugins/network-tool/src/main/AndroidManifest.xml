@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Network Tool Plugin"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true">
+        <!-- 宿主日志服务不该被打进插件 APK -->
+        <service android:name="com.wumin.logger.LogService" tools:node="remove" tools:ignore="MissingClass" /><!-- 宿主 :runtime-shared 的类，插件不链接，merge 时移除 -->
+
+
+        <!-- 透明唤醒 Activity: OEM ROM 自启动白名单 -->
+        <activity
+            android:name=".WakeActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance" />
+
+        <service
+            android:name=".NetworkPluginService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.wumin.plugin.ACTION_PLUGIN" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_ID"
+                android:value="com.example.network" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_NAME"
+                android:value="Network Tool Plugin" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_VERSION"
+                android:value="1" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_TYPE"
+                android:value="apk_native" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_DESC"
+                android:value="HTTP GET/POST, download, ping, DNS lookup — AIDL cross-process network plugin." />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_AUTHOR"
+                android:value="WuminPy Team" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_ENTRY"
+                android:value="com.example.plugin.network.NetworkPluginService" />
+        </service>
+    </application>
+
+</manifest>

@@ -1,0 +1,22 @@
+{
+  "name": "git_diff",
+  "description": "查看 Git 工作区中文件的未暂存变更（unified diff 格式）。不指定 file_path 时返回所有文件的差异。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "Git 仓库根目录路径，留空则自动使用编辑器当前打开的仓库"
+      },
+      "file_path": {
+        "type": "string",
+        "description": "要查看差异的文件路径（相对于仓库根目录），留空则显示所有文件"
+      }
+    }
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.git_helpers",
+    "function": "git_diff"
+  }
+}

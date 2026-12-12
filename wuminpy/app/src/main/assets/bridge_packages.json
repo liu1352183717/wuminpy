@@ -1,0 +1,179 @@
+{
+  "version": "1.0",
+  "python_version": "3.14",
+  "packages": {
+    "wumin": {
+      "type": "core",
+      "scope": "common",
+      "description": "Java-Python bridge: JavaClass, JavaObject, proxy",
+      "always_include": true,
+      "depends": [],
+      "subpackages": [],
+      "java_modules": [
+        "python-bridge",
+        "runtime-shared"
+      ],
+      "template_java_classes": [
+        "com.wumin.python.DexLoader",
+        "com.wumin.python.PythonRunner",
+        "com.wumin.python.PythonSubclassFactory",
+        "com.wumin.python.FixedMethodMatcher",
+        "com.wumin.python.PythonObjectManager",
+        "com.wumin.core.AppContext",
+        "com.wumin.core.PermissionUtils",
+        "com.wumin.core.UiUtils"
+      ]
+    },
+    "wumin_ui": {
+      "type": "ui",
+      "scope": "common_ui",
+      "description": "Python UI framework built on the Java-Python bridge",
+      "always_include": true,
+      "depends": [
+        "wumin"
+      ],
+      "subpackages": [],
+      "java_modules": [
+        "python-bridge",
+        "runtime-shared"
+      ],
+      "template_java_classes": [
+        "com.wumin.ui.PythonUIActivity",
+        "com.wumin.python.PythonSubclassFactory",
+        "com.wumin.core.AppContext"
+      ]
+    },
+    "wumin_ui2": {
+      "type": "ui",
+      "scope": "common_ui",
+      "description": "Independent declarative native UI renderer",
+      "always_include": true,
+      "depends": [
+        "wumin"
+      ],
+      "subpackages": [],
+      "java_modules": [
+        "python-bridge",
+        "runtime-shared"
+      ],
+      "template_java_classes": [
+        "com.wumin.ui2.PythonUI2Activity",
+        "com.wumin.ui2.PythonUI2Renderer",
+        "com.wumin.ui2.PythonUI2EventSink",
+        "com.wumin.ui2.PythonUI2Control",
+        "com.wumin.ui2.PythonUI2ControlRegistry"
+      ]
+    },
+    "wumin_ai": {
+      "type": "bridge",
+      "scope": "host_only",
+      "packaging_error": "wumin_ai is host-only and cannot be packaged into standalone APK.",
+      "description": "AI agent framework: LLM clients, MCP protocol, tools, skills",
+      "always_include": false,
+      "depends": [
+        "wumin"
+      ],
+      "dynamic_imports": [
+        "JavaClass",
+        "importlib.import_module"
+      ],
+      "java_modules": [
+        "ai",
+        "ai-api",
+        "python"
+      ],
+      "template_java_classes": [],
+      "note": "Java classes (AIAgentBridge, etc.) are NOT in template. Scripts using wumin_ai must run in the main app."
+    },
+    "wumin_auto": {
+      "type": "bridge",
+      "scope": "template_optional",
+      "template_feature": "accessibility",
+      "description": "Device automation: selectors, node operations, gestures, input, device actions",
+      "always_include": false,
+      "depends": [
+        "wumin"
+      ],
+      "dynamic_imports": [
+        "JavaClass"
+      ],
+      "java_modules": [
+        "auto",
+        "python-bridge",
+        "runtime-shared"
+      ],
+      "note": "The single standalone template already contains the Java accessibility operation runtime. This Python package is copied only when scripts import or require wumin_auto."
+    },
+    "wumin_auto.inspector": {
+      "type": "bridge",
+      "scope": "host_only",
+      "packaging_error": "wumin_auto.inspector is host-only and cannot be packaged into standalone APK. Use wumin_auto operation APIs for packaged apps.",
+      "description": "Legacy host-only accessibility node inspector entry",
+      "always_include": false,
+      "depends": [
+        "wumin_auto"
+      ],
+      "java_modules": [
+        "auto-inspector"
+      ]
+    },
+    "wumin_auto_inspector": {
+      "type": "bridge",
+      "scope": "host_only",
+      "packaging_error": "wumin_auto_inspector is host-only and cannot be packaged into standalone APK. Use wumin_auto operation APIs for packaged apps.",
+      "description": "Host-only accessibility floating node inspector",
+      "always_include": false,
+      "depends": [
+        "wumin_auto"
+      ],
+      "java_modules": [
+        "auto-inspector"
+      ]
+    },
+    "wumin_plugin": {
+      "type": "bridge",
+      "scope": "template_optional",
+      "template_feature": "plugin",
+      "description": "Plugin system: async API, hot reload, dependency management",
+      "always_include": false,
+      "depends": [
+        "wumin"
+      ],
+      "dynamic_imports": [
+        "JavaClass"
+      ],
+      "java_modules": [
+        "plugin-sdk",
+        "plugin-runtime",
+        "plugin-api",
+        "runtime-shared",
+        "python-bridge"
+      ],
+      "note": "The single standalone template already contains plugin-runtime and a lightweight PythonPluginBridge. This Python package is copied only when scripts import or require wumin_plugin. Packaged APKs can bundle apk_local plugins under assets/plugins."
+    }
+  },
+  "obfuscation_note": "standalone-template builds its own DEX without obfuscation. The main app can be obfuscated; packaged APKs are unaffected. See app/proguard-rules.pro for keep rules.",
+  "obfuscation": {
+    "template": "standalone-template builds UNOBFUSCATED. Class names stay clean.",
+    "main_app": "Main app CAN be obfuscated. Packaged APKs use template DEX, unaffected.",
+    "keep_rules": "See app/proguard-rules.pro for required keep rules on main app."
+  },
+  "template_java_classes": [
+    "com.wumin.python.DexLoader",
+    "com.wumin.python.PythonRunner",
+    "com.wumin.python.PythonSubclassFactory",
+    "com.wumin.python.FixedMethodMatcher",
+    "com.wumin.python.ScriptManager",
+    "com.wumin.ui.PythonUIActivity",
+    "com.wumin.auto.PythonAccessibilityService",
+    "com.wumin.auto.AutoRuntime",
+    "com.wumin.auto.IpcServerThread",
+    "com.wumin.auto.NodeMatcher",
+    "com.wumin.auto.NodeCacheManager",
+    "com.wumin.core.AppContext",
+    "com.wumin.core.PermissionUtils",
+    "com.wumin.core.UiUtils",
+    "com.wumin.logger.LogManager",
+    "com.wumin.logger.LogSource"
+  ]
+}

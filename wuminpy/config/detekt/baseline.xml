@@ -1,0 +1,436 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AnnotationOnSeparateLine:LogEditorView.kt$LogEditorView$@Suppress("DEPRECATION") StaticLayout( spannable, textPaint, textWidth, Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false )</ID>
+    <ID>ArgumentListWrapping:EditorActivity.kt$EditorActivity$( displayNames.toTypedArray(), checkedIndex )</ID>
+    <ID>ArgumentListWrapping:EditorActivity.kt$EditorActivity$( this, "$packageName.fileprovider", file )</ID>
+    <ID>ArgumentListWrapping:EditorWebViewManager.kt$EditorWebViewManager$( "window.setContent($escaped);window.setBreakpoints('$bpsJson');window.gotoLine($line);", null )</ID>
+    <ID>ArgumentListWrapping:HistoryActivity.kt$HistoryActivity$(this@HistoryActivity, "获取详情失败: ${detailResult.exceptionOrNull()?.message}", Toast.LENGTH_SHORT)</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$( android.R.attr.textSelectHandleLeft, android.R.attr.textSelectHandleRight )</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$( paddingLeft + 1.5f, top.toFloat() + 2f, paddingLeft + 1.5f, (top + h - 2).toFloat(), errorStripePaint )</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$( paddingLeft.toFloat(), sepY, (paddingLeft + textWidth).toFloat(), sepY, separatorPaint )</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$( paddingLeft.toFloat(), top.toFloat(), (paddingLeft + textWidth).toFloat(), (top + h).toFloat(), errorBgPaint )</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$( textLine, (x - paddingLeft).coerceIn(0f, textWidth.toFloat()) )</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$(ForegroundColorSpan(getSourceColor(entry.source)), srcStart, srcEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$(ForegroundColorSpan(textColor), textStart, displayText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$(entry.source)</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$(getSourceColor(entry.source))</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView$(textColor)</ID>
+    <ID>ArgumentListWrapping:LogEditorView.kt$LogEditorView.&lt;no name provided&gt;$( min(left, right), top.coerceAtLeast(0), max(left, right), bottom )</ID>
+    <ID>ArgumentListWrapping:PackageInfo.kt$PackageData$("android.graphics.drawable.GradientDrawable", "渐变形状绘制", "android.graphics.drawable.GradientDrawable")</ID>
+    <ID>ArgumentListWrapping:PackageInfo.kt$PackageData$("android.view.inputmethod.InputMethodManager", "输入法管理器", "android.view.inputmethod.InputMethodManager")</ID>
+    <ID>ArgumentListWrapping:PackageInfo.kt$PackageData$("androidx.constraintlayout.widget.ConstraintLayout", "约束布局容器", "androidx.constraintlayout.widget.ConstraintLayout")</ID>
+    <ID>ArgumentListWrapping:PackageInfo.kt$PackageData$("androidx.coordinatorlayout.widget.CoordinatorLayout", "协调布局容器", "androidx.coordinatorlayout.widget.CoordinatorLayout")</ID>
+    <ID>ArgumentListWrapping:PackageInfo.kt$PackageData$("com.wumin.codeeditor.EditorWebViewManager", "编辑器WebView管理", "com.wumin.codeeditor.EditorWebViewManager")</ID>
+    <ID>ArgumentListWrapping:PackageInfo.kt$PackageData$("com.wumin.codeeditor.debug.DebuggerController", "调试器控制器", "com.wumin.codeeditor.debug.DebuggerController")</ID>
+    <ID>ArgumentListWrapping:ShortcutKey.kt$( modifier = Modifier .weight(1f) .then( if (shortcutKeyController.pressedAltKey) Modifier.background( MaterialTheme.colorScheme.primary.copy(0.3f) ) else Modifier ), content = { Text("Alt") }, onClick = { shortcutKeyController.pressedAltKey = !shortcutKeyController.pressedAltKey })</ID>
+    <ID>ArgumentListWrapping:ShortcutKey.kt$( modifier = Modifier .weight(1f) .then( if (shortcutKeyController.pressedCtrlKey) Modifier.background( MaterialTheme.colorScheme.primary.copy(0.3f) ) else Modifier ), content = { Text("Ctrl") }, onClick = { shortcutKeyController.pressedCtrlKey = !shortcutKeyController.pressedCtrlKey })</ID>
+    <ID>ArgumentListWrapping:Terminal.kt$( factory = { terminalView }, modifier = modifier .focusRequester(focusRequester) .padding(it), update = { terminalView -&gt; terminalView.setBackgroundColor(colorScheme.background.toArgb()) // 设置字体（如果传入） if (typeface != null) { terminalView.setTypeface(typeface) } val viewClient = TermViewClient(context, terminalView, session, shortcutKeyController) session.colorScheme = ( com.wumin.merminal.core.TerminalColorScheme().apply { updateWith( colorScheme.text.toArgb(), colorScheme.background.toArgb(), colorScheme.cursor.toArgb(), mutableMapOf() ) }) terminalView.setEnableWordBasedIme(false) terminalView.setTerminalViewClient(viewClient) terminalView.attachSession(session) terminalView.requestFocus() })</ID>
+    <ID>ArgumentListWrapping:TerminalActivity.kt$TerminalActivity.&lt;no name provided&gt;$( this@TerminalActivity, Observer { session -&gt; Log.d( "TerminalActivity", "Session updated: $session, isRunning=${session?.isRunning()}" ) sessionState.value = session })</ID>
+    <ID>ArgumentListWrapping:TerminalService.kt$TerminalService$( this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE )</ID>
+    <ID>ArgumentListWrapping:TerminalService.kt$TerminalService$(terminalCommandReceiver, IntentFilter("com.wumin.TERMINAL_COMMAND"), Context.RECEIVER_NOT_EXPORTED)</ID>
+    <ID>ArgumentListWrapping:TerminalSetupHelper.kt$TerminalSetupHelper$( context = context, assetName = fileName, destName = fileName, abiSpecific = true )</ID>
+    <ID>CommentWrapping:GestureAndScaleRecognizer.kt$GestureAndScaleRecognizer$/* ignoreMultitouch */</ID>
+    <ID>CommentWrapping:TermViewClient.kt$TermViewClient$/*Escape*/</ID>
+    <ID>CommentWrapping:TermViewClient.kt$TermViewClient$/*^.*/</ID>
+    <ID>ComplexCondition:LogEditorView.kt$LogEditorView$!isSelecting &amp;&amp; !isDragging &amp;&amp; (abs(x - downX) &gt; touchSlop || abs(y - downY) &gt; touchSlop)</ID>
+    <ID>ComplexCondition:WcWidth.kt$WcWidth$ucs == 0 || ucs == 0x034F || 0x200B &lt;= ucs &amp;&amp; ucs &lt;= 0x200F || ucs == 0x2028 || ucs == 0x2029 || 0x202A &lt;= ucs &amp;&amp; ucs &lt;= 0x202E || 0x2060 &lt;= ucs &amp;&amp; ucs &lt;= 0x2063</ID>
+    <ID>CyclomaticComplexMethod:DapClient.kt$DapClient$private fun startReaderThread()</ID>
+    <ID>CyclomaticComplexMethod:DebuggerController.kt$DebuggerController$private fun startPollConnect(filePath: String)</ID>
+    <ID>CyclomaticComplexMethod:EditorActivity.kt$EditorActivity$private fun showEditPopupMenu(anchor: View)</ID>
+    <ID>CyclomaticComplexMethod:EditorActivity.kt$EditorActivity$private fun showThemeDialog()</ID>
+    <ID>CyclomaticComplexMethod:LogEditorView.kt$LogEditorView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>CyclomaticComplexMethod:LogEditorView.kt$LogEditorView$private fun drawSelectionForLine(canvas: Canvas, line: Int, top: Float, lineHeight: Float)</ID>
+    <ID>CyclomaticComplexMethod:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$private fun readLoop()</ID>
+    <ID>CyclomaticComplexMethod:PylspServerManager.kt$PylspServerManager$fun start(): Boolean</ID>
+    <ID>CyclomaticComplexMethod:TermViewClient.kt$TermViewClient$override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?): Boolean</ID>
+    <ID>CyclomaticComplexMethod:WcWidth.kt$WcWidth$@JvmStatic fun width(ucs: Int): Int</ID>
+    <ID>EmptyCatchBlock:TerminalService.kt$TerminalService${}</ID>
+    <ID>EmptyCatchBlock:TerminalTcpBridge.kt$TerminalTcpBridge${}</ID>
+    <ID>EmptyClassBlock:TerminalViewModel.kt$TerminalViewModel${ }</ID>
+    <ID>EmptyFunctionBlock:BottomSheetLogManager.kt$BottomSheetLogManager.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:EditorActivity.kt$EditorActivity.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:LspConfigActivity.kt$LspConfigActivity.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:LspWebSocketBridge.kt$LspWebSocketBridge.BridgeServer${}</ID>
+    <ID>EmptyFunctionBlock:TermSessionCallback.kt$TermSessionCallback${ }</ID>
+    <ID>EmptyFunctionBlock:TerminalService.kt$TerminalService.&lt;no name provided&gt;${}</ID>
+    <ID>FinalNewline:AbiDetector.kt$com.wumin.merminal.AbiDetector.kt</ID>
+    <ID>FinalNewline:EditorWebViewManager.kt$com.wumin.codeeditor.EditorWebViewManager.kt</ID>
+    <ID>FinalNewline:FileChangeAdapter.kt$com.wumin.codeeditor.git.FileChangeAdapter.kt</ID>
+    <ID>FinalNewline:FileManager.kt$com.wumin.codeeditor.FileManager.kt</ID>
+    <ID>FinalNewline:FileTreeNode.kt$com.wumin.codeeditor.worklist.FileTreeNode.kt</ID>
+    <ID>FinalNewline:GitIntegration.kt$com.wumin.codeeditor.GitIntegration.kt</ID>
+    <ID>FinalNewline:GitManager.kt$com.wumin.git.GitManager.kt</ID>
+    <ID>FinalNewline:SessionController.kt$com.wumin.merminal.composable.SessionController.kt</ID>
+    <ID>FinalNewline:Terminal.kt$com.wumin.merminal.composable.Terminal.kt</ID>
+    <ID>FinalNewline:TerminalActivity.kt$com.wumin.merminal.TerminalActivity.kt</ID>
+    <ID>FinalNewline:TerminalController.kt$com.wumin.merminal.TerminalController.kt</ID>
+    <ID>FinalNewline:TerminalDefaults.kt$com.wumin.merminal.composable.TerminalDefaults.kt</ID>
+    <ID>FinalNewline:TerminalService.kt$com.wumin.merminal.TerminalService.kt</ID>
+    <ID>FinalNewline:TerminalViewModel.kt$com.wumin.merminal.composable.TerminalViewModel.kt</ID>
+    <ID>FunctionNaming:DapClient.kt$DapClient$fun continue_(threadId: Int = 0): CompletableFuture&lt;JSONObject&gt;</ID>
+    <ID>FunctionNaming:DebuggerController.kt$DebuggerController$fun continue_()</ID>
+    <ID>FunctionStartOfBodySpacing:DebuggerController.kt$DebuggerController$fun stepInto()</ID>
+    <ID>FunctionStartOfBodySpacing:DebuggerController.kt$DebuggerController$fun stepOut()</ID>
+    <ID>FunctionStartOfBodySpacing:DebuggerController.kt$DebuggerController$fun stepOver()</ID>
+    <ID>LargeClass:EditorActivity.kt$EditorActivity : AppCompatActivity</ID>
+    <ID>LargeClass:LogEditorView.kt$LogEditorView : View</ID>
+    <ID>LargeClass:TerminalSetupHelper.kt$TerminalSetupHelper</ID>
+    <ID>LongMethod:DebuggerController.kt$DebuggerController$fun startDebug(filePath: String)</ID>
+    <ID>LongMethod:DebuggerController.kt$DebuggerController$private fun startPollConnect(filePath: String)</ID>
+    <ID>LongMethod:EditorActivity.kt$EditorActivity$private fun initViews()</ID>
+    <ID>LongMethod:EditorActivity.kt$EditorActivity$private fun setupDebugger()</ID>
+    <ID>LongMethod:GitConfigActivity.kt$GitConfigActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:GitManager.kt$GitManager$suspend fun getCommitDetail(commitId: String): Result&lt;CommitDetail&gt;</ID>
+    <ID>LongMethod:LogEditorView.kt$LogEditorView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>LongMethod:PackageInfo.kt$PackageData$fun getAndroidClasses(): List&lt;PackageInfo&gt;</ID>
+    <ID>LongMethod:ShortcutKey.kt$@Composable fun ShortcutKey( modifier: Modifier = Modifier, shortcutKeyController: ShortcutKeyController, onWriteSymbol: (String) -&gt; Unit, onPressKey: (Int) -&gt; Unit, )</ID>
+    <ID>LongMethod:TerminalSetupHelper.kt$TerminalSetupHelper$@SuppressLint("SuspiciousIndentation") @JvmStatic fun createBashConfig(context: Context)</ID>
+    <ID>LongMethod:TerminalSetupHelper.kt$TerminalSetupHelper$private fun createMinimalXterm256ColorTerminfo(): ByteArray</ID>
+    <ID>LoopWithTooManyJumpStatements:DapClient.kt$DapClient$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DebuggerController.kt$DebuggerController$for</ID>
+    <ID>LoopWithTooManyJumpStatements:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PylspServerManager.kt$PylspServerManager$while</ID>
+    <ID>MagicNumber:ClassScanner.kt$ClassScanner$150</ID>
+    <ID>MagicNumber:DapClient.kt$DapClient$20</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$10</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$15</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$200</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$30</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$300</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$50</ID>
+    <ID>MagicNumber:DebuggerController.kt$DebuggerController$500</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$10</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$1024</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$14</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$16</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$30</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$400</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$50</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity$500</ID>
+    <ID>MagicNumber:EditorActivity.kt$EditorActivity.&lt;no name provided&gt;$10</ID>
+    <ID>MagicNumber:EditorWebViewManager.kt$EditorWebViewManager$1024</ID>
+    <ID>MagicNumber:EditorWebViewManager.kt$EditorWebViewManager$500</ID>
+    <ID>MagicNumber:EditorWebViewManager.kt$EditorWebViewManager.&lt;no name provided&gt;$150</ID>
+    <ID>MagicNumber:FileTreeAdapter.kt$FileTreeAdapter.ViewHolder$20</ID>
+    <ID>MagicNumber:GitBridge.kt$GitBridge$20</ID>
+    <ID>MagicNumber:GitIntegration.kt$GitIntegration$0.85</ID>
+    <ID>MagicNumber:GitIntegration.kt$GitIntegration$0.92</ID>
+    <ID>MagicNumber:GitIntegration.kt$GitIntegration$50000</ID>
+    <ID>MagicNumber:GitManager.kt$GitManager$7</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$0x12FF0000</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$0x18000000</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$0x18FF4444</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$0x18FFFFFF</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$1.5f</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$16</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$24</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$28</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$4f</ID>
+    <ID>MagicNumber:LogEditorView.kt$LogEditorView$5</ID>
+    <ID>MagicNumber:LspWebSocketBridge.kt$LspWebSocketBridge$500</ID>
+    <ID>MagicNumber:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$1011</ID>
+    <ID>MagicNumber:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$128</ID>
+    <ID>MagicNumber:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$2000</ID>
+    <ID>MagicNumber:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$5000</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$15000</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$200</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$2000</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$50</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$500</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$5007</ID>
+    <ID>MagicNumber:PylspServerManager.kt$PylspServerManager$8765</ID>
+    <ID>MagicNumber:StackPanel.kt$StackPanel$0xffffff</ID>
+    <ID>MagicNumber:StackPanel.kt$StackPanel$10f</ID>
+    <ID>MagicNumber:StackPanel.kt$StackPanel$12f</ID>
+    <ID>MagicNumber:StackPanel.kt$StackPanel$16</ID>
+    <ID>MagicNumber:StackPanel.kt$StackPanel$4</ID>
+    <ID>MagicNumber:TermViewClient.kt$TermViewClient$0.9f</ID>
+    <ID>MagicNumber:TermViewClient.kt$TermViewClient$1.1f</ID>
+    <ID>MagicNumber:TermViewClient.kt$TermViewClient$27</ID>
+    <ID>MagicNumber:TermViewClient.kt$TermViewClient$28</ID>
+    <ID>MagicNumber:TermViewClient.kt$TermViewClient$30</ID>
+    <ID>MagicNumber:TerminalColors.kt$TerminalColors.Companion$0xFF</ID>
+    <ID>MagicNumber:TerminalColors.kt$TerminalColors.Companion$16</ID>
+    <ID>MagicNumber:TerminalColors.kt$TerminalColors.Companion$24</ID>
+    <ID>MagicNumber:TerminalColors.kt$TerminalColors.Companion$255</ID>
+    <ID>MagicNumber:TerminalColors.kt$TerminalColors.Companion$4</ID>
+    <ID>MagicNumber:TerminalColors.kt$TerminalColors.Companion$8</ID>
+    <ID>MagicNumber:TerminalService.kt$TerminalService$1002</ID>
+    <ID>MagicNumber:TerminalService.kt$TerminalService$24</ID>
+    <ID>MagicNumber:TerminalService.kt$TerminalService$80</ID>
+    <ID>MagicNumber:TerminalService.kt$TerminalService$8083</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$0x011A</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$0x7FFF</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$0xFF</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$1024</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$12</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$128</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$15</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$17</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$24</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$256</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$512</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$8</ID>
+    <ID>MagicNumber:TerminalSetupHelper.kt$TerminalSetupHelper$80</ID>
+    <ID>MagicNumber:TerminalTcpBridge.kt$TerminalTcpBridge$1024</ID>
+    <ID>MagicNumber:TerminalTcpBridge.kt$TerminalTcpBridge$50</ID>
+    <ID>MagicNumber:TextStyle.kt$TextStyle$0x00ffffffL</ID>
+    <ID>MagicNumber:TextStyle.kt$TextStyle$16</ID>
+    <ID>MagicNumber:TextStyle.kt$TextStyle$2047L</ID>
+    <ID>MagicNumber:TextStyle.kt$TextStyle$40</ID>
+    <ID>MagicNumber:TextStyle.kt$TextStyle$511</ID>
+    <ID>MagicNumber:TextStyle.kt$TextStyle$511L</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$0.35f</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$0.65f</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$11f</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$12f</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$16</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$4</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$6</ID>
+    <ID>MagicNumber:VariablePanel.kt$VariablePanel$8</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x034F</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x07F</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x0A0</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x200B</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x200F</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x2028</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x2029</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x202A</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x202E</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x2060</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$0x2063</ID>
+    <ID>MagicNumber:WcWidth.kt$WcWidth$32</ID>
+    <ID>MatchingDeclarationName:ShortcutKey.kt$ShortcutKeyController</ID>
+    <ID>MatchingDeclarationName:TerminalProp.kt$TerminalProperties</ID>
+    <ID>MaxLineLength:WcWidth.kt$WcWidth$if</ID>
+    <ID>MayBeConst:AppConfig.kt$AppConfig$//主题 private val KEY_THEME_MODE = "theme_mode"</ID>
+    <ID>MayBeConst:BuildConfig.kt$BuildConfig.Companion$val DEBUG: Boolean = false</ID>
+    <ID>MultiLineIfElse:BottomSheetLogManager.kt$BottomSheetLogManager$isUserScrollingUp = true</ID>
+    <ID>MultiLineIfElse:EditorActivity.kt$EditorActivity$debuggerController.addBreakpoint(path, line)</ID>
+    <ID>MultiLineIfElse:EditorActivity.kt$EditorActivity$debuggerController.removeBreakpoint(path, line)</ID>
+    <ID>MultiLineIfElse:EditorWebViewManager.kt$EditorWebViewManager$callback(emptyList())</ID>
+    <ID>MultiLineIfElse:EditorWebViewManager.kt$EditorWebViewManager$callback(raw.split("|"))</ID>
+    <ID>MultiLineIfElse:LogEditorView.kt$LogEditorView$0</ID>
+    <ID>MultiLineIfElse:LogEditorView.kt$LogEditorView$0f</ID>
+    <ID>MultiLineIfElse:LogEditorView.kt$LogEditorView$Pair(anchor, head)</ID>
+    <ID>MultiLineIfElse:LogEditorView.kt$LogEditorView$Pair(head, anchor)</ID>
+    <ID>MultiLineIfElse:LogEditorView.kt$LogEditorView$layout.getLineWidth(l)</ID>
+    <ID>MultiLineIfElse:LogEditorView.kt$LogEditorView$lineCount - 1</ID>
+    <ID>MultiLineIfElse:ShortcutKey.kt$Modifier</ID>
+    <ID>MultiLineIfElse:ShortcutKey.kt$Modifier.background( MaterialTheme.colorScheme.primary.copy(0.3f) )</ID>
+    <ID>MultiLineIfElse:WcWidth.kt$WcWidth$width( Character.toCodePoint( c, chars[index + 1] ) )</ID>
+    <ID>MultiLineIfElse:WcWidth.kt$WcWidth$width(c.code)</ID>
+    <ID>NestedBlockDepth:DapClient.kt$DapClient$private fun handleMessage(msg: JSONObject)</ID>
+    <ID>NestedBlockDepth:EditorActivity.kt$EditorActivity$private fun insertMissingNodes( rootNodes: MutableList&lt;FileTreeNode&gt;, missingPaths: Set&lt;String&gt;, workspaceRoot: File )</ID>
+    <ID>NestedBlockDepth:LogEditorView.kt$LogEditorView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>NestedBlockDepth:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$private fun readLoop()</ID>
+    <ID>NestedBlockDepth:TerminalSetupHelper.kt$TerminalSetupHelper$@JvmStatic fun copyAllBinariesFromAssets( context: Context, abi: String? = null ): List&lt;String&gt;</ID>
+    <ID>NestedBlockDepth:TerminalSetupHelper.kt$TerminalSetupHelper$private fun streamsEqual(assetManager: AssetManager, assetPath: String, destFile: File): Boolean</ID>
+    <ID>NewLineAtEndOfFile:AbiDetector.kt$com.wumin.merminal.AbiDetector.kt</ID>
+    <ID>NewLineAtEndOfFile:EditorWebViewManager.kt$com.wumin.codeeditor.EditorWebViewManager.kt</ID>
+    <ID>NewLineAtEndOfFile:FileChangeAdapter.kt$com.wumin.codeeditor.git.FileChangeAdapter.kt</ID>
+    <ID>NewLineAtEndOfFile:FileManager.kt$com.wumin.codeeditor.FileManager.kt</ID>
+    <ID>NewLineAtEndOfFile:FileTreeNode.kt$com.wumin.codeeditor.worklist.FileTreeNode.kt</ID>
+    <ID>NewLineAtEndOfFile:GitIntegration.kt$com.wumin.codeeditor.GitIntegration.kt</ID>
+    <ID>NewLineAtEndOfFile:GitManager.kt$com.wumin.git.GitManager.kt</ID>
+    <ID>NewLineAtEndOfFile:SessionController.kt$com.wumin.merminal.composable.SessionController.kt</ID>
+    <ID>NewLineAtEndOfFile:Terminal.kt$com.wumin.merminal.composable.Terminal.kt</ID>
+    <ID>NewLineAtEndOfFile:TerminalActivity.kt$com.wumin.merminal.TerminalActivity.kt</ID>
+    <ID>NewLineAtEndOfFile:TerminalController.kt$com.wumin.merminal.TerminalController.kt</ID>
+    <ID>NewLineAtEndOfFile:TerminalDefaults.kt$com.wumin.merminal.composable.TerminalDefaults.kt</ID>
+    <ID>NewLineAtEndOfFile:TerminalService.kt$com.wumin.merminal.TerminalService.kt</ID>
+    <ID>NewLineAtEndOfFile:TerminalViewModel.kt$com.wumin.merminal.composable.TerminalViewModel.kt</ID>
+    <ID>NoBlankLineBeforeRbrace:BottomSheetLogManager.kt$BottomSheetLogManager$ </ID>
+    <ID>NoBlankLineBeforeRbrace:BuildConfig.kt$BuildConfig$ </ID>
+    <ID>NoBlankLineBeforeRbrace:GestureAndScaleRecognizer.kt$GestureAndScaleRecognizer$ </ID>
+    <ID>NoBlankLineBeforeRbrace:GitConfigActivity.kt$GitConfigActivity$ </ID>
+    <ID>NoBlankLineBeforeRbrace:LogEditorView.kt$LogEditorView.GestureListener$ </ID>
+    <ID>NoBlankLineBeforeRbrace:PylspServerManager.kt$PylspServerManager$ </ID>
+    <ID>NoBlankLineBeforeRbrace:TermSessionCallback.kt$TermSessionCallback$ </ID>
+    <ID>NoBlankLineBeforeRbrace:TermViewClient.kt$TermViewClient$ </ID>
+    <ID>NoBlankLineBeforeRbrace:Terminal.kt$ </ID>
+    <ID>NoBlankLineBeforeRbrace:TerminalService.kt$TerminalService$ </ID>
+    <ID>NoBlankLineBeforeRbrace:TerminalSetupHelper.kt$TerminalSetupHelper$ </ID>
+    <ID>NoConsecutiveBlankLines:AbiDetector.kt$ </ID>
+    <ID>NoConsecutiveBlankLines:AppConfig.kt$AppConfig$ </ID>
+    <ID>NoConsecutiveBlankLines:EditorActivity.kt$EditorActivity$ </ID>
+    <ID>NoConsecutiveBlankLines:GitConfigActivity.kt$GitConfigActivity$ </ID>
+    <ID>NoConsecutiveBlankLines:GitManager.kt$ </ID>
+    <ID>NoConsecutiveBlankLines:GitManager.kt$GitManager$ </ID>
+    <ID>NoConsecutiveBlankLines:LogEditorView.kt$ </ID>
+    <ID>NoConsecutiveBlankLines:LogEditorView.kt$LogEditorView$ </ID>
+    <ID>NoConsecutiveBlankLines:PylspServerManager.kt$PylspServerManager$ </ID>
+    <ID>NoConsecutiveBlankLines:ShellTermSession.kt$ShellTermSession$ </ID>
+    <ID>NoConsecutiveBlankLines:TermSessionCallback.kt$TermSessionCallback$ </ID>
+    <ID>NoConsecutiveBlankLines:TermViewClient.kt$ </ID>
+    <ID>NoConsecutiveBlankLines:TermViewClient.kt$TermViewClient$ </ID>
+    <ID>NoConsecutiveBlankLines:TerminalService.kt$TerminalService.&lt;no name provided&gt;$ </ID>
+    <ID>NoConsecutiveBlankLines:TerminalSetupHelper.kt$TerminalSetupHelper$ </ID>
+    <ID>NoEmptyClassBody:TerminalViewModel.kt$TerminalViewModel${ }</ID>
+    <ID>NoEmptyFirstLineInMethodBlock:TermSessionCallback.kt$TermSessionCallback$ </ID>
+    <ID>NoMultipleSpaces:AppConfig.kt$AppConfig$ </ID>
+    <ID>NoMultipleSpaces:DebuggerController.kt$DebuggerController$ </ID>
+    <ID>NoMultipleSpaces:EditorActivity.kt$EditorActivity$ </ID>
+    <ID>NoMultipleSpaces:FileTreeNode.kt$FileTreeNode$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$GitManager$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$StatusType.MISSING$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$StatusType.MODIFIED$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$StatusType.STAGED_ADDED$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$StatusType.STAGED_MODIFIED$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$StatusType.STAGED_REMOVED$ </ID>
+    <ID>NoMultipleSpaces:GitManager.kt$StatusType.UNTRACKED$ </ID>
+    <ID>NoMultipleSpaces:LogEditorView.kt$LogEditorView$ </ID>
+    <ID>NoMultipleSpaces:ShellTermSession.kt$ShellTermSession$ </ID>
+    <ID>NoMultipleSpaces:TerminalSetupHelper.kt$TerminalSetupHelper$ </ID>
+    <ID>NoSemicolons:GestureAndScaleRecognizer.kt$GestureAndScaleRecognizer$;</ID>
+    <ID>NoUnusedImports:AppConfig.kt$com.wumin.core.AppConfig.kt</ID>
+    <ID>NoUnusedImports:BottomSheetLogManager.kt$com.wumin.codeeditor.BottomSheetLogManager.kt</ID>
+    <ID>NoUnusedImports:DebuggerController.kt$com.wumin.codeeditor.debug.DebuggerController.kt</ID>
+    <ID>NoUnusedImports:EditorActivity.kt$com.wumin.codeeditor.EditorActivity.kt</ID>
+    <ID>NoUnusedImports:EditorWebViewManager.kt$com.wumin.codeeditor.EditorWebViewManager.kt</ID>
+    <ID>NoUnusedImports:FileTreeAdapter.kt$com.wumin.codeeditor.worklist.FileTreeAdapter.kt</ID>
+    <ID>NoUnusedImports:GitConfigActivity.kt$com.wumin.wuminpy.git.GitConfigActivity.kt</ID>
+    <ID>NoUnusedImports:GitIntegration.kt$com.wumin.codeeditor.GitIntegration.kt</ID>
+    <ID>NoUnusedImports:GitManager.kt$com.wumin.git.GitManager.kt</ID>
+    <ID>NoUnusedImports:HistoryActivity.kt$com.wumin.codeeditor.HistoryActivity.kt</ID>
+    <ID>NoUnusedImports:TerminalSetupHelper.kt$com.wumin.merminal.TerminalSetupHelper.kt</ID>
+    <ID>NoUnusedImports:VariablePanel.kt$com.wumin.codeeditor.debug.VariablePanel.kt</ID>
+    <ID>NoWildcardImports:TerminalActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>NoWildcardImports:TerminalService.kt$import android.app.*</ID>
+    <ID>NoWildcardImports:TerminalService.kt$import android.content.*</ID>
+    <ID>NoWildcardImports:TerminalService.kt$import android.os.*</ID>
+    <ID>ParameterListWrapping:EditorWebViewManager.kt$EditorWebViewManager$(serverUri: String = "ws://127.0.0.1:8765", documentUri: String? = null, pluginSettings: String = "{}")</ID>
+    <ID>ParameterListWrapping:EditorWebViewManager.kt$EditorWebViewManager.&lt;no name provided&gt;$(view: WebView, detail: android.webkit.RenderProcessGoneDetail?)</ID>
+    <ID>ParameterListWrapping:LogEditorView.kt$LogEditorView$( context: Context, attrs: AttributeSet? = null )</ID>
+    <ID>ParameterListWrapping:LogEditorView.kt$LogEditorView.GestureListener$( e1: MotionEvent?, e2: MotionEvent, dy: Float, distanceY: Float )</ID>
+    <ID>ParameterListWrapping:LogEditorView.kt$LogEditorView.GestureListener$( e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float )</ID>
+    <ID>ParameterListWrapping:TerminalSetupHelper.kt$TerminalSetupHelper$( context: Context, abi: String? = null )</ID>
+    <ID>ParameterListWrapping:TerminalSetupHelper.kt$TerminalSetupHelper$( context: Context, assetName: String, // 文件名，如 "bash" destName: String = assetName, // 目标文件名，默认相同 abiSpecific: Boolean = true // 是否从 ABI 子目录读取 )</ID>
+    <ID>PrintStackTrace:TerminalSetupHelper.kt$TerminalSetupHelper$e</ID>
+    <ID>PrintStackTrace:TerminalTcpBridge.kt$TerminalTcpBridge$e</ID>
+    <ID>ReturnCount:LogEditorView.kt$LogEditorView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>ReturnCount:LogEditorView.kt$LogEditorView$private fun checkTouchHandle(x: Float, y: Float): Int</ID>
+    <ID>ReturnCount:LogEditorView.kt$LogEditorView$private fun isPointInSelection(x: Float, y: Float): Boolean</ID>
+    <ID>ReturnCount:TermViewClient.kt$TermViewClient$override fun onKeyDown(keyCode: Int, e: KeyEvent?, session: TerminalSession?): Boolean</ID>
+    <ID>ReturnCount:TermViewClient.kt$TermViewClient$private fun handleVirtualKeys(keyCode: Int, event: KeyEvent?, down: Boolean): Boolean</ID>
+    <ID>ReturnCount:TerminalSetupHelper.kt$TerminalSetupHelper$private fun streamsEqual(assetManager: AssetManager, assetPath: String, destFile: File): Boolean</ID>
+    <ID>SpacingAroundColon:TerminalViewModel.kt$TerminalViewModel$:</ID>
+    <ID>SpacingAroundComma:Terminal.kt$,</ID>
+    <ID>SpacingAroundOperators:AppConfig.kt$AppConfig$=</ID>
+    <ID>SpacingAroundOperators:ShellTermSession.kt$ShellTermSession$+</ID>
+    <ID>SpacingAroundOperators:TermViewClient.kt$TermViewClient$+</ID>
+    <ID>SpacingAroundParens:ShellTermSession.kt$ShellTermSession$(</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:DapClient.kt$DapClient$@Volatile var debugpySockets: Pair&lt;String, Int&gt;? = null private set</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:DapClient.kt$DapClient$@Volatile var isInitialized: Boolean = false private set</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:DebuggerController.kt$DebuggerController$@Volatile var currentThreadId: Int = 0 private set</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:EditorWebViewManager.kt$EditorWebViewManager$@Volatile private var isDestroyed = false</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$@Volatile private var running = false</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:TextStyle.kt$TextStyle$@JvmStatic fun encode(foreColor: Int, backColor: Int, effect: Int): Long</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:EditorWebViewManager.kt$EditorWebViewManager$/** Focus editor to restore cursor. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TerminalService.kt$TerminalService$// 检查服务是否准备好接收命令</ID>
+    <ID>StringTemplate:EditorActivity.kt$EditorActivity$${fileSize}</ID>
+    <ID>SwallowedException:AbiDetector.kt$AbiDetector$e: Exception</ID>
+    <ID>SwallowedException:EditorActivity.kt$EditorActivity$e: Exception</ID>
+    <ID>SwallowedException:EditorWebViewManager.kt$EditorWebViewManager$e: Exception</ID>
+    <ID>SwallowedException:GitManager.kt$GitManager$e: Exception</ID>
+    <ID>SwallowedException:TerminalColors.kt$TerminalColors.Companion$e: IndexOutOfBoundsException</ID>
+    <ID>SwallowedException:TerminalService.kt$TerminalService$e: Exception</ID>
+    <ID>SwallowedException:TerminalSetupHelper.kt$TerminalSetupHelper$e: Exception</ID>
+    <ID>SwallowedException:TerminalSetupHelper.kt$TerminalSetupHelper$e: IOException</ID>
+    <ID>SwallowedException:TerminalTcpBridge.kt$TerminalTcpBridge$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AbiDetector.kt$AbiDetector$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DapClient.kt$DapClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DebuggerController.kt$DebuggerController$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EditorActivity.kt$EditorActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EditorWebViewManager.kt$EditorWebViewManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EditorWebViewManager.kt$EditorWebViewManager.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileManager.kt$FileManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GitConfigActivity.kt$GitConfigActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GitIntegration.kt$GitIntegration$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GitManager.kt$GitManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LspWebSocketBridge.kt$LspWebSocketBridge$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PylspServerManager.kt$PylspServerManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TerminalColors.kt$TerminalColors.Companion$e: IndexOutOfBoundsException</ID>
+    <ID>TooGenericExceptionCaught:TerminalController.kt$TerminalController$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TerminalService.kt$TerminalService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TerminalSetupHelper.kt$TerminalSetupHelper$e2: Exception</ID>
+    <ID>TooGenericExceptionCaught:TerminalSetupHelper.kt$TerminalSetupHelper$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TerminalTcpBridge.kt$TerminalTcpBridge$e: Exception</ID>
+    <ID>TooGenericExceptionThrown:GitManager.kt$GitManager$throw Exception("无法解析新树: ${e.message}")</ID>
+    <ID>TooManyFunctions:AbiDetector.kt$AbiDetector</ID>
+    <ID>TooManyFunctions:AppConfig.kt$AppConfig</ID>
+    <ID>TooManyFunctions:DapClient.kt$DapClient</ID>
+    <ID>TooManyFunctions:DebuggerController.kt$DebuggerController</ID>
+    <ID>TooManyFunctions:EditorActivity.kt$EditorActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:EditorWebViewManager.kt$EditorWebViewManager</ID>
+    <ID>TooManyFunctions:GitIntegration.kt$GitIntegration</ID>
+    <ID>TooManyFunctions:GitManager.kt$GitManager</ID>
+    <ID>TooManyFunctions:LogEditorView.kt$LogEditorView : View</ID>
+    <ID>TooManyFunctions:TermViewClient.kt$TermViewClient : TerminalViewClient</ID>
+    <ID>TooManyFunctions:TerminalController.kt$TerminalController</ID>
+    <ID>TooManyFunctions:TerminalService.kt$TerminalService : Service</ID>
+    <ID>TooManyFunctions:TerminalSetupHelper.kt$TerminalSetupHelper</ID>
+    <ID>UnusedParameter:DebuggerController.kt$DebuggerController$filePath: String</ID>
+    <ID>UnusedParameter:EditorActivity.kt$EditorActivity$workspaceRoot: File</ID>
+    <ID>UnusedParameter:LogEditorView.kt$LogEditorView$lineHeight: Float</ID>
+    <ID>UnusedParameter:LogEditorView.kt$LogEditorView$top: Float</ID>
+    <ID>UnusedPrivateMember:LogEditorView.kt$LogEditorView$private fun isPointInSelection(x: Float, y: Float): Boolean</ID>
+    <ID>UnusedPrivateProperty:AppConfig.kt$AppConfig$private const val DEFAULT_LOG_FILE_PATH = "/sdcard/home"</ID>
+    <ID>UnusedPrivateProperty:AppConfig.kt$AppConfig$private const val MODE_DARK: Int = 1 // 夜间模式</ID>
+    <ID>UnusedPrivateProperty:AppConfig.kt$AppConfig$private const val MODE_LIGHT: Int = 0 // 日间模式</ID>
+    <ID>UnusedPrivateProperty:BuildConfig.kt$BuildConfig$block: WebSettings.() -&gt; Unit</ID>
+    <ID>UnusedPrivateProperty:EditorWebViewManager.kt$EditorWebViewManager$private var rendererCrashed = false</ID>
+    <ID>UnusedPrivateProperty:FileManager.kt$FileManager$private val context: Context</ID>
+    <ID>UnusedPrivateProperty:TermViewClient.kt$TermViewClient$val shellSession = termSession</ID>
+    <ID>UseCheckOrError:GitManager.kt$GitManager$throw IllegalStateException("Git repository not opened. Call initOrOpen() first.")</ID>
+    <ID>VariableNaming:LogEditorView.kt$LogEditorView$private val SCROLL_STEP = 25</ID>
+    <ID>WildcardImport:TerminalActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TerminalService.kt$import android.app.*</ID>
+    <ID>WildcardImport:TerminalService.kt$import android.content.*</ID>
+    <ID>WildcardImport:TerminalService.kt$import android.os.*</ID>
+    <ID>Wrapping:BottomSheetLogManager.kt$BottomSheetLogManager.&lt;no name provided&gt;$(</ID>
+    <ID>Wrapping:ClassScanner.kt$ClassScanner$(</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$(</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("attach", JSONObject().apply { put("name", "wuminpy") put("type", "python") put("request", "attach") put("justMyCode", false) put("connect", JSONObject().apply { put("host", host) put("port", port) }) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("attach", JSONObject().apply { put("name", "wuminpy") put("type", "python") put("request", "attach") put("justMyCode", false) put("debugOptions", org.json.JSONArray().apply { put("RedirectOutput") }) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("breakpoints", org.json.JSONArray().apply { for (line in lines) { put(JSONObject().apply { put("line", line) }) } })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("breakpoints", org.json.JSONArray().apply { for (name in names) put(JSONObject().apply { put("name", name) }) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("connect", JSONObject().apply { put("host", host) put("port", port) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("continue", JSONObject().apply { put("threadId", threadId) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("debugOptions", org.json.JSONArray().apply { put("RedirectOutput") })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("disconnect", JSONObject().apply { put("terminateDebuggee", true) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("evaluate", JSONObject().apply { put("expression", expression) put("context", "repl") frameId?.let { put("frameId", it) } })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("initialize", JSONObject().apply { put("clientID", "wuminpy-editor") put("adapterID", "python") put("linesStartAt1", true) put("columnsStartAt1", true) put("pathFormat", "path") put("supportsVariableType", true) put("supportsVariablePaging", false) put("supportsRunInTerminalRequest", false) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("next", JSONObject().apply { put("threadId", threadId) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("pause", JSONObject().apply { put("threadId", threadId) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("scopes", JSONObject().apply { put("frameId", frameId) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("setFunctionBreakpoints", JSONObject().apply { put("breakpoints", org.json.JSONArray().apply { for (name in names) put(JSONObject().apply { put("name", name) }) }) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("stackTrace", JSONObject().apply { put("threadId", threadId) put("startFrame", 0) put("levels", 20) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("stepIn", JSONObject().apply { put("threadId", threadId) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("stepOut", JSONObject().apply { put("threadId", threadId) })</ID>
+    <ID>Wrapping:DapClient.kt$DapClient$("variables", JSONObject().apply { put("variablesReference", variablesReference) })</ID>
+    <ID>Wrapping:DebuggerController.kt$DebuggerController$(</ID>
+    <ID>Wrapping:EditorActivity.kt$EditorActivity$(</ID>
+    <ID>Wrapping:EditorActivity.kt$EditorActivity$(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { when { drawerLayout.isDrawerOpen(GravityCompat.START) -&gt; drawerLayout.closeDrawer( GravityCompat.START ) bottomSheetLogManager.isShowing() -&gt; bottomSheetLogManager.hide() isContentModified -&gt; showSaveDialog() else -&gt; finish() } } })</ID>
+    <ID>Wrapping:EditorActivity.kt$EditorActivity$;</ID>
+    <ID>Wrapping:EditorWebViewManager.kt$EditorWebViewManager$(</ID>
+    <ID>Wrapping:EditorWebViewManager.kt$EditorWebViewManager$(rendererExecutor, object : WebViewRenderProcessClient() { override fun onRenderProcessUnresponsive(view: WebView, renderer: WebViewRenderProcess?) { Log.w("EditorWebView", "Renderer unresponsive, attempting to recover...") } override fun onRenderProcessResponsive(view: WebView, renderer: WebViewRenderProcess?) { Log.i("EditorWebView", "Renderer became responsive again") } })</ID>
+    <ID>Wrapping:EditorWebViewManager.kt$EditorWebViewManager$;</ID>
+    <ID>Wrapping:GestureAndScaleRecognizer.kt$GestureAndScaleRecognizer$(</ID>
+    <ID>Wrapping:GestureAndScaleRecognizer.kt$GestureAndScaleRecognizer$(context, object : GestureDetector.SimpleOnGestureListener() { override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean { return mListener.onScroll(e2, dx, dy) } override fun onFling( e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float ): Boolean { return mListener.onFling(e2, velocityX, velocityY) } override fun onDown(e: MotionEvent): Boolean { return mListener.onDown(e.x, e.y) } override fun onLongPress(e: MotionEvent) { mListener.onLongPress(e) isAfterLongPress = true } }, null, true /* ignoreMultitouch */)</ID>
+    <ID>Wrapping:GestureAndScaleRecognizer.kt$GestureAndScaleRecognizer$(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() { override fun onScaleBegin(detector: ScaleGestureDetector): Boolean { return true } override fun onScale(detector: ScaleGestureDetector): Boolean { return mListener.onScale(detector.focusX, detector.focusY, detector.scaleFactor) } })</ID>
+    <ID>Wrapping:GitBridge.kt$GitBridge$;</ID>
+    <ID>Wrapping:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$;</ID>
+    <ID>Wrapping:PylspServerManager.kt$PylspServerManager$(</ID>
+    <ID>Wrapping:PylspServerManager.kt$PylspServerManager$;</ID>
+    <ID>Wrapping:ShortcutKey.kt$(</ID>
+    <ID>Wrapping:Terminal.kt$(</ID>
+    <ID>Wrapping:Terminal.kt$( factory = { terminalView }, modifier = modifier .focusRequester(focusRequester) .padding(it), update = { terminalView -&gt; terminalView.setBackgroundColor(colorScheme.background.toArgb()) // 设置字体（如果传入） if (typeface != null) { terminalView.setTypeface(typeface) } val viewClient = TermViewClient(context, terminalView, session, shortcutKeyController) session.colorScheme = ( com.wumin.merminal.core.TerminalColorScheme().apply { updateWith( colorScheme.text.toArgb(), colorScheme.background.toArgb(), colorScheme.cursor.toArgb(), mutableMapOf() ) }) terminalView.setEnableWordBasedIme(false) terminalView.setTerminalViewClient(viewClient) terminalView.attachSession(session) terminalView.requestFocus() })</ID>
+    <ID>Wrapping:TerminalActivity.kt$TerminalActivity.&lt;no name provided&gt;$(</ID>
+    <ID>Wrapping:TerminalService.kt$TerminalService$(</ID>
+    <ID>Wrapping:VariablePanel.kt$VariablePanel$(</ID>
+  </CurrentIssues>
+</SmellBaseline>

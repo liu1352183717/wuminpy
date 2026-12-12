@@ -1,0 +1,19 @@
+{
+  "name": "open_app",
+  "description": "通过包名打开设备上的应用。常用包名：微信=com.tencent.mm，QQ=com.tencent.mobileqq，淘宝=com.taobao.taobao，抖音=com.ss.android.ugc.aweme，设置=com.android.settings，浏览器=com.android.chrome",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "package_name": {
+        "type": "string",
+        "description": "目标应用的包名，如 com.tencent.mm"
+      }
+    },
+    "required": ["package_name"]
+  },
+  "executor": {
+    "type": "java_bridge",
+    "method": "openApp",
+    "args": ["package_name"]
+  }
+}

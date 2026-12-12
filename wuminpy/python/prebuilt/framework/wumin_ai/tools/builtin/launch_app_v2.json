@@ -1,0 +1,19 @@
+{
+  "name": "launch_app_v2",
+  "description": "通过包名启动设备上的应用。常用包名：微信=com.tencent.mm，QQ=com.tencent.mobileqq，淘宝=com.taobao.taobao，抖音=com.ss.android.ugc.aweme，支付宝=com.eg.android.AlipayGphone，美团=com.sankuai.meituan，京东=com.jingdong.app.mall，设置=com.android.settings，相机=com.android.camera，相册=com.android.gallery3d",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "package_name": {
+        "type": "string",
+        "description": "应用包名"
+      }
+    },
+    "required": ["package_name"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "launch_app"
+  }
+}

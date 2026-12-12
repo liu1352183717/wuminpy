@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认（实底）效果背景：整屏一条线性渐变。
+     原先在顶部额外叠 260dp 的「白→透明」高光层，顶部因此比下方亮一截，
+     与内容区出现一条肉眼可见的色带；删掉该层，全屏同一条渐变。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="@color/theme_frost_start"
+                android:endColor="@color/theme_frost_end" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 30 及以下的自动备份规则：含密钥的偏好设置不进云备份 -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="ai_config.xml" />
+    <exclude domain="sharedpref" path="git_config.xml" />
+</full-backup-content>

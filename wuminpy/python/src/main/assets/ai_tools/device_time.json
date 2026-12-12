@@ -1,0 +1,19 @@
+{
+  "name": "get_device_time",
+  "description": "获取当前设备的系统时间，可指定时间格式。参数 format 为 strftime 格式字符串。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "format": {
+        "type": "string",
+        "description": "strftime 格式，默认 %Y-%m-%d %H:%M:%S",
+        "default": "%Y-%m-%d %H:%M:%S"
+      }
+    }
+  },
+  "executor": {
+    "type": "python",
+    "module": "get_device_time",
+    "function": "run"
+  }
+}

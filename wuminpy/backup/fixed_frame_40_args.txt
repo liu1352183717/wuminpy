@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1796879545171,"result":{"content":[{"type":"text","text":"{\"ok\":true,\"output\":\"sum40 780\\nconcat40 40\\n\",\"engine\":\"app\",\"session\":true}"}],"isError":false}}

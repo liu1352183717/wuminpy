@@ -1,0 +1,45 @@
+{
+  "name": "save_tool",
+  "description": "保存一个新的工具定义到动态工具目录。工具会在下次对话中生效。执行器类型：java_bridge(调用AIAgentBridge方法)、python(调用Python函数)、java_static(调用任意Java静态方法)",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "工具名称，使用英文下划线命名，如 get_weather"
+      },
+      "description": {
+        "type": "string",
+        "description": "工具的功能描述，会展示给 AI 用于判断何时调用"
+      },
+      "parameters": {
+        "type": "object",
+        "description": "工具参数的 JSON Schema 定义，格式如 {\"type\":\"object\",\"properties\":{\"key\":{\"type\":\"string\",\"description\":\"...\"}},\"required\":[\"key\"]}"
+      },
+      "executor_type": {
+        "type": "string",
+        "description": "执行器类型",
+        "enum": ["java_bridge", "python", "java_static"]
+      },
+      "executor_method": {
+        "type": "string",
+        "description": "java_bridge时填AIAgentBridge的方法名；java_static时填完整类名和方法名。python时无需填写（自动使用 工具名.run）"
+      },
+      "executor_args": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "参数名数组，执行时从工具调用参数中一一取对应值传给方法"
+      },
+      "code": {
+        "type": "string",
+        "description": "🆕 Python 实现代码（仅 executor_type=python 时需要）。代码必须包含 def run(**kwargs): 函数，参数从 kwargs 获取，返回字符串。会自动保存到 ai_tools/py/{name}.py"
+      }
+    },
+    "required": ["name", "description", "executor_type"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "save_tool"
+  }
+}

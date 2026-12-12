@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application>
+        <activity
+            android:name="com.wumin.ui.PythonUIActivity"
+            android:exported="false"
+            android:process=":ui_script"
+            android:theme="@style/Theme.Wuminpy.NoActionBar" />
+        <activity
+            android:name="com.wumin.ui2.PythonUI2Activity"
+            android:exported="false"
+            android:process=":ui2_script"
+            android:theme="@style/Theme.Wuminpy.NoActionBar" />
+
+        <!-- 后台脚本独立进程 -->
+        <service
+            android:name="com.wumin.python.PythonScriptService"
+            android:exported="false"
+            android:process=":script_service" />
+
+        <service
+            android:name="com.wumin.python.pool.ScriptService1"
+            android:exported="false"
+            android:process=":script_1" />
+        <service
+            android:name="com.wumin.python.pool.ScriptService2"
+            android:exported="false"
+            android:process=":script_2" />
+        <service
+            android:name="com.wumin.python.pool.ScriptService3"
+            android:exported="false"
+            android:process=":script_3" />
+        <service
+            android:name="com.wumin.python.pool.ScriptService4"
+            android:exported="false"
+            android:process=":script_4" />
+        <service
+            android:name="com.wumin.python.pool.ScriptService5"
+            android:exported="false"
+            android:process=":script_5" />
+        <!-- AI Agent 专用独立进程 -->
+        <service
+            android:name="com.wumin.python.PythonAIAgentService"
+            android:exported="false"
+            android:process=":ai_service" />
+
+        <!-- PluginHostService removed — Python scripts now run via ScriptManager/ScriptProcessPool -->
+    </application>
+
+</manifest>

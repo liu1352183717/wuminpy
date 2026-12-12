@@ -1,0 +1,20 @@
+{
+  "name": "scroll_screen",
+  "description": "在屏幕上执行滚动操作。direction='up' 向上滚动查看下方内容（手指上滑），direction='down' 向下滚动（手指下滑）。通常在屏幕中间区域执行。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "description": "滚动方向",
+        "enum": ["up", "down", "left", "right"]
+      }
+    },
+    "required": ["direction"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "scroll_screen"
+  }
+}

@@ -1,0 +1,7 @@
+baseline HEAD 5c1a504:
+dc78e071c4c662dff59abfaea65abf7d *-
+working tree after dynamic frame:
+7a7dac043e8c8267ed84de7ba736d85b *wuminpy/python/src/main/jniLibs/arm64-v8a/libwuminpy.so
+7a7dac043e8c8267ed84de7ba736d85b *wuminpy/standalone-template/jniLibs/arm64-v8a/libwuminpy.so
+release no-diag:
+28e4c5e1ca6cef6d11178c4b48c054fe *wuminpy/backup/libwuminpy_nodiag.so

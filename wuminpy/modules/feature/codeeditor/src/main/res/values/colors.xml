@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="code_primary_color">#FF6200EE</color>
+    <color name="code_btn_text_color">#FF6200EE</color>
+    <color name="code_button_icon_color_normal">#FF000000</color>
+    <!-- 文件树层级引导线：与 app 模块的 app_outline_variant 同值，保持全站一致 -->
+    <color name="code_tree_guide">#D7CEDD</color>
+    <color name="code_button_icon_color_disabled">#61000000</color>
+</resources>

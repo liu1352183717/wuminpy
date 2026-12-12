@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
+    <!-- 基础颜色（保持简洁） -->
+    <color name="purple_200">#EADDFF</color>     <!-- 保留原值供其他使用 -->
+    <color name="purple_500">#FF6200EE</color>   <!-- 保留 -->
+    <color name="purple_700">#FF3700B3</color>   <!-- 保留 -->
+    <color name="teal_200">#FF03DAC5</color>     <!-- 保留 -->
+    <color name="teal_700">#FF018786</color>     <!-- 保留 -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="selected_item_bg">#4D2196F3</color>
+    <color name="folder_icon_color">#B87C92</color>  <!-- 柔和紫 -->
+    <color name="file_icon_color">#9E9AA8</color>    <!-- 柔和灰 -->
+
+    <!-- Material 3 柔和主题 -->
+    <color name="seed">#8B7BA0</color>
+    <!-- 设计规范 v0.1（docs/design-system.md §2.1）：压深到白字对比度 5.0:1（AA 正文 4.5 达标） -->
+    <color name="md_theme_light_primary">#A34E6E</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#F8D9E4</color>
+    <color name="md_theme_light_onPrimaryContainer">#3E0E22</color>
+    <color name="md_theme_light_secondary">#9A8FAA</color>
+    <color name="md_theme_light_onSecondary">#FFFFFF</color>
+    <color name="md_theme_light_secondaryContainer">#F2EDF8</color>
+    <color name="md_theme_light_onSecondaryContainer">#2C1F3F</color>
+    <color name="md_theme_light_tertiary">#6C8C6F</color>           <!-- 柔和绿 -->
+    <color name="md_theme_light_onTertiary">#FFFFFF</color>
+    <color name="md_theme_light_tertiaryContainer">#DCF5DC</color>
+    <color name="md_theme_light_onTertiaryContainer">#1F3A22</color>
+    <!-- 设计规范 v0.1：白字对比度 3.9:1 → 5.2:1 -->
+    <color name="md_theme_light_error">#A85454</color>              <!-- 柔和红 -->
+    <color name="md_theme_light_onError">#FFFFFF</color>
+    <color name="md_theme_light_errorContainer">#FFDAD6</color>
+    <color name="md_theme_light_onErrorContainer">#3F2A2A</color>
+    <color name="md_theme_light_background">#FEFCF8</color>         <!-- 米白背景 -->
+    <color name="md_theme_light_onBackground">#1E1C1A</color>       <!-- 深暖灰文字 -->
+    <color name="md_theme_light_surface">#FEFCF8</color>
+    <color name="md_theme_light_onSurface">#1E1C1A</color>
+    <color name="md_theme_light_surfaceVariant">#EDE7F0</color>
+    <color name="md_theme_light_onSurfaceVariant">#49454F</color>
+    <color name="md_theme_light_outline">#7C7A80</color>
+
+    <!-- ============================================================
+         语义色 token —— 主题层唯一引用的颜色入口
+         布局/代码只通过 ?attr/colorXxx 取色，主题再把 attr 指向这些 token。
+         想换整套配色时，只改这里的映射（以及 values-night/ 同名 token），
+         不用再逐个改 20 多个 Theme 条目或几百处布局。
+         ============================================================ -->
+    <color name="theme_primary">@color/md_theme_light_primary</color>
+    <color name="theme_on_primary">@color/md_theme_light_onPrimary</color>
+    <color name="theme_primary_container">@color/md_theme_light_primaryContainer</color>
+    <color name="theme_on_primary_container">@color/md_theme_light_onPrimaryContainer</color>
+    <color name="theme_secondary">@color/md_theme_light_secondary</color>
+    <color name="theme_on_secondary">@color/md_theme_light_onSecondary</color>
+    <color name="theme_secondary_container">@color/md_theme_light_secondaryContainer</color>
+    <color name="theme_on_secondary_container">@color/md_theme_light_onSecondaryContainer</color>
+    <color name="theme_tertiary">@color/md_theme_light_tertiary</color>
+    <color name="theme_on_tertiary">@color/md_theme_light_onTertiary</color>
+    <color name="theme_tertiary_container">@color/md_theme_light_tertiaryContainer</color>
+    <color name="theme_on_tertiary_container">@color/md_theme_light_onTertiaryContainer</color>
+    <color name="theme_error">@color/md_theme_light_error</color>
+    <color name="theme_on_error">@color/md_theme_light_onError</color>
+    <color name="theme_error_container">@color/md_theme_light_errorContainer</color>
+    <color name="theme_on_error_container">@color/md_theme_light_onErrorContainer</color>
+    <color name="theme_background">@color/md_theme_light_background</color>
+    <color name="theme_on_background">@color/md_theme_light_onBackground</color>
+    <color name="theme_surface">@color/md_theme_light_surface</color>
+    <color name="theme_on_surface">@color/md_theme_light_onSurface</color>
+    <color name="theme_surface_variant">@color/md_theme_light_surfaceVariant</color>
+    <color name="theme_on_surface_variant">@color/md_theme_light_onSurfaceVariant</color>
+    <color name="theme_outline">@color/md_theme_light_outline</color>
+
+    <!-- 带透明度/渐变的界面色，供布局与 drawable 直接引用 -->
+    <color name="theme_surface_translucent">#E6FEFCF8</color>
+    <color name="theme_outline_soft">#14000000</color>
+    <color name="theme_divider">#E0E0E0</color>
+    <color name="theme_ripple">#FFFFFFFF</color>
+    <!-- 容器角色：M3 语义槽位。玻璃/高对比等效果通过 ThemeOverlay 覆盖这几个值，
+         页面只写 ?attr/colorSurfaceContainer*，从而"改一处、全局生效"。 -->
+    <color name="theme_surface_container">#F7F2FA</color>
+    <color name="theme_surface_container_high">#F0EAF5</color>
+    <color name="theme_outline_variant">#EFCBD8</color>
+    <color name="theme_frost_start">#FFFBFCFE</color>
+    <color name="theme_frost_end">#FFEEF1F6</color>
+    <color name="theme_frost_top">#FFFFFFFF</color>
+    <color name="theme_frost_bottom">#00FFFFFF</color>
+    <color name="theme_drawer_surface">#F2FFFFFF</color>
+</resources>

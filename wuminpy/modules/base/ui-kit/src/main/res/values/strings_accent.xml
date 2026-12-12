@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accent_rose">玫红</string>
+    <string name="accent_teal">青绿</string>
+    <string name="accent_indigo">靛蓝</string>
+    <string name="accent_amber">琥珀</string>
+    <string name="accent_violet">紫罗兰</string>
+    <string name="accent_slate">石板</string>
+    <string name="accent_moss">苔绿</string>
+    <string name="accent_ocean">海蓝</string>
+    <string name="accent_clay">陶土</string>
+    <string name="accent_graphite">石墨</string>
+    <string name="bg_cream">米白</string>
+    <string name="bg_grey">淡雅灰</string>
+    <string name="bg_lavender">浅紫</string>
+    <string name="bg_ink">墨黑</string>
+    <string name="bg_navy">深蓝</string></resources>

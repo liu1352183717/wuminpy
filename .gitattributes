@@ -1,0 +1,23 @@
+# ============================================================
+#  本项目同时存在 UTF-8 / GBK 混编码，以及 LF / CRLF 混行尾。
+#  这里关闭一切自动换行转换：git 中保存的就是磁盘上的原始字节。
+#  编码与行尾的统一将作为独立的、可审计的提交来做，而不是靠
+#  checkout 时隐式转换。
+# ============================================================
+* -text
+
+# 明确标记为二进制的类型（避免 diff 卡顿与误判）
+*.so   binary
+*.a    binary
+*.o    binary
+*.jar  binary
+*.apk  binary
+*.jks  binary
+*.keystore binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ttf  binary
+*.pyc  binary

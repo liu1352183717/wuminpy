@@ -1,0 +1,20 @@
+门禁增量路径修复证据（2026-12-10，含 2026-12-10 二次修正）
+
+修复前 git_changed() 把 git -C wuminpy 返回的仓库根路径直接交给 ROOT / f：
+  git -C wuminpy diff --name-only  ->  wuminpy/python/src/main/c/python_module.cpp
+  ROOT / f                         ->  wuminpy/wuminpy/python/src/main/c/python_module.cpp（不存在）
+  targets                          ->  []，main() 打印「本次相对 HEAD~1 无源码改动，门禁跳过。」
+
+同时 untracked 路径又是相对 ROOT 的：
+  git -C wuminpy ls-files --others --exclude-standard  ->  backup/gate_path_fix_after.txt
+
+第一次修复：带 wuminpy/ 前缀的路径去掉前缀，其余路径一律丢弃。
+问题：这会连 backup/xxx.txt 这类 ROOT 相对路径也丢掉，导致证据文件不进入 changed。
+第二次修复：无前缀但 ROOT / f 存在的路径保留；仓库根级文件（README.md 等）仍不参与。
+
+另修 native-lib-out-of-sync 的跨提交误报：
+  - CMakeLists.txt 不再算作需要重编 .so 的 C 源码；
+  - 诊断开关这类 C 源码守卫变更、Debug .so 字节不变时，
+    必须随 PR 附 backup/diag_switch_binary_check.json 且 ok=true，否则仍按 S0 拦截。
+
+修复后 --changed 与 --all 都真正扫描源码，见 quality_gate_changed.txt / quality_gate_all.txt。

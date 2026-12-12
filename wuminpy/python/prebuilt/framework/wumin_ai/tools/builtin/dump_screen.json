@@ -1,0 +1,17 @@
+{
+  "name": "dump_screen",
+  "description": "获取当前屏幕的 UI 层级树文本描述，包含各元素的位置、文本、类名、是否可点击等信息。用于分析界面结构，找到要操作的目标元素坐标。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "max_depth": {"type": "integer", "description": "最大返回深度，默认 8。值越小越快但越不详细", "default": 8},
+      "max_nodes": {"type": "integer", "description": "最多返回节点数，默认 80。超过则截断", "default": 80}
+    },
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "dump_screen"
+  }
+}

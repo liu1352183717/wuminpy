@@ -1,0 +1,14 @@
+{
+  "name": "sys_info",
+  "description": "获取设备完整系统信息：型号、Android版本、电量、充电状态、内存使用、存储空间、当前时间。不需要参数。",
+  "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "sys_info",
+    "function": "run"
+  }
+}

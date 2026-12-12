@@ -1,0 +1,14 @@
+{
+  "name": "current_app_info",
+  "description": "获取当前正在前台运行的应用信息（包名和 Activity）",
+  "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "current_app_info"
+  }
+}

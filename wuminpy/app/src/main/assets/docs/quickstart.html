@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WuminPy 快速入门指南</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f7f9fb;--surface:#fff;--soft:#eef3f8;--text:#15202b;--muted:#607181;--line:#d9e2eb;--accent:#0f766e;--accent-strong:#0b5d56;--code-bg:#ffffff;--code-text:#1e293b;--warn:#fff6d8;--warn-text:#6a4a00;--ok:#e2f7e8;--ok-text:#14532d;--info:#e0f2fe;--info-text:#0c4a6e}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f1419;--surface:#17212b;--soft:#202c37;--text:#e7edf3;--muted:#9fb0bf;--line:#31404f;--accent:#2dd4bf;--accent-strong:#5eead4;--code-bg:#0a0e14;--code-text:#e7edf3;--warn:#3d310b;--warn-text:#f7d86a;--ok:#12351f;--ok-text:#86efac;--info:#0c2a3e;--info-text:#7dd3fc}}
+    *{box-sizing:border-box;scroll-margin-top:80px}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}
+    a{color:var(--accent);text-decoration:none}
+    main{max-width:1080px;margin:0 auto;padding:18px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 18px;margin:-18px -18px 14px;border-bottom:1px solid var(--line)}
+    .back{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;color:var(--accent);font-size:14px}
+    .hero,.content{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:14px}
+    .hero{background:linear-gradient(135deg,var(--surface),var(--soft))}
+    .hero h1{margin:0 0 10px;font-size:32px;font-weight:800}
+    .hero p{margin:0;color:var(--muted);font-size:15px}
+    h2{margin:28px 0 12px;font-size:24px;font-weight:700;color:var(--accent-strong)}
+    h3{margin:20px 0 10px;font-size:19px;font-weight:650}
+    h4{margin:16px 0 8px;font-size:16px;font-weight:600}
+    .step-box{border:2px solid var(--accent);border-radius:10px;padding:16px;margin:16px 0;background:var(--soft)}
+    .step-box h3{margin-top:0;color:var(--accent-strong)}
+    .note,.warn,.ok,.info{border-radius:8px;padding:14px;margin:14px 0;border-left:4px solid}
+    .note{background:var(--soft);border-left-color:var(--accent)}
+    .warn{background:var(--warn);color:var(--warn-text);border-left-color:#d97706}
+    .ok{background:var(--ok);color:var(--ok-text);border-left-color:#16a34a}
+    .info{background:var(--info);color:var(--info-text);border-left-color:#0284c7}
+    .code-block{margin:12px 0;border-radius:8px;overflow:hidden;background:var(--code-bg);border:1px solid var(--line)}
+    .code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--soft)}
+    .copy-btn{border:1px solid var(--line);border-radius:6px;min-width:58px;min-height:28px;padding:0 8px;background:var(--surface);color:var(--accent);font:inherit;font-size:12px;cursor:pointer}
+    .copy-btn:hover{background:var(--accent);color:#fff}
+    .copy-btn:active{transform:scale(0.95)}
+    pre{margin:0;overflow-x:auto;padding:14px;background:var(--code-bg);color:var(--code-text);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.55;tab-size:4}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:0.9em}
+    code:not(pre code){background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--accent-strong)}
+    table{width:100%;border-collapse:collapse;margin:12px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    th,td{border-bottom:1px solid var(--line);padding:12px;text-align:left;vertical-align:top}
+    th{background:var(--soft);font-weight:650;color:var(--accent-strong)}
+    tr:last-child td{border-bottom:0}
+    ol,ul{padding-left:24px;margin:10px 0}
+    li{margin:6px 0}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+    .card{border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:14px}
+    .card h4{margin:0 0 6px;color:var(--accent-strong)}
+    .card p{margin:4px 0;color:var(--muted);font-size:14px}
+    .number{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;margin-right:8px}
+    @media (min-width:768px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="python_docs.html">← 返回主文档</a>
+    <span style="color:var(--muted);font-size:14px">快速入门</span>
+  </div>
+
+  <section class="hero">
+    <h1>🚀 5分钟快速上手 WuminPy</h1>
+    <p>从零开始，完成第一个脚本、理解核心概念、掌握常用功能，快速进入开发状态。</p>
+  </section>
+
+  <section class="content">
+    <h2>📋 开始前的准备</h2>
+    <div class="grid">
+      <div class="card">
+        <h4>✅ 确认环境</h4>
+        <p>首次启动已完成初始化，可以看到主界面和底部导航栏。</p>
+      </div>
+      <div class="card">
+        <h4>📱 了解界面</h4>
+        <p>主页：文件浏览和脚本管理<br>终端：运行命令和安装包<br>设置：权限和配置项</p>
+      </div>
+      <div class="card">
+        <h4>🎯 明确目标</h4>
+        <p>你想做什么？处理文件、自动化操作、做悬浮窗工具还是调用 AI？</p>
+      </div>
+      <div class="card">
+        <h4>⏱️ 预期时间</h4>
+        <p>跑通 Hello World：1分钟<br>完成基础示例：3分钟<br>理解核心概念：5分钟</p>
+      </div>
+    </div>
+
+    <h2 id="hello-world">🎬 第一步：Hello World（1分钟）</h2>
+    <div class="step-box">
+      <h3><span class="number">1</span>创建你的第一个脚本</h3>
+      <ol>
+        <li>点击主页右下角 <strong>+</strong> 按钮</li>
+        <li>输入文件名：<code>hello.py</code></li>
+        <li>复制下面的代码并粘贴</li>
+      </ol>
+      <div class="code-block">
+        <div class="code-bar"><span>hello.py</span><button class="copy-btn">复制</button></div>
+        <pre><code>print("Hello WuminPy!")
+print("我的第一个 Python 脚本运行成功！")</code></pre>
+      </div>
+
+      <h4>运行脚本</h4>
+      <ol>
+        <li>点击脚本文件进入编辑器</li>
+        <li>点击右上角 <strong>▶ 运行</strong> 按钮</li>
+        <li>查看底部输出窗口</li>
+      </ol>
+
+      <div class="ok">
+        <strong>✓ 成功标志：</strong>底部输出窗口显示两行文字，没有红色错误信息。
+      </div>
+    </div>
+
+    <h2 id="concepts">📝 第二步：理解基础概念（2分钟）</h2>
+
+    <h3>脚本存储位置</h3>
+    <table>
+      <tr><th>位置</th><th>说明</th><th>建议用途</th></tr>
+      <tr><td>主页脚本目录</td><td>App 管理的脚本文件夹</td><td>日常开发和测试</td></tr>
+      <tr><td>外部存储</td><td>手机其他目录（需权限）</td><td>分享和备份</td></tr>
+      <tr><td>App 私有目录</td><td>通过 <code>wumin.files</code> 访问</td><td>保存配置和数据</td></tr>
+    </table>
+
+    <h3>脚本类型</h3>
+    <div class="grid">
+      <div class="card">
+        <h4>普通脚本</h4>
+        <p>输出日志、处理文件、网络请求<br>入口：<code>print()</code> 输出</p>
+      </div>
+      <div class="card">
+        <h4>UI 脚本</h4>
+        <p>创建界面、按钮、表单<br>入口：<code>App</code> UI 脚本</p>
+      </div>
+      <div class="card">
+        <h4>自动化脚本</h4>
+        <p>点击屏幕、查找控件<br>需要：无障碍权限</p>
+      </div>
+      <div class="card">
+        <h4>AI 脚本</h4>
+        <p>调用大模型、工具执行<br>需要：AI 配置</p>
+      </div>
+    </div>
+
+    <h2 id="examples">💡 第三步：常用功能示例（2分钟）</h2>
+
+    <h3 id="file-io">示例 1：读写文件</h3>
+    <div class="code-block">
+      <div class="code-bar"><span>file_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from pathlib import Path
+
+# 写入文件
+Path("demo.txt").write_text("这是测试内容", encoding="utf-8")
+
+# 读取文件
+content = Path("demo.txt").read_text(encoding="utf-8")
+print("读取到:", content)
+
+# 显示文件完整路径
+print("文件位置:", Path("demo.txt").resolve())</code></pre>
+    </div>
+    <div class="info">
+      <strong>💡 提示：</strong>脚本运行时的当前目录就是脚本所在目录，<code>demo.txt</code> 会创建在同一文件夹。
+    </div>
+
+    <h3 id="toast">示例 2：显示 Toast 提示</h3>
+    <div class="code-block">
+      <div class="code-bar"><span>toast_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin import android
+
+android.toast("这是一个 Toast 提示")
+android.toast("这是长提示", long=True)
+
+# 获取设备信息
+print("包名:", android.package_name())
+print("系统版本:", android.sdk_int())</code></pre>
+    </div>
+
+    <h3 id="json">示例 3：保存 JSON 配置</h3>
+    <div class="code-block">
+      <div class="code-bar"><span>json_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin import files
+
+# 写入配置
+config = {
+    "name": "WuminPy",
+    "version": "1.0",
+    "enabled": True,
+    "items": ["apple", "banana", "orange"]
+}
+files.write_json(files.path("config.json"), config)
+
+# 读取配置
+loaded = files.read_json(files.path("config.json"))
+print("配置内容:", loaded)
+print("启用状态:", loaded["enabled"])</code></pre>
+    </div>
+
+    <h3 id="network">示例 4：网络请求</h3>
+    <div class="code-block">
+      <div class="code-bar"><span>network_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>import urllib.request
+
+url = "https://api.github.com/users/github"
+try:
+    with urllib.request.urlopen(url, timeout=10) as response:
+        data = response.read().decode("utf-8")
+    print("请求成功，响应长度:", len(data))
+except Exception as e:
+    print("请求失败:", e)</code></pre>
+    </div>
+    <div class="warn">
+      <strong>⚠️ 注意：</strong>网络请求一定要设置 <code>timeout</code> 超时参数，并处理异常情况。
+    </div>
+
+    <h2 id="learning-path">🎯 选择学习路线</h2>
+    <table>
+      <tr><th>你想做什么</th><th>需要学习的模块</th><th>需要的权限</th></tr>
+      <tr><td>处理文件、JSON、配置</td><td><code>pathlib</code>, <code>wumin.files</code></td><td>无</td></tr>
+      <tr><td>网络请求、调用 API</td><td><code>urllib</code>, <code>json</code></td><td>网络权限（自动）</td></tr>
+      <tr><td>点击屏幕、查找按钮</td><td><code>wumin_auto</code></td><td>无障碍服务</td></tr>
+      <tr><td>创建悬浮窗、UI 界面</td><td><code>wumin_ui</code></td><td>悬浮窗权限（UI 需要）</td></tr>
+      <tr><td>调用 AI、工具执行</td><td><code>wumin_ai</code></td><td>需配置模型</td></tr>
+      <tr><td>开发可复用插件</td><td><code>wumin_plugin</code></td><td>无</td></tr>
+      <tr><td>打包成独立 APK</td><td>打包功能</td><td>独立授权</td></tr>
+    </table>
+
+    <h2 id="permissions">🔐 权限说明</h2>
+    <div class="grid">
+      <div class="card">
+        <h4>无障碍服务</h4>
+        <p><strong>何时需要：</strong>自动化操作其他 App<br><strong>开启方式：</strong>设置 → 无障碍 → WuminPy</p>
+      </div>
+      <div class="card">
+        <h4>悬浮窗权限</h4>
+        <p><strong>何时需要：</strong>悬浮窗、跨应用 UI<br><strong>开启方式：</strong>设置 → 悬浮窗权限</p>
+      </div>
+      <div class="card">
+        <h4>存储权限</h4>
+        <p><strong>何时需要：</strong>访问外部存储<br><strong>开启方式：</strong>首次访问时提示</p>
+      </div>
+      <div class="card">
+        <h4>通知权限</h4>
+        <p><strong>何时需要：</strong>发送通知（Android 13+）<br><strong>开启方式：</strong>首次使用时请求</p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>原则：</strong>只在需要时开启权限。普通文件处理、JSON、网络脚本通常不需要无障碍和悬浮窗权限。
+    </div>
+
+    <h2 id="troubleshooting">🚨 常见问题快速排查</h2>
+
+    <h3>问题 1：脚本运行没反应</h3>
+    <div class="info">
+      <strong>可能原因：</strong>
+      <ol>
+        <li>脚本有语法错误 → 查看底部日志红色错误信息</li>
+        <li>脚本没有输出 → 加入 <code>print()</code> 确认执行</li>
+        <li>脚本在等待输入 → 普通脚本不支持 <code>input()</code></li>
+      </ol>
+      <strong>解决方案：</strong>给脚本加上异常捕获模板（见下方）
+    </div>
+
+    <h3>调试模板（推荐）</h3>
+    <div class="code-block">
+      <div class="code-bar"><span>debug_template.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>import traceback
+
+def main():
+    print("脚本开始执行")
+
+    # 在这里写你的代码
+    from wumin import android
+    android.toast("运行成功")
+
+    print("脚本执行完成")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()  # 打印完整错误信息</code></pre>
+    </div>
+
+    <h3>问题 2：找不到模块 (ModuleNotFoundError)</h3>
+    <div class="info">
+      <strong>解决步骤：</strong>
+      <ol>
+        <li>确认模块名是否正确（区分大小写）</li>
+        <li>标准库模块应该可以直接导入</li>
+        <li>第三方库需要在终端安装：<code>pip install 包名</code></li>
+        <li>wumin 相关模块已内置，直接导入即可</li>
+      </ol>
+    </div>
+
+    <h3>问题 3：文件路径错误 (FileNotFoundError)</h3>
+    <div class="info">
+      <strong>调试方法：</strong>
+      <div class="code-block">
+        <div class="code-bar"><span>check_path.py</span><button class="copy-btn">复制</button></div>
+        <pre><code>from pathlib import Path
+
+# 查看当前工作目录
+print("当前目录:", Path.cwd())
+
+# 查看文件绝对路径
+print("文件完整路径:", Path("demo.txt").resolve())
+
+# 检查文件是否存在
+if Path("demo.txt").exists():
+    print("文件存在")
+else:
+    print("文件不存在")</code></pre>
+      </div>
+      <strong>建议：</strong>优先使用相对路径或 <code>wumin.files.path()</code>
+    </div>
+
+    <h2 id="next-steps">📚 下一步学习资源</h2>
+    <div class="grid">
+      <div class="card">
+        <h4>📖 完整文档</h4>
+        <p><a href="python_docs.html">Python 主文档</a> - 所有模块和 API 详细说明</p>
+      </div>
+      <div class="card">
+        <h4>🤖 自动化专题</h4>
+        <p><a href="python_docs.html#wumin-auto">wumin_auto</a> - 点击、滑动、查找控件</p>
+      </div>
+      <div class="card">
+        <h4>🎨 UI 开发</h4>
+        <p><a href="ui_guide.html">UI 开发指南</a> - 界面、悬浮窗、弹窗</p>
+      </div>
+      <div class="card">
+        <h4>🤖 AI 集成</h4>
+        <p><a href="ai_guide.html">AI 使用指南</a> - 模型调用、工具执行</p>
+      </div>
+      <div class="card">
+        <h4>🔌 插件开发</h4>
+        <p><a href="plugin_dev.html">插件开发指南</a> - 可复用模块</p>
+      </div>
+      <div class="card">
+        <h4>📦 打包发布</h4>
+        <p><a href="apk_build_guide.html">打包 APK 指南</a> - 独立应用</p>
+      </div>
+    </div>
+
+    <h2>✅ 完成检查清单</h2>
+    <div class="ok">
+      <p>完成以下项目，你就成功入门了：</p>
+      <ol>
+        <li>☐ 运行 Hello World 脚本并看到输出</li>
+        <li>☐ 创建并读取一个文本文件</li>
+        <li>☐ 显示一个 Toast 提示</li>
+        <li>☐ 保存和读取 JSON 配置</li>
+        <li>☐ 理解普通脚本和 UI 脚本的区别</li>
+        <li>☐ 知道何时需要开启权限</li>
+        <li>☐ 会用异常捕获模板调试脚本</li>
+      </ol>
+    </div>
+
+    <h2>💬 学习建议</h2>
+    <ul>
+      <li><strong>从小脚本开始：</strong>不要一开始就写复杂功能，每次验证一个能力</li>
+      <li><strong>遇到错误先看日志：</strong>最后一行通常是错误类型，上面几行是具体位置</li>
+      <li><strong>复制示例代码：</strong>示例代码可以直接运行，理解后再修改</li>
+      <li><strong>权限按需开启：</strong>不是所有脚本都需要无障碍和悬浮窗</li>
+      <li><strong>打包前充分测试：</strong>在主 App 里稳定运行后再考虑打包</li>
+    </ul>
+
+    <div class="note">
+      <strong>🎓 学习路径推荐：</strong>
+      <p>快速入门（本页）→ 基础语法 → wumin 基础库 → 根据需求学习自动化/UI/AI → 打包发布</p>
+    </div>
+
+  </section>
+
+  <div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0">
+    WuminPy 快速入门指南 · 版本 2.0 · 2026-06
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const codeBlock = button.closest('.code-block');
+    const code = codeBlock.querySelector('pre code').textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = '已复制';
+      button.style.background = 'var(--ok)';
+      button.style.color = 'var(--ok-text)';
+      button.style.borderColor = 'var(--ok)';
+    } catch (error) {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => {
+      button.textContent = '复制';
+      button.style.background = '';
+      button.style.color = '';
+      button.style.borderColor = '';
+    }, 1500);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+WuminPy 全量测试
+设备：Redmi Note 7 Pro 29 | 版本 2.6.4 | 无障碍 True | 1080x2131
+D:\Android_Project\pydroid\wuminpy\tests\auto\target_ui.ui.py: 1 file pushed, 0 skipped. 2.2 MB/s (726 bytes in 0.000s)
+D:\Android_Project\pydroid\wuminpy\tests\auto\perf_target.ui.py: 1 file pushed, 0 skipped. 2.5 MB/s (670 bytes in 0.000s)
+D:\Android_Project\pydroid\wuminpy\python\src\main\assets\example\02_ui\55_ui_kanban.ui.py: 1 file pushed, 0 skipped. 23.1 MB/s (7825 bytes in 0.000s)
+D:\Android_Project\pydroid\wuminpy\python\src\main\assets\python\wumin_adapt.py: 1 file pushed, 0 skipped. 21.8 MB/s (7157 bytes in 0.000s)
+D:\Android_Project\pydroid\wuminpy\python\src\main\assets\example\08_recipes\: 15 files pushed, 0 skipped. 1.4 MB/s (25616 bytes in 0.017s)
+Traceback (most recent call last):
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 250, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 220, in main
+    prepare_device_test_env(os.path.join(HERE, "auto"),
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 129, in prepare_device_test_env
+    adb("shell", "run-as %s cp /sdcard/PYScripts/wumin_adapt.py "
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: not enough arguments for format string

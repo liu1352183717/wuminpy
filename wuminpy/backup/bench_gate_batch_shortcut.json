@@ -1,0 +1,201 @@
+{
+ "ok": true,
+ "max_regression_pct": 20.0,
+ "missing_metrics": [],
+ "failed": [],
+ "rows": [
+  {
+   "name": "batch_1",
+   "baseline_us": 18.829,
+   "current_us": 6.347,
+   "delta_pct": -66.29,
+   "regression": false
+  },
+  {
+   "name": "batch_8",
+   "baseline_us": 96.213,
+   "current_us": 35.044,
+   "delta_pct": -63.58,
+   "regression": false
+  },
+  {
+   "name": "callback_run",
+   "baseline_us": 6.14,
+   "current_us": 6.087,
+   "delta_pct": -0.86,
+   "regression": false
+  },
+  {
+   "name": "constructor",
+   "baseline_us": 4.166,
+   "current_us": 4.453,
+   "delta_pct": 6.89,
+   "regression": false
+  },
+  {
+   "name": "ctor_string",
+   "baseline_us": 5.341,
+   "current_us": 5.669,
+   "delta_pct": 6.14,
+   "regression": false
+  },
+  {
+   "name": "instance_noargs",
+   "baseline_us": 2.199,
+   "current_us": 2.125,
+   "delta_pct": -3.37,
+   "regression": false
+  },
+  {
+   "name": "instance_str",
+   "baseline_us": 3.123,
+   "current_us": 3.112,
+   "delta_pct": -0.35,
+   "regression": false
+  },
+  {
+   "name": "list_add",
+   "baseline_us": 3.124,
+   "current_us": 3.123,
+   "delta_pct": -0.03,
+   "regression": false
+  },
+  {
+   "name": "many_args_objects",
+   "baseline_us": 29.113,
+   "current_us": 30.257,
+   "delta_pct": 3.93,
+   "regression": false
+  },
+  {
+   "name": "object_return",
+   "baseline_us": 3.594,
+   "current_us": 3.861,
+   "delta_pct": 7.43,
+   "regression": false
+  },
+  {
+   "name": "static_field",
+   "baseline_us": 1.233,
+   "current_us": 1.23,
+   "delta_pct": -0.24,
+   "regression": false
+  },
+  {
+   "name": "static_float",
+   "baseline_us": 1.494,
+   "current_us": 1.638,
+   "delta_pct": 9.64,
+   "regression": false
+  },
+  {
+   "name": "static_int2",
+   "baseline_us": 1.61,
+   "current_us": 1.7,
+   "delta_pct": 5.59,
+   "regression": false
+  },
+  {
+   "name": "static_noargs",
+   "baseline_us": 1.888,
+   "current_us": 1.97,
+   "delta_pct": 4.34,
+   "regression": false
+  }
+ ],
+ "baseline": "tests/bridge/bench_baseline.json",
+ "current_files": [
+  "backup/bench_batch_shortcut1.json",
+  "backup/bench_batch_shortcut2.json",
+  "backup/bench_batch_shortcut3.json"
+ ],
+ "runs_count": 3,
+ "current_median_us": {
+  "static_noargs": 1.97,
+  "static_int2": 1.7,
+  "static_field": 1.23,
+  "instance_noargs": 2.125,
+  "instance_str": 3.112,
+  "constructor": 4.453,
+  "list_add": 3.123,
+  "object_return": 3.861,
+  "static_float": 1.638,
+  "ctor_string": 5.669,
+  "many_args_objects": 30.257,
+  "callback_run": 6.087,
+  "batch_1": 6.347,
+  "batch_8": 35.044
+ },
+ "per_metric_runs": {
+  "static_noargs": [
+   1.968,
+   2.001,
+   1.97
+  ],
+  "static_int2": [
+   1.7,
+   1.7,
+   1.71
+  ],
+  "static_field": [
+   1.235,
+   1.23,
+   1.227
+  ],
+  "instance_noargs": [
+   2.094,
+   2.125,
+   2.128
+  ],
+  "instance_str": [
+   3.112,
+   3.088,
+   3.13
+  ],
+  "constructor": [
+   4.427,
+   4.453,
+   4.495
+  ],
+  "list_add": [
+   3.132,
+   3.122,
+   3.123
+  ],
+  "object_return": [
+   3.827,
+   3.866,
+   3.861
+  ],
+  "static_float": [
+   1.614,
+   1.653,
+   1.638
+  ],
+  "ctor_string": [
+   5.528,
+   6.084,
+   5.669
+  ],
+  "many_args_objects": [
+   29.555,
+   30.257,
+   30.277
+  ],
+  "callback_run": [
+   6.459,
+   6.059,
+   6.087
+  ],
+  "batch_1": [
+   6.393,
+   6.297,
+   6.347
+  ],
+  "batch_8": [
+   35.044,
+   35.01,
+   35.316
+  ]
+ }
+}

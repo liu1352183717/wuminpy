@@ -1,0 +1,20 @@
+{
+  "name": "press_key",
+  "description": "按下系统按键。key_name 可选值：back(返回), home(桌面), recents(最近任务), notifications(通知栏), quick_settings(快捷设置), power(电源菜单), enter(确认键), delete(删除键)",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "key_name": {
+        "type": "string",
+        "description": "按键名称",
+        "enum": ["back", "home", "recents", "notifications", "quick_settings", "power", "enter", "delete"]
+      }
+    },
+    "required": ["key_name"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "press_key"
+  }
+}

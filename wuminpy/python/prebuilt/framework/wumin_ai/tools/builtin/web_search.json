@@ -1,0 +1,26 @@
+{
+  "name": "web_search",
+  "description": "搜索网页，返回标题、URL 和摘要。使用 Bing 搜索引擎（无需 API Key）。适合查询实时信息、文档、新闻等。注意：请提取精确、简短的关键词进行搜索，避免输入完整长句；如果搜索结果不理想或为空，请尝试精简更换关键词，最多重试 2 次。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "搜索关键词（请尽量简短精准）"
+      },
+      "max_results": {
+        "type": "integer",
+        "description": "最大结果数，默认 8，最大 10",
+        "default": 8
+      }
+    },
+    "required": [
+      "query"
+    ]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.web_helpers",
+    "function": "web_search"
+  }
+}

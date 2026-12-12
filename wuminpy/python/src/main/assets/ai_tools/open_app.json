@@ -1,0 +1,17 @@
+{
+  "name": "open_app",
+  "description": "通过包名打开指定的应用",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "package_name": { "type": "string", "description": "应用包名" }
+    },
+    "required": ["package_name"]
+  },
+  "executor": {
+    "type": "java_static",
+    "class": "com.wumin.ai.AIAgentBridge",
+    "method": "openApp",
+    "args": ["package_name"]
+  }
+}

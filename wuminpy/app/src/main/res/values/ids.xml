@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    抽屉菜单的 id 登记处。
+
+    抽屉现在的菜单由 DrawerMenuConfig 在代码里构建（自定义适配器 + RecyclerView），
+    不再 inflate 任何 menu 资源。这里的 id 只作为「稳定标识」被 Java 引用，
+    不对应任何视图，所以放 ids.xml 而不是 menu/*.xml。
+
+    原先这些 id 被声明在 menu/navigation_drawer.xml 里，那份 XML 零引用，
+    却是唯一声明处——所以它既是死资源，又不能直接删。这里补齐登记后，
+    那份重复的 28 项菜单定义已经删掉，避免有人改 XML 却毫无效果。
+-->
+<resources>
+    <!-- 分组父项 -->
+    <item name="nav_auto_parent" type="id" />
+    <item name="nav_editor_parent" type="id" />
+    <item name="nav_appearance_parent" type="id" />
+    <item name="nav_about_parent" type="id" />
+    <item name="nav_permission_parent" type="id" />
+    <item name="nav_developer_parent" type="id" />
+
+    <!-- 权限服务 -->
+    <item name="nav_permission_overlay" type="id" />
+    <item name="nav_permission_storage" type="id" />
+    <item name="nav_permission_foreground" type="id" />
+    <item name="nav_permission_accessi" type="id" />
+    <item name="nav_battery_optimizations" type="id" />
+    <item name="nav_backfore_permiss" type="id" />
+
+    <!-- 外观与通知 / 主题 -->
+    <item name="nav_theme_follow_system" type="id" />
+    <item name="nav_theme_light" type="id" />
+    <item name="nav_theme_night" type="id" />
+    <item name="nav_floting" type="id" />
+    <item name="nav_notifi" type="id" />
+
+    <!-- 开发者调试 -->
+    <item name="nav_dev_remote" type="id" />
+    <item name="nav_dev_usb" type="id" />
+    <item name="nav_dev_wakelock" type="id" />
+    <item name="nav_dev_tutorial" type="id" />
+
+    <!-- 工具与组件 -->
+    <item name="nav_record" type="id" />
+    <item name="nav_triggers" type="id" />
+    <item name="nav_components" type="id" />
+    <item name="nav_git_config" type="id" />
+    <item name="nav_ai_config" type="id" />
+    <item name="nav_lsp_config" type="id" />
+
+    <!-- 关于 -->
+    <item name="nav_check_update" type="id" />
+    <item name="nav_opensource" type="id" />
+    <item name="nav_privacy" type="id" />
+    <item name="nav_sponsor" type="id" />
+
+    <!-- 独立项 -->
+    <item name="nav_more_settings" type="id" />
+    <item name="nav_exit" type="id" />
+
+    <!-- 界面效果槽位池：菜单项按注册表顺序分配，不按效果写死 id。
+         上限 6 个，超过的效果不会显示（见 EffectRegistry.MAX_SLOTS）。 -->
+    <item name="nav_effect_0" type="id" />
+    <item name="nav_effect_1" type="id" />
+    <item name="nav_effect_2" type="id" />
+    <item name="nav_effect_3" type="id" />
+    <item name="nav_effect_4" type="id" />
+    <item name="nav_effect_5" type="id" />
+
+    <!-- 遗留：旧 menu 里声明过但已无人引用，保留以免运行时 id 变化 -->
+    <item name="group_permission" type="id" />
+    <item name="group_theme" type="id" />
+    <item name="group_developer" type="id" />
+    <item name="nav_theme_parent" type="id" />
+    <item name="nav_ai_chat" type="id" />
+</resources>

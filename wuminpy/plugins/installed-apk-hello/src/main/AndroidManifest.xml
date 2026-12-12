@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:allowBackup="true"
+        android:label="Installed Hello Plugin"
+        android:supportsRtl="true">
+        <!-- 宿主日志服务不该被打进插件 APK -->
+        <service android:name="com.wumin.logger.LogService" tools:node="remove" tools:ignore="MissingClass" /><!-- 宿主 :runtime-shared 的类，插件不链接，merge 时移除 -->
+
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="Installed Hello Plugin">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".HelloPluginService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.wumin.plugin.ACTION_PLUGIN" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_ID"
+                android:value="com.example.installed_hello" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_NAME"
+                android:value="Installed APK Hello Plugin" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_VERSION"
+                android:value="1" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_TYPE"
+                android:value="apk_native" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_DESC"
+                android:value="An independently installed APK plugin with AIDL IPC." />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_AUTHOR"
+                android:value="WuminPy Team" />
+            <meta-data
+                android:name="com.wumin.plugin.PLUGIN_ENTRY"
+                android:value="com.example.plugin.installedhello.HelloPluginService" />
+        </service>
+    </application>
+
+</manifest>

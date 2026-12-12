@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    弹出菜单/气泡的底板。
+    玻璃效果下 ?attr/colorSurface 是半透明的，如果菜单直接用它，
+    背后的代码/列表会透上来，文字完全读不了（真机复现过）。
+    所以菜单底板单独给一个"接近不透明"的槽位：见 colors_effect.xml 的 effect_popup_bg。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/effect_popup_bg" />
+    <corners android:radius="12dp" />
+</shape>

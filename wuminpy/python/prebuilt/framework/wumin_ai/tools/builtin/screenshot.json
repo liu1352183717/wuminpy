@@ -1,0 +1,14 @@
+{
+  "name": "screenshot",
+  "description": "截取当前屏幕并保存为 PNG 文件，返回文件路径。调用后可通过查看截图了解当前屏幕状态。",
+  "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "screenshot"
+  }
+}

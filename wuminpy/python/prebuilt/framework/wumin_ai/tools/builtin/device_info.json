@@ -1,0 +1,14 @@
+{
+  "name": "get_device_info",
+  "description": "获取当前设备的 Android 版本、型号、SDK 版本等基本信息",
+  "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "get_device_info"
+  }
+}

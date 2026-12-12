@@ -1,0 +1,29 @@
+{
+  "name": "remember",
+  "description": "保存一条持久记忆，跨对话保留。适合记住用户偏好、项目信息、重要决策等。key 作为唯一标识，相同 key 会覆盖更新。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "记忆的唯一标识，如 'user_pref_language' 或 'project_repo_path'"
+      },
+      "content": {
+        "type": "string",
+        "description": "要记住的内容"
+      },
+      "category": {
+        "type": "string",
+        "description": "分类标签，如 'user_pref', 'project', 'knowledge', 'general'",
+        "default": "general"
+      }
+    },
+    "required": ["key", "content"]
+  },
+  "executor": {
+    "type": "java_static",
+    "class": "com.wumin.ai.AIMemoryStore",
+    "method": "remember",
+    "args": ["key", "content", "category"]
+  }
+}

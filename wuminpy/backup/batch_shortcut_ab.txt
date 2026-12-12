@@ -1,0 +1,17 @@
+小批量短路 A/B（同设备、只换 .so）
+
+metric, baseline_us, shortcut_us, delta_pct
+batch_1, 18.829, 6.347, -66.29
+batch_8, 96.213, 35.044, -63.58
+callback_run, 6.140, 6.087, -0.86
+static_noargs, 1.855, 1.970, +6.20
+static_int2, 1.589, 1.700, +6.99
+static_field, 1.185, 1.230, +3.80
+instance_noargs, 2.099, 2.125, +1.24
+instance_str, 3.151, 3.112, -1.24
+constructor, 4.191, 4.453, +6.25
+list_add, 3.118, 3.123, +0.16
+object_return, 3.638, 3.861, +6.13
+static_float, 1.462, 1.638, +12.04
+ctor_string, 5.741, 5.669, -1.25
+many_args_objects, 29.113, 30.257, +3.93

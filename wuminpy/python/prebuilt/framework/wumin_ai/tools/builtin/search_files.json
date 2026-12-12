@@ -1,0 +1,24 @@
+{
+  "name": "search_files",
+  "description": "按文件名模式搜索文件。支持子字符串匹配或正则表达式。不区分大小写。自动跳过 node_modules/.git/build 等目录。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "description": "文件名匹配模式，如 'MainActivity' 或 '*.java'"
+      },
+      "path": {
+        "type": "string",
+        "description": "搜索根目录，默认为 /sdcard/pyscripts",
+        "default": "/sdcard/pyscripts"
+      }
+    },
+    "required": ["pattern"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "search_files"
+  }
+}

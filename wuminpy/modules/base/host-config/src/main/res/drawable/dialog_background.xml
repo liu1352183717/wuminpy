@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    对话框底板。
+    框架/AppCompat 默认给 AlertDialog 的是 abc_dialog_material_background（浅色实底），
+    它不跟配色 token 走，于是深色背景档下会弹出一块白板。
+    这里改成取 ?attr/colorSurfaceContainerHigh：跟着用户选的背景档走，
+    与列表卡片同一层，主色只负责按钮和强调色。
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="16dp"
+    android:insetTop="16dp"
+    android:insetRight="16dp"
+    android:insetBottom="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="?attr/colorSurfaceContainerHigh" />
+        <corners android:radius="28dp" />
+    </shape>
+</inset>

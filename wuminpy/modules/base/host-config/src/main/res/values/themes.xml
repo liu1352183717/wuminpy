@@ -1,0 +1,98 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
+    <!--
+        Theme.Wuminpy 鍙湪杩欓噷瀹氫箟涓€娆°€?        棰滆壊鍏ㄩ儴鎸囧悜璇箟 token锛園color/theme_*锛夛紝鐢?values / values-night 涓ゅ token
+        璐熻矗鏃ュ宸紓锛涚姸鎬佹爮鍥炬爣娣辨祬鐢?@bool/theme_light_status_bar 璐熻矗銆?
+        涓嶈鍐嶅幓 values-night/themes.xml 澶嶅埗涓€浠藉畬鏁村畾涔夛細涓や唤鍐呭鑻ュ畬鍏ㄧ浉鍚岋紝
+        aapt2 鍚堝苟鏃朵細鎶?night 鍙樹綋鍘婚噸锛屽鑷村闂存ā寮忓洖閫€鍒版棩闂撮厤鑹诧紙鐧藉簳娴呭瓧锛夈€?    -->
+    <style name="Theme.Wuminpy" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/theme_primary</item>
+        <item name="colorOnPrimary">@color/theme_on_primary</item>
+        <item name="colorPrimaryContainer">@color/theme_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/theme_on_primary_container</item>
+        <item name="colorSecondary">@color/theme_secondary</item>
+        <item name="colorOnSecondary">@color/theme_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/theme_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/theme_on_secondary_container</item>
+        <item name="colorTertiary">@color/theme_tertiary</item>
+        <item name="colorOnTertiary">@color/theme_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/theme_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/theme_on_tertiary_container</item>
+        <item name="colorError">@color/theme_error</item>
+        <item name="colorOnError">@color/theme_on_error</item>
+        <item name="colorErrorContainer">@color/theme_error_container</item>
+        <item name="colorOnErrorContainer">@color/theme_on_error_container</item>
+        <item name="android:colorBackground">@color/theme_background</item>
+        <item name="colorSurface">@color/theme_surface</item>
+        <item name="colorOnSurface">@color/theme_on_surface</item>
+        <item name="colorSurfaceVariant">@color/theme_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/theme_on_surface_variant</item>
+        <item name="colorOutline">@color/theme_outline</item>
+        <item name="colorSurfaceContainer">@color/theme_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/theme_surface_container_high</item>
+        <item name="colorOutlineVariant">@color/theme_outline_variant</item>
+
+        <item name="android:windowBackground">@color/theme_background</item>
+        <item name="android:statusBarColor">@color/theme_surface_container</item>
+        <item name="android:navigationBarColor">@color/theme_surface_container</item>
+        <item name="android:windowLightStatusBar">@bool/theme_light_status_bar</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/theme_light_status_bar</item>
+        <!-- 对话框：不指定就会落到框架自带的浅色底板（深背景档下弹白板）。 -->
+        <item name="alertDialogTheme">@style/ThemeOverlay.Wuminpy.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.Wuminpy.Dialog</item>
+    </style>
+
+    <style name="Theme.Wuminpy.NoActionBar" parent="Theme.Wuminpy" tools:ignore="ResourceName">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.Wuminpy.NoActionBar.WB" parent="Theme.Wuminpy" tools:ignore="ResourceName">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/theme_surface</item>
+    </style>
+
+    <!--
+        对话框主题：只做"换底板 + 换文字色"，颜色一律引用 ?attr，
+        这样叠在 Activity 主题上的用户配色（背景档 + 主色）会自然继承进来。
+        不要在这里写死 @color/theme_*：那会把用户选的背景档盖掉。
+    -->
+    <style name="ThemeOverlay.Wuminpy.Dialog" parent="ThemeOverlay.AppCompat.Dialog.Alert" tools:ignore="ResourceName">
+        <item name="colorBackgroundFloating">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:colorBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textColorHint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!--
+        鐣岄潰鏁堟灉瑕嗙洊灞傦細鐜荤拑銆傝 docs/effect-system-plan.md 搂3.6銆?
+        鏃ュ宸紓鐢?@color/effect_glass_* 鐨?values / values-night 璐熻矗锛?        鎵€浠ヨ繖涓?style 鍙渶瑕佷竴浠斤紝涓嶈鍐嶅幓 values-night/themes.xml 澶嶅埗涓€浠?        锛堜袱浠界浉鍚屼細琚?aapt2 鍘婚噸锛屽闂翠細閫€鍥炴棩闂村€硷級銆?
+        parent="" 鏄繀椤荤殑锛氱偣鍒嗗悕浼氶殣寮忓幓鎵?ThemeOverlay.Wuminpy.Effect 浣滅埗绾э紝
+        閭ｄ釜鐖剁骇涓嶅瓨鍦紝鏋勫缓浼氭姤 resource not found銆?    -->
+    <style name="ThemeOverlay.Wuminpy.Effect.Glass" parent="" tools:ignore="ResourceName">
+        <item name="colorSurface">@color/effect_glass_surface</item>
+        <item name="colorSurfaceContainer">@color/effect_glass_container</item>
+        <item name="colorSurfaceContainerHigh">@color/effect_glass_container_high</item>
+        <item name="colorSurfaceVariant">@color/effect_glass_container</item>
+        <item name="colorOutlineVariant">@color/effect_glass_outline</item>
+        <!-- 鑿滃崟/姘旀场蹇呴』鎺ヨ繎涓嶉€忔槑锛氬崐閫忔槑搴曟澘浼氳鑳屽悗鍐呭閫忎笂鏉?-->
+        <item name="popupMenuBackground">@drawable/effect_popup_solid</item>
+    </style>
+
+    <!-- 楂樺姣旀晥鏋滐細鍚屼竴濂??attr 妲戒綅锛屾崲涓€缁勭函鑹插€笺€?-->
+    <style name="ThemeOverlay.Wuminpy.Effect.HighContrast" parent="" tools:ignore="ResourceName">
+        <item name="colorSurface">@color/effect_contrast_surface</item>
+        <item name="colorSurfaceContainer">@color/effect_contrast_container</item>
+        <item name="colorSurfaceContainerHigh">@color/effect_contrast_container_high</item>
+        <item name="colorSurfaceVariant">@color/effect_contrast_container</item>
+        <item name="colorOutlineVariant">@color/effect_contrast_outline</item>
+    </style>
+    <!-- 自定义配色页：纯外壳主题，页面内自带 Toolbar。 -->
+    <style name="Theme.Wuminpy.AccentPresets" parent="Theme.Wuminpy.NoActionBar" tools:ignore="ResourceName">
+        <item name="android:windowBackground">@color/effect_glass_solid</item>
+        <item name="android:statusBarColor">@color/effect_glass_solid</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

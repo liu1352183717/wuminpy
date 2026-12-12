@@ -1,0 +1,91 @@
+> Task :apk-builder-core:preBuild UP-TO-DATE
+> Task :apk-builder-core:preDebugBuild UP-TO-DATE
+> Task :apk-builder-core:generateDebugResValues UP-TO-DATE
+> Task :apk-builder-core:generateDebugResources UP-TO-DATE
+> Task :apk-builder-core:packageDebugResources UP-TO-DATE
+> Task :apk-builder-core:parseDebugLocalResources UP-TO-DATE
+> Task :apk-builder-core:generateDebugRFile UP-TO-DATE
+> Task :apk-builder-core:javaPreCompileDebug UP-TO-DATE
+> Task :plugin-contract:preBuild UP-TO-DATE
+> Task :plugin-contract:preDebugBuild UP-TO-DATE
+> Task :plugin-contract:generateDebugResValues UP-TO-DATE
+> Task :plugin-contract:generateDebugResources UP-TO-DATE
+> Task :plugin-contract:packageDebugResources UP-TO-DATE
+> Task :plugin-contract:parseDebugLocalResources UP-TO-DATE
+> Task :plugin-contract:generateDebugRFile UP-TO-DATE
+> Task :plugin-contract:javaPreCompileDebug UP-TO-DATE
+> Task :plugin-contract:compileDebugJavaWithJavac UP-TO-DATE
+> Task :plugin-contract:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :host-config:preBuild UP-TO-DATE
+> Task :host-config:preDebugBuild UP-TO-DATE
+> Task :host-config:generateDebugResValues UP-TO-DATE
+> Task :host-config:generateDebugResources UP-TO-DATE
+> Task :host-config:packageDebugResources UP-TO-DATE
+> Task :host-config:parseDebugLocalResources UP-TO-DATE
+> Task :host-config:generateDebugRFile UP-TO-DATE
+> Task :host-config:compileDebugKotlin UP-TO-DATE
+> Task :host-config:javaPreCompileDebug UP-TO-DATE
+> Task :host-config:compileDebugJavaWithJavac UP-TO-DATE
+> Task :host-config:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :python-bridge:preBuild UP-TO-DATE
+> Task :python-bridge:preDebugBuild UP-TO-DATE
+> Task :python-bridge:generateDebugResValues UP-TO-DATE
+> Task :python-bridge:generateDebugResources UP-TO-DATE
+> Task :python-bridge:packageDebugResources UP-TO-DATE
+> Task :python-bridge:parseDebugLocalResources UP-TO-DATE
+> Task :python-bridge:generateDebugRFile UP-TO-DATE
+> Task :python-bridge:javaPreCompileDebug UP-TO-DATE
+> Task :runtime-shared:preBuild UP-TO-DATE
+> Task :runtime-shared:preDebugBuild UP-TO-DATE
+> Task :runtime-shared:generateDebugResValues UP-TO-DATE
+> Task :runtime-shared:generateDebugResources UP-TO-DATE
+> Task :runtime-shared:packageDebugResources UP-TO-DATE
+> Task :runtime-shared:parseDebugLocalResources UP-TO-DATE
+> Task :runtime-shared:generateDebugRFile UP-TO-DATE
+> Task :runtime-shared:javaPreCompileDebug UP-TO-DATE
+> Task :runtime-shared:compileDebugJavaWithJavac UP-TO-DATE
+> Task :runtime-shared:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :python-bridge:compileDebugJavaWithJavac UP-TO-DATE
+> Task :python-bridge:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :apk-builder-core:compileDebugJavaWithJavac UP-TO-DATE
+> Task :apk-builder-core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :apk-builder-core:preDebugUnitTestBuild UP-TO-DATE
+> Task :apk-builder-core:bundleLibRuntimeToJarDebug
+> Task :apk-builder-core:javaPreCompileDebugUnitTest
+> Task :apk-builder-core:processDebugJavaRes NO-SOURCE
+> Task :apk-builder-core:processDebugUnitTestJavaRes NO-SOURCE
+> Task :host-config:bundleLibRuntimeToJarDebug
+> Task :host-config:processDebugJavaRes UP-TO-DATE
+> Task :plugin-contract:bundleLibRuntimeToJarDebug
+> Task :plugin-contract:processDebugJavaRes NO-SOURCE
+> Task :python-bridge:bundleLibRuntimeToJarDebug
+> Task :python-bridge:processDebugJavaRes NO-SOURCE
+> Task :runtime-shared:bundleLibRuntimeToJarDebug
+> Task :runtime-shared:processDebugJavaRes NO-SOURCE
+> Task :apk-builder-core:generateDebugUnitTestStubRFile
+
+> Task :apk-builder-core:compileDebugUnitTestJavaWithJavac
+Java compiler version 21 has deprecated support for compiling with source/target version 8.
+Try one of the following options:
+    1. [Recommended] Use Java toolchain with a lower language version
+    2. Set a higher source/target version
+    3. Use a lower version of the JDK running the build (if you're not using Java toolchain)
+For more details on how to configure these settings, see https://developer.android.com/build/jdks.
+To suppress this warning, set android.javaCompile.suppressSourceTargetDeprecationWarning=true in gradle.properties.
+警告: [options] 源值 8 已过时，将在未来发行版中删除
+警告: [options] 目标值 8 已过时，将在未来发行版中删除
+警告: [options] 要隐藏有关已过时选项的警告, 请使用 -Xlint:-options。
+3 个警告
+
+> Task :apk-builder-core:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///D:/Android_Project/pydroid/wuminpy/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 5s
+51 actionable tasks: 9 executed, 42 up-to-date

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 预设主色的 ThemeOverlay：只覆盖 6 个属性，其余交给基础主题与效果 overlay。 -->
+<resources>
+    <style name="ThemeOverlay.Wuminpy.Accent.Rose" parent="">
+        <item name="colorOnPrimary">@color/accent_rose_on_primary</item>
+        <item name="colorPrimary">@color/accent_rose_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_rose_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_rose_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_rose_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Teal" parent="">
+        <item name="colorOnPrimary">@color/accent_teal_on_primary</item>
+        <item name="colorPrimary">@color/accent_teal_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_teal_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_teal_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_teal_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Indigo" parent="">
+        <item name="colorOnPrimary">@color/accent_indigo_on_primary</item>
+        <item name="colorPrimary">@color/accent_indigo_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_indigo_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_indigo_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_indigo_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Amber" parent="">
+        <item name="colorOnPrimary">@color/accent_amber_on_primary</item>
+        <item name="colorPrimary">@color/accent_amber_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_amber_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_amber_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_amber_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Violet" parent="">
+        <item name="colorOnPrimary">@color/accent_violet_on_primary</item>
+        <item name="colorPrimary">@color/accent_violet_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_violet_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_violet_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_violet_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Slate" parent="">
+        <item name="colorOnPrimary">@color/accent_slate_on_primary</item>
+        <item name="colorPrimary">@color/accent_slate_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_slate_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_slate_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_slate_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Moss" parent="">
+        <item name="colorOnPrimary">@color/accent_moss_on_primary</item>
+        <item name="colorPrimary">@color/accent_moss_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_moss_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_moss_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_moss_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Ocean" parent="">
+        <item name="colorOnPrimary">@color/accent_ocean_on_primary</item>
+        <item name="colorPrimary">@color/accent_ocean_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_ocean_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_ocean_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_ocean_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Clay" parent="">
+        <item name="colorOnPrimary">@color/accent_clay_on_primary</item>
+        <item name="colorPrimary">@color/accent_clay_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_clay_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_clay_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_clay_primary_container</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Accent.Graphite" parent="">
+        <item name="colorOnPrimary">@color/accent_graphite_on_primary</item>
+        <item name="colorPrimary">@color/accent_graphite_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_graphite_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_graphite_on_primary_container</item>
+        <item name="colorOutlineVariant">@color/accent_graphite_primary_container</item>
+    </style>
+</resources>

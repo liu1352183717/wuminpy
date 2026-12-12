@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    StatusChip 中性底（设计规范 §3.5）。
+    药丸形状（radius 999dp）而不是 8dp 圆角：圆角矩形在只装得下 2~3 个汉字时会
+    看起来像一个被压扁的输入框，药丸才读得出「这是一枚标签」。
+    颜色取自 app_surface_container_high（该色在 values-night 有深色覆盖）。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/colorSurfaceContainerHigh" />
+    <corners android:radius="999dp" />
+</shape>

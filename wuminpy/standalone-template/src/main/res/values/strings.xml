@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Python Script</string>
+    <string name="crash_log_title">崩溃日志</string>
+    <string name="script_launch_title">正在准备脚本</string>
+    <string name="script_launch_subtitle">加载运行环境和资源</string>
+    <string name="script_terminal_title">Python 脚本</string>
+    <string name="script_terminal_status_starting">正在启动</string>
+    <string name="script_terminal_status_running">正在运行</string>
+    <string name="script_terminal_status_done">运行完成</string>
+    <string name="script_terminal_status_error">运行异常</string>
+    <string name="script_terminal_crash_log">崩溃日志</string>
+</resources>

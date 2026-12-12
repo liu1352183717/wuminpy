@@ -1,0 +1,51 @@
+
+==== BRIDGE BENCH [callback_baseline1]  (us/call) ====
+  static_noargs       1.858
+  static_int2         1.584
+  static_field        1.190
+  instance_noargs     2.064
+  instance_str        3.140
+  constructor         4.292
+  list_add            3.229
+  object_return       3.640
+  static_float        1.474
+  ctor_string         5.458
+  many_args_objects   29.344
+  callback_run        6.402
+saved: backup/bench_callback_baseline1.json
+BENCH_JSON={"static_noargs": 1.858, "static_int2": 1.584, "static_field": 1.19, "instance_noargs": 2.064, "instance_str": 3.14, "constructor": 4.292, "list_add": 3.229, "object_return": 3.64, "static_float": 1.474, "ctor_string": 5.458, "many_args_objects": 29.344, "callback_run": 6.402}
+RUN=0
+
+==== BRIDGE BENCH [callback_baseline2]  (us/call) ====
+  static_noargs       1.867
+  static_int2         1.581
+  static_field        1.186
+  instance_noargs     2.073
+  instance_str        3.201
+  constructor         4.211
+  list_add            3.101
+  object_return       3.673
+  static_float        1.462
+  ctor_string         5.487
+  many_args_objects   29.115
+  callback_run        6.124
+saved: backup/bench_callback_baseline2.json
+BENCH_JSON={"static_noargs": 1.867, "static_int2": 1.581, "static_field": 1.186, "instance_noargs": 2.073, "instance_str": 3.201, "constructor": 4.211, "list_add": 3.101, "object_return": 3.673, "static_float": 1.462, "ctor_string": 5.487, "many_args_objects": 29.115, "callback_run": 6.124}
+RUN=0
+
+==== BRIDGE BENCH [callback_baseline3]  (us/call) ====
+  static_noargs       1.848
+  static_int2         1.587
+  static_field        1.182
+  instance_noargs     2.077
+  instance_str        3.138
+  constructor         4.190
+  list_add            3.120
+  object_return       3.605
+  static_float        1.461
+  ctor_string         5.425
+  many_args_objects   29.065
+  callback_run        6.130
+saved: backup/bench_callback_baseline3.json
+BENCH_JSON={"static_noargs": 1.848, "static_int2": 1.587, "static_field": 1.182, "instance_noargs": 2.077, "instance_str": 3.138, "constructor": 4.19, "list_add": 3.12, "object_return": 3.605, "static_float": 1.461, "ctor_string": 5.425, "many_args_objects": 29.065, "callback_run": 6.13}
+RUN=0

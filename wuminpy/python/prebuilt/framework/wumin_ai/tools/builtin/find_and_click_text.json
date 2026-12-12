@@ -1,0 +1,16 @@
+{
+  "name": "find_and_click_text",
+  "description": "在当前屏幕上查找包含指定文字的 UI 元素并点击。适合用于点击按钮、菜单等有明显文字的控件。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "text": {"type": "string", "description": "要查找并点击的文字内容（支持部分匹配）"}
+    },
+    "required": ["text"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "find_and_click_text"
+  }
+}

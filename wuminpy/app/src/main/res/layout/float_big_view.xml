@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_margin="0dp"
+    android:padding="0dp"
+    tools:ignore="ResourceName">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/float_more"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:background="@drawable/circle_bluegray"
+        android:contentDescription="收起悬浮菜单"
+        android:elevation="6dp"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_launcher_foreground" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/float_iv1"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:background="@drawable/circle_blue"
+        android:contentDescription="工具箱"
+        android:elevation="6dp"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_settings" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/float_iv2"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:background="@drawable/circle_orange"
+        android:contentDescription="AI 助手"
+        android:elevation="6dp"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_ai_assistant" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/float_iv3"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:background="@drawable/circle_green"
+        android:contentDescription="节点检查"
+        android:elevation="6dp"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_accessibilit_node" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/float_iv4"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:background="@drawable/circle_purple"
+        android:contentDescription="终端"
+        android:elevation="6dp"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_terminal_bar" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/float_iv5"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:background="@drawable/circle_red"
+        android:contentDescription="脚本列表"
+        android:elevation="6dp"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_bullet" />
+</FrameLayout>

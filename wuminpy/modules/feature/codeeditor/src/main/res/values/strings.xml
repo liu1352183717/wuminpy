@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="code_log_source_filter_options">
+        <item>全部</item>
+        <item>AI</item>
+        <item>脚本</item>
+        <item>插件</item>
+        <item>崩溃</item>
+        <item>系统</item>
+        <item>Native</item>
+    </string-array>
+    <string-array name="code_log_level_filter_options">
+        <item>全部</item>
+        <item>INFO</item>
+        <item>ERROR</item>
+    </string-array>
+    <string-array name="code_log_filter_options">
+        <item>全部日志</item>
+        <item>普通日志</item>
+        <item>错误日志</item>
+    </string-array>
+    <string name="code_log_empty_hint">暂无日志</string>
+    <string name="code_log_count_format">共 %d 条</string>
+
+    <!-- 编辑器不可用兜底（WebView 渲染进程起不来） -->
+    <string name="code_editor_unavailable_title">编辑器引擎未启动</string>
+    <string name="code_editor_unavailable_desc">系统 WebView 渲染进程没能启动，代码编辑功能暂不可用。\n可以重试，或先用纯文本方式查看这个文件。</string>
+    <string name="code_editor_unavailable_retry">重试</string>
+    <string name="code_editor_unavailable_plaintext">纯文本查看</string>
+</resources>

@@ -1,0 +1,12 @@
+{
+    "pluginId": "com.example.local_hello",
+    "pluginName": "Local APK Hello Plugin",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "description": "最简本地 APK 插件示例 — DexClassLoader 进程内加载，无需安装",
+    "author": "WuminPy Team",
+    "pluginType": "apk_local",
+    "serviceClassName": "com.example.plugin.localhello.HelloLocalPlugin",
+    "permissions": ["broadcast_event", "rpc_call"],
+    "dependencies": []
+}

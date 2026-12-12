@@ -1,0 +1,162 @@
+# WuminPy
+
+在 Android 上直接写 Python。
+
+内置 CPython 3.14 运行时、终端模拟器、代码编辑器，以及一套声明式 Python UI
+（`wumin_ui` / `wumin_ui2`）——写几行 Python 就能在手机上跑出界面，
+也能把脚本打包成独立 APK。
+
+- **当前版本**：2.6.5　·　**包名**：`com.wumin.wuminpy`
+- **系统要求**：Android 8.0（API 26）及以上，**仅 arm64-v8a**
+- **许可证**：[MIT](LICENSE)
+
+## 下载
+
+| 平台 | 地址 |
+| --- | --- |
+| Gitee（国内） | <https://gitee.com/liu1352183717/wuminpy/releases/tag/v2.6.5> |
+| GitHub | <https://github.com/liu1352183717/wuminpy/releases/tag/v2.6.5> |
+
+每个 Release 挂两个附件：
+
+- `app-release.apk` —— 装上就能用，不需要额外步骤。
+- `prefix-python3.14-arm64-v8a.zip` —— CPython 运行时，**只有从源码构建时才需要**。
+
+## 能做什么
+
+- **直接跑 Python**：交互式解释器、脚本文件、标准库齐全，可 pip 装纯 Python 包。
+- **写界面**：`wumin_ui` / `wumin_ui2` 是声明式 UI，`Button`、`VStack`、`Slider`
+  这些控件用 Python 直接描述，改一行代码就能看到界面变化。
+- **终端与编辑器**：内置 merminal（真 PTY，带 coreutils）和代码编辑器，支持语法高亮。
+- **无障碍自动化**：基于 Android 无障碍服务做点击、滑动、找控件，写自动化脚本。
+- **打包成 APK**：把脚本和运行时一起打成独立的 APK 发给别人。
+- **插件**：宿主支持插件扩展（`wuminpy/plugins/` 有样例）。
+
+## 截图
+
+<p align="center">
+  <img src="wuminpy/docs/screenshots/01-home.png" width="24%" alt="首页">
+  <img src="wuminpy/docs/screenshots/07-terminal.png" width="24%" alt="终端">
+  <img src="wuminpy/docs/screenshots/04-editor.png" width="24%" alt="代码编辑器">
+  <img src="wuminpy/docs/screenshots/08-theme.png" width="24%" alt="配色方案">
+</p>
+
+<p align="center">
+  <img src="wuminpy/docs/screenshots/demo-controls.gif" width="32%" alt="Python 写界面">
+  <img src="wuminpy/docs/screenshots/03-night-home.png" width="32%" alt="夜间模式">
+  <img src="wuminpy/docs/screenshots/05-dashboard.png" width="32%" alt="Python 读取设备信息">
+</p>
+
+截图都在真机上截的（PKR110 / Android 16），源文件在 `wuminpy/docs/screenshots/`。
+更多可运行的例子在 App 内「例子」页，源码在 `wuminpy/python/src/main/assets/example/`。
+
+## 仓库说明（请先读这一段）
+
+本仓以「**应用层源码 + 框架编译产物**」的方式发行，不是全量源码仓：
+
+| 部分 | 形态 | 位置 |
+| --- | --- | --- |
+| 应用层：宿主、编辑器、终端、AI、自动化、插件 SDK、示例 | **源码** | `wuminpy/app`、`wuminpy/modules`、`wuminpy/plugins` 等 |
+| Python 框架包（`wumin`、`wumin_ui`、`wumin_ui2`、`wumin_auto` …） | **字节码**（`.pyc`） | `wuminpy/python/prebuilt/framework/` |
+| 桥接层（`libwuminpy.so`、`libmerminal.so`、`assets/bin/*`） | **预编译二进制** | `wuminpy/python/src/main/jniLibs/`、`wuminpy/modules/feature/merminal/prebuilt/assets/` |
+| CPython 运行时（约 108 MB / 6400+ 文件） | **Release 附件** | 用 `wuminpy/tools/fetch_prefix.py` 拉取到 `prefix/` |
+
+也就是说：可以直接使用、可以读改应用层与示例、可以照着插件 SDK 写插件；
+但**框架实现与桥接层 C/C++ 不以源码形式提供**，无法从本仓还原。
+
+## 从源码构建
+
+### 1. 环境
+
+- **JDK 17+**（AGP 8.11 要求；Gradle 8.14.3 由 wrapper 自动下载）
+- **Android SDK**：通过 `ANDROID_HOME`，或 `wuminpy/local.properties` 里的 `sdk.dir`
+- **Python 3.10+**：跑 `wuminpy/tools/` 下的脚本（拉运行时、质量门禁、打包）
+
+### 2. 拉 CPython 运行时
+
+`prefix/` 体积太大不进 Git，首次构建前跑一次：
+
+```bash
+python wuminpy/tools/fetch_prefix.py            # 下载并解压到 prefix/
+python wuminpy/tools/fetch_prefix.py --check    # 只校验本地
+python wuminpy/tools/fetch_prefix.py --force    # 已存在也重下
+```
+
+脚本按 `wuminpy/tools/prefix.lock` 里的 `sha256` / `size` 校验，对不上直接失败，
+不会留下半成品。
+
+### 3. 编译
+
+```bash
+cd wuminpy
+./gradlew :app:assembleDebug        # 调试包
+./gradlew :app:assembleRelease      # 发布包（需要签名配置，见下）
+```
+
+产物在 `wuminpy/app/build/outputs/apk/`。
+
+发布包签名：把 keystore 放到仓外安全位置，在 `wuminpy/local.properties` 里配
+`storeFile` / `storePassword` / `keyAlias` / `keyPassword`。
+**`*.jks` 与 `local.properties` 都不要提交。**
+
+### 4. 质量门禁与测试
+
+```bash
+cd wuminpy
+./gradlew checkNoHardcodedColors checkRuntimeModularization checkPageShell :app:testDebugUnitTest
+python tools/quality_gate.py
+```
+
+`quality_gate.py` 会额外校验：模块依赖边界、standalone 模板里的 `.so`
+与 `jniLibs` 是否逐字节一致、随包二进制是否被剥掉符号等。
+
+### 5. 说明：框架默认用预编译产物
+
+Gradle 默认从 `wuminpy/python/prebuilt/framework/` 取字节码，所以公开树可以直接构建。
+`-Ppython.framework=source` 会改成从 `python/src/main/assets/python/` 取源码——
+该目录**只有内部开发仓才有**，公开树里是空的。
+
+## 目录结构
+
+```
+pydroid/
+├── wuminpy/
+│   ├── app/                  ← 宿主 App（Activity、主题、更新检查…）
+│   ├── modules/              ← 业务模块：api / base / bridge / runtime / feature
+│   │   └── feature/merminal/ ← 终端；prebuilt/assets 里是二进制运行时
+│   ├── python/               ← 桥接模块
+│   │   ├── prebuilt/framework/   ← 框架字节码（.pyc）
+│   │   ├── src/main/jniLibs/     ← libwuminpy.so
+│   │   └── src/main/assets/bin/  ← python3 等预编译工具
+│   ├── standalone-template/  ← 打包 APK 用的模板工程
+│   ├── plugins/              ← 内置插件样例
+│   ├── tests/ tools/ scripts/
+│   └── docs/                 ← 项目文档
+├── prefix/                   ← CPython 运行时（fetch_prefix.py 下载，不入库）
+├── android.py / android-env.sh  ← CPython 官方 Android 构建脚本
+└── README.md
+```
+
+## 版本与更新
+
+- App 内「关于 → 检查更新」可手动查；启动时也会在后台静默检查，**只有新版本才弹窗**。
+- 弹窗里有更新说明、安装包大小，可直接下载安装；
+  选「本版本不更新」会记住该版本，出现更高版本时才再提示。
+- 更新源同时查 Gitee 与 GitHub，取版本号更高的那一个（两个源发布进度可能不一致）。
+
+## 反馈
+
+- **Issues**：[GitHub Issues](https://github.com/liu1352183717/wuminpy/issues) /
+  [Gitee Issues](https://gitee.com/liu1352183717/wuminpy/issues)
+- **QQ 群**：674341803（Wumin.Py 用户群）；App 内「开源声明」「赞助支持」页点群名可直接跳转
+- **邮箱**：1352183717@qq.com
+
+## 第三方
+
+CPython 运行时来自 CPython 官方 Android 构建，遵循 PSF 许可证；
+AndroidX / Material Components 等遵循 Apache-2.0；
+其余第三方组件清单见 App 内「关于 → 开源声明」。
+
+## 许可证
+
+[MIT](LICENSE)

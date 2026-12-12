@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    高对比效果的背景：纯色，无渐变。
+    日夜差异由 @color/effect_contrast_base 的 values / values-night 决定，
+    所以这里不需要 drawable-night 副本。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/effect_contrast_base" />
+</shape>

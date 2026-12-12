@@ -1,0 +1,13 @@
+{
+ "static_noargs": 1.767,
+ "static_int2": 1.514,
+ "static_field": 1.27,
+ "instance_noargs": 1.965,
+ "instance_str": 2.89,
+ "constructor": 4.023,
+ "list_add": 2.95,
+ "object_return": 3.519,
+ "static_float": 1.415,
+ "ctor_string": 5.189,
+ "callback_run": 6.113
+}

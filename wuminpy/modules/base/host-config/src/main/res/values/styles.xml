@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    WuminPy 设计规范 v0.1 —— 字号阶梯（6 档）
+    见 docs/design-system.md §2.2
+
+    规则：
+    - 只允许这 6 档，禁止在布局里写裸 textSize。
+    - 标题统一 sans-serif-medium，不要叠加 android:textStyle="bold"（字重会跳）。
+    - 颜色不在这里定，调用处用 ?attr/colorOnSurface / ?attr/colorOnSurfaceVariant。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
+
+    <!-- 24sp：仅二级详情页主标题，一级页不用 -->
+    <style name="TextAppearance.Wuminpy.Hero" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- 20sp：页面标题 / 工具栏标题 / 区块大标题 -->
+    <style name="TextAppearance.Wuminpy.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- 17sp：列表主标题、设置项名称 -->
+    <style name="TextAppearance.Wuminpy.ItemTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- 15sp：正文、输入框内容 -->
+    <style name="TextAppearance.Wuminpy.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- 13sp：元信息、副标题、说明文字 -->
+    <style name="TextAppearance.Wuminpy.Caption" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- 11sp：标签、Chip、键盘辅助键 -->
+    <style name="TextAppearance.Wuminpy.Label" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+</resources>

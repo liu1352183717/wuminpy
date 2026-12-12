@@ -1,0 +1,17 @@
+{
+  "name": "click_at",
+  "description": "点击屏幕上指定坐标位置。坐标原点为屏幕左上角，x 向右增大，y 向下增大。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "x": {"type": "integer", "description": "X 坐标（像素）"},
+      "y": {"type": "integer", "description": "Y 坐标（像素）"}
+    },
+    "required": ["x", "y"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "click_at"
+  }
+}

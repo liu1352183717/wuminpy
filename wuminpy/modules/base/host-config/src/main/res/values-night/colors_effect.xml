@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 玻璃效果的颜色 token（夜间）。夜间玻璃靠"极低 alpha 的冷白"，不靠阴影。 -->
+<resources>
+    <!-- 配方 A：页内磨砂面 -->
+    <color name="effect_glass_surface">#0FFFFFFF</color>        <!-- 白 6% -->
+    <color name="effect_glass_container">#17FFFFFF</color>      <!-- 白 9% -->
+    <color name="effect_glass_container_high">#1FFFFFFF</color> <!-- 白 12% -->
+
+    <!-- 发丝与高光 -->
+    <color name="effect_glass_outline">#1AF2A8C4</color>        <!-- 白 10% -->
+    <color name="effect_glass_highlight">#24FFFFFF</color>      <!-- 白 14% -->
+
+    <!-- 配方 B：抓帧磨砂叠白 -->
+    <color name="effect_glass_panel_tint">#0FFFFFFF</color>     <!-- 白 6% -->
+
+    <!-- 抓帧兜底底色 -->
+    <color name="effect_glass_capture_base">#17151C</color>
+    <color name="effect_popup_bg">#F71C1A22</color>
+    <!-- 高对比（夜间）：纯黑底，描边比默认更亮 -->
+    <color name="effect_contrast_base">#FF000000</color>
+    <color name="effect_contrast_surface">#FF000000</color>
+    <color name="effect_contrast_container">#FF101010</color>
+    <color name="effect_contrast_container_high">#FF1C1C1C</color>
+    <color name="effect_contrast_outline">#FF9A93A6</color>
+    <color name="effect_glass_solid">#1B1725</color>
+</resources>
+

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 编辑器顶栏自适应尺寸：控件数量固定 10 个，按屏幕最小宽度分档缩放，不滚动、不隐藏 -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
+    <dimen name="code_toolbar_icon">16dp</dimen>
+    <dimen name="code_toolbar_text">10sp</dimen>
+</resources>

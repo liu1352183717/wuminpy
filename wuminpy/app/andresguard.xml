@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resproguard>
+    <issue id="property" isactive="true">
+        <keepRoot value="false" />
+        <mergeDuplicatedRes value="true" />
+        <use7zip value="false" />
+        <zipalign value="true" />
+    </issue>
+
+    <issue id="whitelist" isactive="true">
+        <!-- App identity and launcher resources. -->
+        <path value="com.wumin.wuminpy.R.string.app_name" />
+        <path value="com.wumin.wuminpy.R.mipmap.ic_launcher" />
+        <path value="com.wumin.wuminpy.R.mipmap.ic_launcher_round" />
+        <path value="com.wumin.wuminpy.R.drawable.ic_launcher_background" />
+        <path value="com.wumin.wuminpy.R.drawable.ic_launcher_foreground" />
+
+        <!-- FileProvider metadata is referenced from the manifest. -->
+        <path value="com.wumin.wuminpy.R.xml.file_paths" />
+
+        <!-- Keep UI graph/layout names until dynamic lookup usage is audited. -->
+        <path value="com.wumin.wuminpy.R.navigation.*" />
+        <path value="com.wumin.wuminpy.R.layout.*" />
+
+        <!-- Theme/style/attr names are often looked up by support libraries. -->
+        <path value="com.wumin.wuminpy.R.style.Theme_Wuminpy*" />
+        <path value="com.wumin.wuminpy.R.style.Theme.Material*" />
+        <path value="com.wumin.wuminpy.R.style.Widget.Material*" />
+        <path value="com.wumin.wuminpy.R.style.Widget.AppCompat*" />
+        <path value="com.wumin.wuminpy.R.attr.*" />
+    </issue>
+
+    <issue id="compress" isactive="true">
+        <path value="resources.arsc" />
+        <path value="*.png" />
+        <path value="*.jpg" />
+        <path value="*.jpeg" />
+        <path value="*.webp" />
+    </issue>
+
+    <issue id="sign" isactive="false" />
+</resproguard>
