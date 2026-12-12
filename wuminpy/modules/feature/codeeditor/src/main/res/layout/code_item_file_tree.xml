@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+
+    <!-- 层级引导线：宽度由 adapter 按 depth × 12dp 设定 -->
+    <com.wumin.codeeditor.worklist.IndentGuideView
+        android:id="@+id/ivGuides"
+        android:layout_width="0dp"
+        android:layout_height="match_parent" />
+
+    <!-- 折叠箭头：文件夹显示，文件用 INVISIBLE 占位以保持文字对齐。
+         Android 原生文件树的层级几乎全靠缩进，而缩进只有 12dp/层，
+         没有箭头时深一层的文件夹看起来只是"稍微偏右"。 -->
+    <ImageView
+        android:id="@+id/ivExpand"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="@null"
+        android:src="@drawable/code_ic_chevron_right"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageView
+        android:id="@+id/ivFileIcon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@drawable/code_ic_tree_folder"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <TextView
+        android:id="@+id/tvFileName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tvGitStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/code_bg_status_chip"
+        android:maxLines="1"
+        android:textColor="?attr/colorOnSecondaryContainer"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+</LinearLayout>

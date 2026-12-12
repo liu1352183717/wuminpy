@@ -1,0 +1,1758 @@
+[
+  {
+    "name": "app_status",
+    "description": "查看 App 与设备状态：前台包名、无障碍是否可用、系统版本、屏幕尺寸、版本号。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "debug_info",
+    "description": "调试信息：进程、内存、目录、Python 环境、组件数量。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "app_launch",
+    "description": "按包名拉起应用。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "type": "string",
+          "description": "目标包名"
+        }
+      },
+      "required": [
+        "package"
+      ]
+    }
+  },
+  {
+    "name": "ui_dump",
+    "description": "读取界面节点树。mode=interactive 只保留可点击/有文字节点。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "full 或 interactive，默认 interactive"
+        },
+        "max_nodes": {
+          "type": "integer",
+          "description": "最多节点数，默认 400"
+        },
+        "package": {
+          "type": "string",
+          "description": "只看该包名；foreground 表示前台包（默认），all 表示全部"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "ui_text",
+    "description": "读取界面扁平文字列表（带中心坐标，可按包名过滤）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "type": "string",
+          "description": "foreground（默认）/ all / 具体包名"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "ui_find",
+    "description": "按文字/描述查找节点，可等待、可直接点击。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "要查找的文字/描述"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "最长等待毫秒，默认 0"
+        },
+        "click": {
+          "type": "boolean",
+          "description": "找到后是否点击，默认 false"
+        },
+        "exact": {
+          "type": "boolean",
+          "description": "精确匹配，默认 false"
+        },
+        "prefer_clickable": {
+          "type": "boolean",
+          "description": "优先点可点击祖先（默认 true）"
+        },
+        "index": {
+          "type": "integer",
+          "description": "取第几个匹配，默认 0"
+        },
+        "package": {
+          "type": "string",
+          "description": "只看该包名（默认前台包）"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "ui_wait",
+    "description": "等待文字出现。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "要等待的文字"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 5000"
+        },
+        "package": {
+          "type": "string",
+          "description": "只看该包名（默认前台包）"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "ui_wait_stable",
+    "description": "等待界面稳定（节点树连续一段时间不变），减少误操作。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "timeout_ms": {
+          "type": "integer",
+          "description": "最长等待，默认 5000"
+        },
+        "stable_ms": {
+          "type": "integer",
+          "description": "稳定多久算稳定，默认 300"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "ui_node_at",
+    "description": "查询屏幕坐标处的节点（用于确认点击目标）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "description": "横坐标"
+        },
+        "y": {
+          "type": "integer",
+          "description": "纵坐标"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "ui_tap",
+    "description": "点击屏幕坐标。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "description": "横坐标"
+        },
+        "y": {
+          "type": "integer",
+          "description": "纵坐标"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "ui_longpress",
+    "description": "长按屏幕坐标。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "description": "横坐标"
+        },
+        "y": {
+          "type": "integer",
+          "description": "纵坐标"
+        },
+        "ms": {
+          "type": "integer",
+          "description": "按住毫秒，默认 600"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "ui_swipe",
+    "description": "从一点滑到另一点。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x1": {
+          "type": "integer",
+          "description": "起点 x"
+        },
+        "y1": {
+          "type": "integer",
+          "description": "起点 y"
+        },
+        "x2": {
+          "type": "integer",
+          "description": "终点 x"
+        },
+        "y2": {
+          "type": "integer",
+          "description": "终点 y"
+        },
+        "ms": {
+          "type": "integer",
+          "description": "时长毫秒，默认 300"
+        }
+      },
+      "required": [
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ]
+    }
+  },
+  {
+    "name": "ui_scroll",
+    "description": "滚动屏幕；可指定 until_text 自动滚到文字出现为止。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "direction": {
+          "type": "string",
+          "description": "up / down / left / right"
+        },
+        "ms": {
+          "type": "integer",
+          "description": "滑动时长，默认 300"
+        },
+        "until_text": {
+          "type": "string",
+          "description": "滚到这段文字出现就停"
+        },
+        "max_times": {
+          "type": "integer",
+          "description": "最多滚几次，默认 5"
+        }
+      },
+      "required": [
+        "direction"
+      ]
+    }
+  },
+  {
+    "name": "ui_key",
+    "description": "发送系统按键：back / home / recents / notifications / quick_settings。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "back / home / recents / notifications / quick_settings"
+        }
+      },
+      "required": [
+        "key"
+      ]
+    }
+  },
+  {
+    "name": "ui_input",
+    "description": "向输入框写文字：可清空、可提交（回车）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "要输入的文字"
+        },
+        "clear": {
+          "type": "boolean",
+          "description": "先清空原内容，默认 false"
+        },
+        "submit": {
+          "type": "boolean",
+          "description": "输入后回车提交，默认 false"
+        },
+        "node_text": {
+          "type": "string",
+          "description": "按该文字找输入框（默认用焦点输入框）"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "screen_capture",
+    "description": "截屏。支持裁剪区域与缩放，as_image=true 直接返回图像内容。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "可选文件名"
+        },
+        "region": {
+          "type": "string",
+          "description": "裁剪区域 x,y,w,h"
+        },
+        "scale": {
+          "type": "number",
+          "description": "缩放比例 0.1-1，默认 1"
+        },
+        "as_image": {
+          "type": "boolean",
+          "description": "是否直接返回 base64 图像，默认 false"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "vision_detect",
+    "description": "用 ONNX 模型检测图片中的目标（自动读模型输入尺寸/类别名）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "图片路径（PNG/JPEG）"
+        },
+        "model": {
+          "type": "string",
+          "description": "模型路径，默认 yolov8n"
+        },
+        "conf": {
+          "type": "number",
+          "description": "置信度阈值，默认 0.25"
+        },
+        "iou": {
+          "type": "number",
+          "description": "NMS IoU 阈值，默认 0.45"
+        },
+        "size": {
+          "type": "integer",
+          "description": "输入尺寸，默认按模型自动"
+        },
+        "labels": {
+          "type": "array",
+          "description": "类别名列表（覆盖 sidecar/COCO）"
+        },
+        "annotate": {
+          "type": "boolean",
+          "description": "是否保存标注图，默认 false"
+        },
+        "annotate_path": {
+          "type": "string",
+          "description": "标注图保存路径"
+        },
+        "class_aware": {
+          "type": "boolean",
+          "description": "NMS 是否按类别分开，默认 true"
+        }
+      },
+      "required": [
+        "image"
+      ]
+    }
+  },
+  {
+    "name": "ocr_image",
+    "description": "OCR 识别图片文字（dbnet 检测 + crnn 识别，纯 Python）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "图片路径"
+        },
+        "det_thresh": {
+          "type": "number",
+          "description": "检测阈值，默认 0.3"
+        },
+        "min_score": {
+          "type": "number",
+          "description": "识别置信度下限，默认 0"
+        },
+        "text_only": {
+          "type": "boolean",
+          "description": "只返回文本行，默认 false"
+        },
+        "upright": {
+          "type": "boolean",
+          "description": "已知文字正立（跳过方向判断，更快）"
+        }
+      },
+      "required": [
+        "image"
+      ]
+    }
+  },
+  {
+    "name": "ocr_screen",
+    "description": "截屏并 OCR 识别屏幕文字。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "min_score": {
+          "type": "number",
+          "description": "识别置信度下限，默认 0"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "mcp_server",
+    "description": "MCP 服务信息与控制：查看地址/局域网开关。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "status | lan_on | lan_off"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "yolo_export",
+    "description": "把 App 内训练的 .pt 导出为 ONNX（dynamo 导出器，在 App 内完成）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "description": ".pt 模型路径"
+        },
+        "imgsz": {
+          "type": "integer",
+          "description": "输入尺寸，默认 128"
+        },
+        "opset": {
+          "type": "integer",
+          "description": "ONNX opset，默认 17"
+        },
+        "output": {
+          "type": "string",
+          "description": "输出 onnx 路径（默认 models 目录）"
+        }
+      },
+      "required": [
+        "model"
+      ]
+    }
+  },
+  {
+    "name": "image_find",
+    "description": "找图：模板匹配（OpenCV），image 为空则截屏。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "模板图片路径"
+        },
+        "image": {
+          "type": "string",
+          "description": "被搜索图片，空=截屏"
+        },
+        "threshold": {
+          "type": "number",
+          "description": "相似度阈值 0-1，默认 0.8"
+        },
+        "region": {
+          "type": "string",
+          "description": "搜索区域 x,y,w,h"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "最多返回几个，默认 5"
+        },
+        "scale_min": {
+          "type": "number",
+          "description": "最小缩放，默认 1.0"
+        },
+        "scale_max": {
+          "type": "number",
+          "description": "最大缩放，默认 1.0"
+        },
+        "scale_x_min": {
+          "type": "number",
+          "description": "横向最小缩放（拉伸）"
+        },
+        "scale_x_max": {
+          "type": "number",
+          "description": "横向最大缩放"
+        },
+        "scale_y_min": {
+          "type": "number",
+          "description": "纵向最小缩放"
+        },
+        "scale_y_max": {
+          "type": "number",
+          "description": "纵向最大缩放"
+        },
+        "steps": {
+          "type": "integer",
+          "description": "每轴采样步数，默认 3"
+        },
+        "angle_min": {
+          "type": "number",
+          "description": "最小旋转角（度）"
+        },
+        "angle_max": {
+          "type": "number",
+          "description": "最大旋转角（度）"
+        },
+        "angle_steps": {
+          "type": "integer",
+          "description": "旋转采样数，默认 1"
+        }
+      },
+      "required": [
+        "template"
+      ]
+    }
+  },
+  {
+    "name": "image_find_multi",
+    "description": "多图查找：一次匹配多个模板，返回各自命中。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "templates": {
+          "type": "string",
+          "description": "模板路径，分号/逗号分隔"
+        },
+        "image": {
+          "type": "string",
+          "description": "被搜索图片，空=截屏"
+        },
+        "threshold": {
+          "type": "number",
+          "description": "阈值，默认 0.8"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "每个模板最多几个，默认 3"
+        },
+        "region": {
+          "type": "string",
+          "description": "搜索区域 x,y,w,h"
+        }
+      },
+      "required": [
+        "templates"
+      ]
+    }
+  },
+  {
+    "name": "color_at",
+    "description": "取色：读取若干个坐标的像素颜色（#RRGGBB）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "string",
+          "description": "坐标，如 100,200;300,400"
+        },
+        "image": {
+          "type": "string",
+          "description": "图片，空=截屏"
+        },
+        "region": {
+          "type": "string",
+          "description": "区域 x,y,w,h"
+        }
+      },
+      "required": [
+        "points"
+      ]
+    }
+  },
+  {
+    "name": "color_check",
+    "description": "判断某个点的颜色是否接近目标色。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "description": "横坐标"
+        },
+        "y": {
+          "type": "integer",
+          "description": "纵坐标"
+        },
+        "color": {
+          "type": "string",
+          "description": "目标色 #RRGGBB"
+        },
+        "tolerance": {
+          "type": "integer",
+          "description": "容差，默认 10"
+        },
+        "image": {
+          "type": "string",
+          "description": "图片，空=截屏"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "color"
+      ]
+    }
+  },
+  {
+    "name": "color_find_any",
+    "description": "多颜色匹配：同时找多种颜色。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "colors": {
+          "type": "string",
+          "description": "颜色列表，逗号分隔 #ff0000,#00ff00"
+        },
+        "image": {
+          "type": "string",
+          "description": "图片，空=截屏"
+        },
+        "tolerance": {
+          "type": "integer",
+          "description": "容差，默认 10"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回点数，默认 10"
+        },
+        "region": {
+          "type": "string",
+          "description": "区域 x,y,w,h"
+        }
+      },
+      "required": [
+        "colors"
+      ]
+    }
+  },
+  {
+    "name": "color_find_regions",
+    "description": "找色并聚类成色块（返回 bbox），适合按钮/色块。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "颜色 #RRGGBB"
+        },
+        "image": {
+          "type": "string",
+          "description": "图片，空=截屏"
+        },
+        "tolerance": {
+          "type": "integer",
+          "description": "容差，默认 10"
+        },
+        "region": {
+          "type": "string",
+          "description": "区域 x,y,w,h"
+        },
+        "min_area": {
+          "type": "integer",
+          "description": "最小像素面积，默认 20"
+        },
+        "max_regions": {
+          "type": "integer",
+          "description": "最多返回几个，默认 10"
+        }
+      },
+      "required": [
+        "color"
+      ]
+    }
+  },
+  {
+    "name": "feature_find",
+    "description": "特征点匹配（SIFT/ORB + 单应）：支持旋转、缩放、拉伸、透视。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "模板图片路径"
+        },
+        "image": {
+          "type": "string",
+          "description": "被搜索图片，空=截屏"
+        },
+        "method": {
+          "type": "string",
+          "description": "SIFT 或 ORB，默认 SIFT"
+        },
+        "ratio": {
+          "type": "number",
+          "description": "Lowe 比率，默认 0.75"
+        },
+        "min_matches": {
+          "type": "integer",
+          "description": "最少好匹配数，默认 6"
+        },
+        "region": {
+          "type": "string",
+          "description": "搜索区域 x,y,w,h"
+        },
+        "ransac": {
+          "type": "number",
+          "description": "RANSAC 阈值，默认 3.0"
+        }
+      },
+      "required": [
+        "template"
+      ]
+    }
+  },
+  {
+    "name": "shape_find",
+    "description": "轮廓形状匹配（Hu 矩，旋转/缩放不敏感），适合图标/按钮。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "模板图片路径"
+        },
+        "image": {
+          "type": "string",
+          "description": "被搜索图片，空=截屏"
+        },
+        "threshold": {
+          "type": "number",
+          "description": "相似度阈值 0-1，默认 0.85"
+        },
+        "region": {
+          "type": "string",
+          "description": "搜索区域 x,y,w,h"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "最多返回几个，默认 5"
+        },
+        "min_area_ratio": {
+          "type": "number",
+          "description": "面积比下限，默认 0.4"
+        },
+        "max_area_ratio": {
+          "type": "number",
+          "description": "面积比上限，默认 2.5"
+        }
+      },
+      "required": [
+        "template"
+      ]
+    }
+  },
+  {
+    "name": "color_find",
+    "description": "找色：按颜色找像素点（带容差），image 为空则截屏。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "颜色 #RRGGBB"
+        },
+        "image": {
+          "type": "string",
+          "description": "被搜索图片，空=截屏"
+        },
+        "tolerance": {
+          "type": "integer",
+          "description": "容差，默认 10"
+        },
+        "region": {
+          "type": "string",
+          "description": "搜索区域 x,y,w,h"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回点数，默认 10"
+        },
+        "mode": {
+          "type": "string",
+          "description": "all | first，默认 all"
+        }
+      },
+      "required": [
+        "color"
+      ]
+    }
+  },
+  {
+    "name": "color_find_multi",
+    "description": "多点找色：points 形如 0,0,#ff0000;10,5,#00ff00。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "string",
+          "description": "偏移+颜色列表"
+        },
+        "image": {
+          "type": "string",
+          "description": "被搜索图片，空=截屏"
+        },
+        "tolerance": {
+          "type": "integer",
+          "description": "容差，默认 10"
+        },
+        "region": {
+          "type": "string",
+          "description": "搜索区域 x,y,w,h"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回点数，默认 10"
+        }
+      },
+      "required": [
+        "points"
+      ]
+    }
+  },
+  {
+    "name": "models_list",
+    "description": "列出可用的 ONNX 模型（含输入尺寸、类别数与 sidecar 标签）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "扫描目录，默认模型目录"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "python_run",
+    "description": "运行手机目录下的 Python 脚本（异步，返回 scriptId）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "脚本绝对路径"
+        },
+        "debug": {
+          "type": "boolean",
+          "description": "调试模式，默认 false"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "script_pool",
+    "description": "脚本进程池：status / reset（卡死恢复）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "status | reset"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "python_session",
+    "description": "内嵌 Python 常驻会话管理：status / stop。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "status | stop"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "java_call",
+    "description": "直接调用 Java 类：静态方法/字段/构造函数（内嵌解释器，javabridge）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "type": "string",
+          "description": "全限定类名，如 java.lang.System、android.os.Build$VERSION"
+        },
+        "method": {
+          "type": "string",
+          "description": "静态方法名"
+        },
+        "field": {
+          "type": "string",
+          "description": "静态字段名"
+        },
+        "args": {
+          "type": "string",
+          "description": "方法参数 JSON 数组，默认 []"
+        },
+        "new": {
+          "type": "boolean",
+          "description": "true 表示调用构造函数"
+        }
+      },
+      "required": [
+        "class"
+      ]
+    }
+  },
+  {
+    "name": "python_eval",
+    "description": "直接执行一段 Python 代码并返回输出（同步，限时）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "要执行的代码"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 20000"
+        },
+        "engine": {
+          "type": "string",
+          "description": "shell（默认，外部进程）| app（内嵌解释器，可用 javabridge）"
+        }
+      },
+      "required": [
+        "code"
+      ]
+    }
+  },
+  {
+    "name": "shell_exec",
+    "description": "执行一条命令（一次性 shell，环境变量齐全，自动去掉启动横幅）。长命令用 async。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "description": "要执行的命令"
+        },
+        "cwd": {
+          "type": "string",
+          "description": "工作目录，默认 App 家目录"
+        },
+        "env": {
+          "type": "object",
+          "description": "额外环境变量（键值对）"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "同步超时，默认 20000，最大 30000"
+        },
+        "async": {
+          "type": "boolean",
+          "description": "是否转异步任务，默认 false"
+        },
+        "clean": {
+          "type": "boolean",
+          "description": "是否去掉启动横幅，默认 true"
+        }
+      },
+      "required": [
+        "cmd"
+      ]
+    }
+  },
+  {
+    "name": "term_start",
+    "description": "开一个持久终端会话（cd/export 会保留）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string",
+          "description": "初始工作目录，默认家目录"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "term_write",
+    "description": "向会话写入命令或文本。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "会话 id"
+        },
+        "input": {
+          "type": "string",
+          "description": "要写入的文本（默认自动补换行）"
+        },
+        "newline": {
+          "type": "boolean",
+          "description": "是否补换行，默认 true"
+        }
+      },
+      "required": [
+        "session",
+        "input"
+      ]
+    }
+  },
+  {
+    "name": "term_read",
+    "description": "读取会话新增输出（可等待）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "会话 id"
+        },
+        "wait_ms": {
+          "type": "integer",
+          "description": "等待新输出的毫秒，默认 0"
+        },
+        "max_chars": {
+          "type": "integer",
+          "description": "最多返回字符，默认 20000"
+        }
+      },
+      "required": [
+        "session"
+      ]
+    }
+  },
+  {
+    "name": "term_close",
+    "description": "关闭终端会话。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "会话 id"
+        }
+      },
+      "required": [
+        "session"
+      ]
+    }
+  },
+  {
+    "name": "term_list",
+    "description": "列出终端会话。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "job_start",
+    "description": "启动后台任务（长命令、安装等），立即返回 jobId。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "description": "命令"
+        },
+        "name": {
+          "type": "string",
+          "description": "任务名（可选）"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "任务超时毫秒，默认 0 表示不限"
+        }
+      },
+      "required": [
+        "cmd"
+      ]
+    }
+  },
+  {
+    "name": "job_status",
+    "description": "查询任务状态与输出。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "jobId"
+        },
+        "tail": {
+          "type": "integer",
+          "description": "只返回末尾多少字符，默认全部"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "job_list",
+    "description": "列出所有任务。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "job_cancel",
+    "description": "取消任务。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "jobId"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "logs_clear",
+    "description": "清空 App 日志（crash 日志默认保留）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "all / script / plugin / system，默认 all"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "logs_read",
+    "description": "读取 App 日志，可按分类/时间/关键字筛选。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "app / plugin / script / crash，默认 app"
+        },
+        "n": {
+          "type": "integer",
+          "description": "条数，默认 100"
+        },
+        "since_ms": {
+          "type": "integer",
+          "description": "只取该时间之后的日志"
+        },
+        "tag": {
+          "type": "string",
+          "description": "标签包含该字符串"
+        },
+        "error_only": {
+          "type": "boolean",
+          "description": "只看错误"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "plugins_list",
+    "description": "列出插件与状态。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "plugin_toggle",
+    "description": "启用/停用插件。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "插件 id"
+        },
+        "activate": {
+          "type": "boolean",
+          "description": "true 启用"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "components_list",
+    "description": "列出可下载组件及状态。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "component_remove",
+    "description": "删除已安装组件（共享目录组件会按清单文件清理）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "组件 id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "component_install",
+    "description": "下载安装组件。默认异步返回 jobId；wait_ms>0 时同步等待。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "组件 id"
+        },
+        "wait_ms": {
+          "type": "integer",
+          "description": "同步等待毫秒，默认 0（异步）"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "files_list",
+    "description": "列出目录内容（默认最多 200 项，目录优先）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "目录路径"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回多少项，默认 200"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "file_read",
+    "description": "读取文本文件。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "文件路径"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "description": "最多读多少字节，默认 200000"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "file_write",
+    "description": "写入文本文件（仅 /sdcard）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "文件路径"
+        },
+        "content": {
+          "type": "string",
+          "description": "内容"
+        },
+        "append": {
+          "type": "boolean",
+          "description": "是否追加，默认 false"
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ]
+    }
+  },
+  {
+    "name": "http_fetch",
+    "description": "发起 HTTP 请求并返回文本（限时限量）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "完整 URL"
+        },
+        "method": {
+          "type": "string",
+          "description": "GET/POST，默认 GET"
+        },
+        "body": {
+          "type": "string",
+          "description": "请求体"
+        },
+        "headers": {
+          "type": "object",
+          "description": "附加请求头（键值对）"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 15000"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "description": "最多返回字节，默认 200000"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  },
+  {
+    "name": "download",
+    "description": "下载 URL 到手机文件（二进制安全，默认存 /sdcard/Download/DSH-Go/downloads）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "完整 URL"
+        },
+        "path": {
+          "type": "string",
+          "description": "保存路径，省略则自动命名"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "description": "大小上限，默认 50MB，最大 200MB"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 30000"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  },
+  {
+    "name": "clipboard",
+    "description": "读写剪贴板文本。action=get 读取，set 写入。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "get（默认）/ set"
+        },
+        "text": {
+          "type": "string",
+          "description": "set 时要写入的文字"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "notify",
+    "description": "发一条系统通知（任务完成提醒）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "通知标题"
+        },
+        "text": {
+          "type": "string",
+          "description": "通知正文"
+        }
+      },
+      "required": [
+        "title",
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "apps_list",
+    "description": "列出可启动的应用（名称 + 包名），可按关键字过滤。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "名称/包名关键字，可省略"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几个，默认 100"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "events_recent",
+    "description": "读取最近事件（屏幕/充电/网络/通知/前台应用/触发器）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 30"
+        },
+        "type": {
+          "type": "string",
+          "description": "只看该类型，如 screen_on / charging / notification"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "events_wait",
+    "description": "等待下一个事件（阻塞到超时）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "事件类型；省略表示任意事件"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 5000，最大 30000"
+        },
+        "since_seq": {
+          "type": "integer",
+          "description": "只返回该序号之后的事件；省略则返回最近一条"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "events_emit",
+    "description": "手动发一个事件（调试/自测用）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "事件类型"
+        },
+        "data": {
+          "type": "object",
+          "description": "附加数据"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  },
+  {
+    "name": "events_status",
+    "description": "事件与触发器状态：通知监听授权、启用触发器数量。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "trigger_list",
+    "description": "列出定时/事件触发器。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "trigger_add",
+    "description": "新增或更新触发器：interval(秒)/daily(HH:MM,HH:MM)/event(事件名)。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "script": {
+          "type": "string",
+          "description": "脚本绝对路径"
+        },
+        "type": {
+          "type": "string",
+          "description": "interval / daily / event"
+        },
+        "value": {
+          "type": "string",
+          "description": "秒数、时间列表或事件名"
+        },
+        "id": {
+          "type": "string",
+          "description": "触发器 id，省略自动生成"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "是否启用，默认 true"
+        },
+        "event_filter": {
+          "type": "string",
+          "description": "事件内容需包含的字符串（可选）"
+        }
+      },
+      "required": [
+        "script",
+        "type",
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "trigger_remove",
+    "description": "删除触发器。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "触发器 id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "trigger_clear",
+    "description": "清空所有触发器。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "trigger_run",
+    "description": "立即执行一次触发器（不影响下次计划）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "触发器 id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "record_start",
+    "description": "开始录制操作（点击/输入/滚动），停止时生成脚本。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "录制名，省略自动生成"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "record_stop",
+    "description": "停止录制并生成 /sdcard/PYScripts/<name>.py。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "record_status",
+    "description": "录制状态：是否在录、已录步数、文件路径。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "record_floaty",
+    "description": "显示/关闭悬浮录制按钮（点按开始或停止录制）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "true 显示，false 关闭"
+        }
+      },
+      "required": [
+        "enabled"
+      ]
+    }
+  },
+  {
+    "name": "ml_train",
+    "description": "训练手机端小型图像分类模型（numpy，无需 torch）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "data_dir": {
+          "type": "string",
+          "description": "数据集目录，按类别分子目录"
+        },
+        "epochs": {
+          "type": "integer",
+          "description": "训练轮数，默认 30"
+        },
+        "lr": {
+          "type": "number",
+          "description": "学习率，默认 0.1"
+        },
+        "hidden": {
+          "type": "integer",
+          "description": "隐藏层大小，默认 128"
+        },
+        "out": {
+          "type": "string",
+          "description": "模型保存路径"
+        }
+      },
+      "required": [
+        "data_dir"
+      ]
+    }
+  },
+  {
+    "name": "ml_predict",
+    "description": "用小模型预测单张图片",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "image"
+      ]
+    }
+  },
+  {
+    "name": "ml_eval",
+    "description": "在数据集上评估模型准确率",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "data_dir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "data_dir"
+      ]
+    }
+  }
+]

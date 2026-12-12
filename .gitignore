@@ -1,0 +1,94 @@
+# ============================================================
+#  wuminpy 工作区 .gitignore
+#  说明：本仓库用于本地版本管理（无远程），目的是让改动可回退。
+# ============================================================
+
+# ---------- 第三方运行时（CPython 发行版，体积大且可再获取）----------
+/prefix/
+
+# ---------- 工具/会话状态 ----------
+.dsh-project-memory/
+_enc_audit/
+.workbuddy-ai/
+
+# ---------- 构建产物 ----------
+build/
+.gradle/
+.cxx/
+native-out/
+captures/
+**/docs/site/
+.externalNativeBuild/
+
+# ---------- Python 缓存 ----------
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+
+# ---------- IDE ----------
+.idea/
+*.iml
+
+# ---------- 本机配置与签名密钥 ----------
+# local.properties 含明文口令；*.jks 为签名私钥。
+# 两者绝不入库，请自行离线备份。
+local.properties
+*.jks
+*.keystore
+
+# ---------- 日志与临时产物 ----------
+*.log
+build.log
+.DS_Store
+
+# ---------- 随包分发的第三方 Python 载荷 ----------
+# app 资产里的 CPython 标准库与 site-packages 是从 prefix/ 或工具链
+# 拷贝进来的，体量大且与编码治理无关，不入库。
+# 注意：含 "/" 的模式会锚定到仓库根，深层路径必须用 "**/" 前缀。
+**/assets/python/lib/
+**/site-packages/
+
+# Terminal runtime bundle (busybox/tar/fonts, ~21MB) IS tracked, under
+# modules/feature/merminal/prebuilt/assets -- a clean clone must be able to
+# build a working APK. Only throwaway files belong to src/main/assets.
+**/merminal/src/main/assets/
+
+# ---------- 设备 A/B 验证产物与构建环境适配 ----------
+# APK 备份（用于回滚）与真机验证产物，不入库
+_device_backup/
+# v1.0 归档目录：内容已从版本库移除，仅在本机留一份供查阅，可随时删除
+wuminpy-v1.0-OLD/
+# 构建环境适配：Gradle 期望 ANDROID_DIR 下有 prefix/ 与 android-env.sh。
+# 现在仓库根目录就是 ANDROID_DIR，两者都在根下，无需 junction 补齐。
+# 仍保留 **/prefix/ 兜底，防止 prefix 被拷进子目录后误入库。
+**/prefix/
+# 二进制备份
+*.bak_*
+# 本地 A/B 备份与预编译 .so 副本不入库；同目录的 .txt/.json 真机证据入库
+wuminpy/backup/*.tar.gz
+wuminpy/backup/*.so
+# 本地归档目录（backup/legacy 等杂物，不入库）
+/wuminpy/_archive/
+
+# AgentTeams ����״̬
+.agent-teams/
+
+# ������������
+wuminpy/.gradle-home/
+*.log
+
+# 本机工具链与导出产物（不入库）
+.tools/
+dist/
+.tmp-shots/
+.tmp-audit/
+
+# DSH skill runtime cache
+.superpowers/
+
+# local credentials / tokens (never commit)
+.local/
+
+# 框架以字节码发行：prebuilt/framework 下的 .pyc 必须入库
+!wuminpy/python/prebuilt/**

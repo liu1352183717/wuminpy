@@ -1,0 +1,45 @@
+
+==== BRIDGE BENCH [ci_gate1]  (us/call) ====
+  static_noargs       2.055
+  static_int2         1.651
+  static_field        1.205
+  instance_noargs     2.130
+  instance_str        3.159
+  constructor         4.422
+  list_add            2.908
+  object_return       4.354
+  static_float        1.555
+  ctor_string         5.571
+saved: backup/bench_ci_gate1.json
+BENCH_JSON={"static_noargs": 2.055, "static_int2": 1.651, "static_field": 1.205, "instance_noargs": 2.13, "instance_str": 3.159, "constructor": 4.422, "list_add": 2.908, "object_return": 4.354, "static_float": 1.555, "ctor_string": 5.571}
+RUN=0
+
+==== BRIDGE BENCH [ci_gate2]  (us/call) ====
+  static_noargs       2.001
+  static_int2         1.683
+  static_field        1.204
+  instance_noargs     2.118
+  instance_str        3.128
+  constructor         4.425
+  list_add            2.940
+  object_return       3.808
+  static_float        1.539
+  ctor_string         5.591
+saved: backup/bench_ci_gate2.json
+BENCH_JSON={"static_noargs": 2.001, "static_int2": 1.683, "static_field": 1.204, "instance_noargs": 2.118, "instance_str": 3.128, "constructor": 4.425, "list_add": 2.94, "object_return": 3.808, "static_float": 1.539, "ctor_string": 5.591}
+RUN=0
+
+==== BRIDGE BENCH [ci_gate3]  (us/call) ====
+  static_noargs       2.031
+  static_int2         1.657
+  static_field        1.204
+  instance_noargs     2.127
+  instance_str        3.162
+  constructor         4.429
+  list_add            2.924
+  object_return       3.842
+  static_float        1.516
+  ctor_string         5.793
+saved: backup/bench_ci_gate3.json
+BENCH_JSON={"static_noargs": 2.031, "static_int2": 1.657, "static_field": 1.204, "instance_noargs": 2.127, "instance_str": 3.162, "constructor": 4.429, "list_add": 2.924, "object_return": 3.842, "static_float": 1.516, "ctor_string": 5.793}
+RUN=0

@@ -1,0 +1,17 @@
+proxy_callback_soak 真机计数（python_eval engine=app，2026-12-10）
+
+流程：300 次创建 Python 实现的 Runnable 代理并触发 Java→Python 回调；
+每次显式 javabridge.release_object(ref) + _remove_python_object(pyref/ref)；
+然后 gc.collect()、System.gc()、System.runFinalization()。
+
+after_loop:
+  {'proxy_refs': 300, 'callback_objects': 300, 'callback_types': 44, 'object_registry_strong': 0}
+
+System.gc() 后第一次采样（迭代序号 / proxy_refs / callback_objects / callback_types / object_registry_strong）:
+  0 / 0 / 300 / 44 / 0
+
+javabridge.diag_callback_collect() 后:
+  {'proxy_refs': 0, 'callback_objects': 0, 'callback_types': 0}
+
+结论：ObjectRegistry 的 STRONG 句柄已全部释放；Java 弱键代理表在 GC 后归零；
+C 侧回调对象/类型缓存分别受 512/256 上限约束，显式清理后归零。

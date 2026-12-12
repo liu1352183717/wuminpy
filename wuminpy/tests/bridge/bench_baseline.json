@@ -1,0 +1,29 @@
+{
+  "note": "常规 10 项取 6 轮中位数；many_args_objects / callback_run / batch_1 / batch_8 取各自 3 轮基线中位数；当前 3 轮再取中位数，慢超过 max_regression_pct 即失败",
+  "device": "Redmi Note 7 Pro / Android 10 / API 29 / arm64-v8a",
+  "source_runs": [
+    "wuminpy/backup/bench_clock_lru_fast.json",
+    "wuminpy/backup/bench_clock_lru_fast2.json",
+    "wuminpy/backup/bench_clock_lru_final_baseline.json",
+    "wuminpy/backup/bench_clock_lru_final2.json",
+    "wuminpy/backup/bench_lifecycle_final.json",
+    "wuminpy/backup/bench_pyproxy_registry.json"
+  ],
+  "max_regression_pct": 20,
+  "metrics": {
+    "static_noargs": 1.888,
+    "static_int2": 1.61,
+    "static_field": 1.233,
+    "instance_noargs": 2.199,
+    "instance_str": 3.123,
+    "constructor": 4.166,
+    "list_add": 3.124,
+    "object_return": 3.594,
+    "static_float": 1.494,
+    "ctor_string": 5.341,
+    "many_args_objects": 29.113,
+    "callback_run": 6.140,
+    "batch_1": 18.829,
+    "batch_8": 96.213
+  }
+}

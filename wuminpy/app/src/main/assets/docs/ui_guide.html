@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WuminPy UI 开发指南</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f7f9fb;--surface:#fff;--soft:#eef3f8;--text:#15202b;--muted:#607181;--line:#d9e2eb;--accent:#0f766e;--accent-strong:#0b5d56;--code-bg:#ffffff;--code-text:#1e293b;--warn:#fff6d8;--warn-text:#6a4a00;--ok:#e2f7e8}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f1419;--surface:#17212b;--soft:#202c37;--text:#e7edf3;--muted:#9fb0bf;--line:#31404f;--accent:#2dd4bf;--accent-strong:#5eead4;--code-bg:#0a0e14;--code-text:#e7edf3;--warn:#3d310b;--warn-text:#f7d86a;--ok:#12351f}}
+    *{box-sizing:border-box;scroll-margin-top:80px}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}
+    a{color:var(--accent);text-decoration:none}
+    main{max-width:980px;margin:0 auto;padding:18px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 18px;margin:-18px -18px 14px;border-bottom:1px solid var(--line)}
+    .back{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;color:var(--accent)}
+    .hero,.content{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px}
+    .hero h1{margin:0 0 8px;font-size:28px}
+    .hero p{margin:0;color:var(--muted)}
+    h2{margin:26px 0 10px;font-size:22px}
+    h3{margin:20px 0 8px;font-size:18px}
+    .note,.warn,.ok{border-radius:8px;padding:12px;margin:12px 0}
+    .note{background:var(--soft)}
+    .warn{background:var(--warn);color:var(--warn-text)}
+    .ok{background:var(--ok)}
+    .code-block{margin:12px 0;border-radius:8px;overflow:hidden;background:var(--code-bg);border:1px solid var(--line)}
+    .code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--soft)}
+    .copy-btn{border:1px solid var(--line);border-radius:6px;min-width:58px;min-height:28px;padding:0 8px;background:var(--surface);color:var(--accent);font:inherit;font-size:12px;cursor:pointer}
+    .copy-btn:hover{background:var(--accent);color:#fff}
+    .copy-btn:active{transform:scale(0.95)}
+    pre{margin:0;overflow:auto;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.55}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+    code:not(pre code){background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 5px;color:var(--accent-strong)}
+    table{width:100%;border-collapse:collapse;margin:10px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+    th{background:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul{padding-left:24px}
+    li{margin:5px 0}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="python_docs.html#wumin-ui">← 返回主文档</a><span style="color:var(--muted);font-size:14px">UI 专题</span></div>
+  <section class="hero">
+    <h1>wumin_ui UI 开发指南</h1>
+    <p>用 Python 创建 Android 控件、弹窗、悬浮窗和完整页面。</p>
+  </section>
+  <section class="content">
+    <h2 id="choose-type">先选界面类型</h2>
+    <table>
+      <tr><th>目标</th><th>建议</th><th>原因</th></tr>
+      <tr><td>只显示运行日志</td><td>普通脚本</td><td><code>print()</code> 最简单，打包后也进入终端样式页。</td></tr>
+      <tr><td>显示一个提示</td><td>Toast 或 AlertDialog</td><td>不用创建完整页面。</td></tr>
+      <tr><td>跨应用常驻按钮</td><td>悬浮窗</td><td>适合快捷操作和状态面板，需要悬浮窗权限。</td></tr>
+      <tr><td>完整交互页面</td><td><code>App</code> UI 脚本</td><td>适合表单、列表、配置页，需要 Activity 容器。</td></tr>
+    </table>
+
+    <h2 id="context">Context 怎么理解</h2>
+    <ul>
+      <li>App Context：适合 Toast、文件、系统服务，不一定能承载页面。</li>
+      <li>Activity Context：适合创建 View、Dialog、页面和依赖窗口的 UI。</li>
+      <li>普通脚本未必有可见 Activity，后台场景优先使用 Toast 或悬浮窗。</li>
+      <li>操作 Android View 时尽量切到 UI 线程。</li>
+    </ul>
+
+    <h2 id="editor">编辑器提示</h2>
+    <ul>
+      <li>推荐从顶层 <code>wumin_ui</code> 导入，例如 <code>from wumin_ui import App, Button, Text, VStack</code>。</li>
+      <li><code>wumin_ui</code> 自带类型声明，编辑器可补全链式样式方法和事件参数。</li>
+      <li><code>size()</code>、<code>padding()</code>、卡片圆角和布局高度使用 dp，<code>text_size()</code> 使用 sp。</li>
+      <li>手机编辑器的“插入 UI 代码”提供当前 API 的可复制模板。</li>
+      <li>VS Code 可输入 <code>wumin-ui-app</code>、<code>wumin-state</code>、<code>wumin-card</code> 等前缀。</li>
+    </ul>
+
+    <h2 id="simple-layout">简单布局</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>simple_layout.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ui import App, Button, Text, VStack
+
+app = App()
+
+
+@app
+def page():
+    title = Text("WuminPy UI").text_size(20)
+    button = Button("点击", on_click=lambda _view: title.text("已点击"))
+    return VStack(title, button).padding(24).fill()
+
+
+app.run()</code></pre>
+    </div>
+
+    <h2 id="dialog">弹窗</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>dialog_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ui import App, Button, show_alert
+
+app = App()
+
+
+@app
+def page():
+    return Button(
+        "显示弹窗",
+        on_click=lambda _view: show_alert(
+            title="提示",
+            message="这是一个弹窗",
+        ),
+    ).fill()
+
+
+app.run()</code></pre>
+    </div>
+
+    <h2 id="floating">悬浮窗</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>floating_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ui import Button, FloatingWindow, Text, VStack
+
+window = FloatingWindow()
+
+
+def build(ctx):
+    root = VStack(
+        Text(ctx, "悬浮窗").text_size(16),
+        Button(ctx, "关闭", on_click=lambda _view: window.close()),
+        context=ctx,
+    ).padding(18)
+    root.background_color(0xE0000000)
+    return root
+
+
+window.show(build, x=80, y=180)</code></pre>
+    </div>
+    <div class="warn">悬浮窗需要系统"显示在其他应用上层"权限。打包成独立 APK 后要在独立应用里重新授权。</div>
+
+    <h2 id="full-page">完整页面</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>app_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ui import App, Button, State, Text, VStack
+
+app = App()
+
+
+@app
+def page():
+    count = State(0)
+
+    return VStack(
+        Text("页面已创建").text_size(20),
+        Text(count, fmt=lambda value: "点击次数: %s" % value),
+        Button(
+            "增加",
+            on_click=lambda _view: count.update(lambda value: value + 1),
+        ).fill_width(),
+        Button("完成", on_click=lambda _view: app.finish()).fill_width(),
+    ).padding(24).fill()
+
+
+app.run()</code></pre>
+    </div>
+
+    <h2 id="complex-ui">复杂界面怎么组织</h2>
+    <ul>
+      <li>每个数据域使用一个 <code>State</code>，例如任务列表、搜索词和筛选条件分开维护。</li>
+      <li>用 <code>derived()</code> 计算筛选结果、数量和进度，避免在多个控件里重复同步。</li>
+      <li>把统计卡片、任务卡片等拆成普通 Python 函数，每个函数只负责返回一个视图节点。</li>
+      <li>用 <code>If</code> 或 <code>BottomNav</code> 切换页面，用 <code>For</code> 渲染动态列表。</li>
+      <li>多页面 App 缓存已经创建过的页面对象，切换时只替换容器内容，避免每次点击都重建整页 View。</li>
+      <li>侧栏优先使用原生 <code>DrawerLayout</code>，悬浮按钮用 <code>FloatingActionButton</code> 配合 <code>layout_gravity</code>。</li>
+      <li>动态列表给 <code>For</code> 提供稳定 <code>key</code>，数据变化时只替换变化的项目。</li>
+      <li>长列表优先使用 <code>LazyTextList</code>（别名 <code>TextList</code>）：标题和副标题在 Java 侧绑定，滑动时不回调 Python，适合消息、文件和设置项列表。</li>
+      <li>只有每项需要自定义控件或交互时才使用 <code>LazyColumn</code>，并给 <code>key</code> 与 <code>update</code>，让 RecyclerView 尽量复用已有视图。</li>
+      <li>耗时加载放到后台线程，完成后再更新 <code>State</code>，不要在页面构建阶段执行网络请求。</li>
+      <li>工作台示例见 <code>02_ui/46_ui_task_workspace.ui.py</code>，主 App 首页风格见 <code>02_ui/47_ui_main_app_home.ui.py</code>。</li>
+    </ul>
+    <div class="code-block">
+      <div class="code-bar"><span>complex_screen.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ui import App, For, Input, State, Text, VStack, derived
+
+app = App()
+
+
+@app
+def page():
+    tasks = State(["Design", "Build", "Test"])
+    query = State("")
+    matches = derived(
+        tasks,
+        query,
+        lambda items, needle: [
+            item for item in items
+            if needle.strip().lower() in item.lower()
+        ],
+    )
+
+    return VStack(
+        Input(query, hint="Search").fill_width(),
+        Text(matches, fmt=lambda items: "%s result(s)" % len(items)),
+        For(matches, lambda item: Text(item).text_size(16)),
+    ).padding(20).fill()
+
+
+app.run()</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-bar"><span>fast_list.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_ui import LazyTextList
+
+LazyTextList(
+    messages,
+    title=lambda item: item["title"],
+    subtitle=lambda item: item["summary"],
+).fill().weight(1)</code></pre>
+    </div>
+
+    <h2 id="java-view">继承 Java View</h2>
+    <p><code>wumin</code> 基础库支持用 Python 继承 Java 类和实现 Java 接口。自定义 View、监听器、回调都可以用 <code>JavaProxyMeta</code> 完成。</p>
+    <div class="code-block">
+      <div class="code-bar"><span>custom_text_view.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin import JavaClass, JavaProxyMeta
+from wumin.context import require_current_activity
+
+TextView = JavaClass("android.widget.TextView")
+
+class CounterTextView(TextView, metaclass=JavaProxyMeta):
+    def __init__(self, ctx):
+        self.count = 0
+        self.setText("点击 0 次")
+        self.setTextSize(20)
+        self.setClickable(True)
+
+    def performClick(self):
+        self.count += 1
+        self.setText(f"点击 {self.count} 次")
+        return self._java_super.performClick()
+
+ctx = require_current_activity()
+ctx.setContentView(CounterTextView(ctx))</code></pre>
+    </div>
+
+    <h2 id="java-listener">实现 Java 监听器接口</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>java_listener.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin import JavaClass, JavaProxyMeta
+from wumin.context import require_current_activity
+
+Button = JavaClass("android.widget.Button")
+OnClickListener = JavaClass("android.view.View$OnClickListener")
+
+class ClickListener(OnClickListener, metaclass=JavaProxyMeta):
+    def onClick(self, view):
+        view.setText("已点击")
+
+ctx = require_current_activity()
+button = Button(ctx)
+button.setText("点击我")
+button.setOnClickListener(ClickListener())
+ctx.setContentView(button)</code></pre>
+    </div>
+    <div class="note">第一个 Java 基类作为父类；如果第一个基类是接口，则自动按接口代理处理。多个 Java 基类时，后面的会作为接口实现。</div>
+
+    <h2 id="ui-thread">主线程规则</h2>
+    <p>Android View 需要在 UI 线程更新。后台线程可以处理数据，但不要直接修改控件。</p>
+    <div class="code-block">
+      <div class="code-bar"><span>ui_thread_demo.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin.context import run_on_ui_thread
+
+def update_label():
+    label.text("后台任务完成")
+
+run_on_ui_thread(update_label)</code></pre>
+    </div>
+
+    <h2 id="packaging">打包 UI 脚本注意</h2>
+    <ul>
+      <li>普通脚本打包后进入终端页，UI 脚本进入 UI 容器页。</li>
+      <li>如果脚本依赖 Activity Context，先在主 App 里用 UI 入口验证。</li>
+      <li>悬浮窗、通知、无障碍权限在独立 APK 中都要重新授权。</li>
+      <li>不要在页面创建阶段执行耗时网络请求，先显示界面，再异步加载数据。</li>
+    </ul>
+
+    <h2 id="troubleshooting">常见问题</h2>
+    <h3>弹窗不显示</h3>
+    <p>可能当前没有 Activity Context。尝试使用 <code>get_current_context(prefer_activity=True)</code>，或改用悬浮窗/Toast。</p>
+    <h3>界面卡住</h3>
+    <p>不要在 UI 线程执行耗时循环、网络请求或大文件处理。</p>
+    <h3>打包后悬浮窗不出现</h3>
+    <p>检查独立 APK 的悬浮窗权限，并确认脚本实际执行到了 <code>show()</code>。</p>
+
+    <h2 id="resources">相关资源</h2>
+    <ul>
+      <li><a href="python_docs.html#wumin-ui">主文档 - wumin_ui 章节</a></li>
+      <li><a href="apk_build_guide.html">打包 APK 指南</a></li>
+      <li><a href="troubleshooting.html">故障排查指南</a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const codeBlock = button.closest('.code-block');
+    const code = codeBlock.querySelector('pre code').textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = '已复制';
+      button.style.background = 'var(--ok)';
+      button.style.color = '#fff';
+      button.style.borderColor = 'var(--ok)';
+    } catch (error) {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => {
+      button.textContent = '复制';
+      button.style.background = '';
+      button.style.color = '';
+      button.style.borderColor = '';
+    }, 1500);
+  });
+});
+</script>
+</body>
+</html>

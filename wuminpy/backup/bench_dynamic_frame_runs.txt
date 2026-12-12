@@ -1,0 +1,48 @@
+
+==== BRIDGE BENCH [dynamic_frame1]  (us/call) ====
+  static_noargs       1.842
+  static_int2         1.578
+  static_field        1.195
+  instance_noargs     2.155
+  instance_str        3.167
+  constructor         4.165
+  list_add            3.118
+  object_return       3.581
+  static_float        1.463
+  ctor_string         5.425
+  many_args_objects   29.032
+saved: backup/bench_dynamic_frame1.json
+BENCH_JSON={"static_noargs": 1.842, "static_int2": 1.578, "static_field": 1.195, "instance_noargs": 2.155, "instance_str": 3.167, "constructor": 4.165, "list_add": 3.118, "object_return": 3.581, "static_float": 1.463, "ctor_string": 5.425, "many_args_objects": 29.032}
+RUN=0
+
+==== BRIDGE BENCH [dynamic_frame2]  (us/call) ====
+  static_noargs       1.860
+  static_int2         1.585
+  static_field        1.188
+  instance_noargs     2.058
+  instance_str        3.125
+  constructor         4.186
+  list_add            3.111
+  object_return       3.622
+  static_float        1.476
+  ctor_string         5.917
+  many_args_objects   29.288
+saved: backup/bench_dynamic_frame2.json
+BENCH_JSON={"static_noargs": 1.86, "static_int2": 1.585, "static_field": 1.188, "instance_noargs": 2.058, "instance_str": 3.125, "constructor": 4.186, "list_add": 3.111, "object_return": 3.622, "static_float": 1.476, "ctor_string": 5.917, "many_args_objects": 29.288}
+RUN=0
+
+==== BRIDGE BENCH [dynamic_frame3]  (us/call) ====
+  static_noargs       1.866
+  static_int2         1.596
+  static_field        1.183
+  instance_noargs     2.068
+  instance_str        3.164
+  constructor         4.189
+  list_add            3.247
+  object_return       3.626
+  static_float        1.462
+  ctor_string         5.446
+  many_args_objects   29.120
+saved: backup/bench_dynamic_frame3.json
+BENCH_JSON={"static_noargs": 1.866, "static_int2": 1.596, "static_field": 1.183, "instance_noargs": 2.068, "instance_str": 3.164, "constructor": 4.189, "list_add": 3.247, "object_return": 3.626, "static_float": 1.462, "ctor_string": 5.446, "many_args_objects": 29.12}
+RUN=0

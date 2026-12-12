@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ai_code_block_bg">#1E1E2E</color>
+    <color name="ai_code_block_text">#CDD6F4</color>
+    <color name="ai_code_block_result">#A6E3A1</color>
+</resources>

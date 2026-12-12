@@ -1,0 +1,290 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 圆形图片 -->
+    <style name="circleImageStyle" parent="Theme.Material3.Dark.NoActionBar" tools:ignore="ResourceName">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+    <!-- 别名：指向设计规范 v0.1 的字号阶梯（docs/design-system.md §2.2）。
+         新代码请直接引用 TextAppearance.Wuminpy.*，这两个名字只为兼容存量布局保留。 -->
+    <style name="AppToolbarTitle" parent="TextAppearance.Wuminpy.Title" tools:ignore="ResourceName" />
+
+    <style name="AppNavLabel" parent="TextAppearance.Wuminpy.Label" tools:ignore="ResourceName">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="AppNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator" tools:ignore="ResourceName">
+        <item name="android:color">?attr/colorPrimaryContainer</item>
+    </style>
+
+    <!--
+        ScreenHeader（设计规范 §3.1）—— 一级页页头。页面身份由顶栏负责，
+        这里只有「图标 + 一句话说明」，右侧留给该页自己的操作。
+        抽成 style 而不是 <include>：include 无法给内部控件传参（每页图标和文案不同），
+        而 style 能让三页的边距/尺寸只有一个来源。三页结构统一为
+        [icon][desc][操作]，需要时用 tools:ignore 保持 lint 安静。
+    -->
+    <style name="Widget.Wuminpy.ScreenHeader" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingTop">@dimen/space_12</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:paddingBottom">@dimen/space_8</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ScreenHeaderIcon" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_gravity">center_vertical</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ScreenHeaderDesc" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">@dimen/space_12</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Caption</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!--
+        StatusChip（设计规范 §3.5）—— 只读状态/分类标签，不承载动作。
+
+        用 minHeight 而不是固定 height：规范写「高 28dp」，但固定高度在系统字号
+        放大时会把文字裁掉。minHeight 既守住 28dp 的视觉基准，又允许文字撑高。
+
+        语义色改由 drawable 提供（app_bg_chip_neutral / app_bg_chip_active）：
+        需要按运行状态换色时，在代码里同时 setBackgroundResource 和 setTextColor，
+        两者必须成对改，否则会出现亮色文字压在亮色底上。
+    -->
+    <style name="Widget.Wuminpy.StatusChip" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">28dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">@dimen/space_12</item>
+        <item name="android:paddingEnd">@dimen/space_12</item>
+        <item name="android:background">@drawable/app_bg_chip_neutral</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Label</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!--
+        StatTile（设计规范 §3.6）—— 引擎页三块统计。
+
+        规范禁止把统计数字染成绿/橙去讲"正常/警告"：数字本身是中性信息，一律 onSurface；
+        真要表达状态，交给旁边的 StatusChip。改造前三块分别是紫/绿/橙，
+        其中绿色和橙色没有任何语义依据，只是"三个块要有点颜色"。
+    -->
+    <style name="Widget.Wuminpy.StatTile" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">86dp</item>
+        <item name="android:layout_margin">@dimen/space_4</item>
+        <item name="android:layout_weight">1</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="cardCornerRadius">@dimen/radius_16</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="Widget.Wuminpy.StatTileContent" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/space_12</item>
+    </style>
+
+    <style name="Widget.Wuminpy.StatTileValue" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="Widget.Wuminpy.StatTileLabel" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_4</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Caption</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!--
+        EmptyState（设计规范 §3.7）—— 列表空态。
+
+        用 style 而不是 <include>，理由同 ScreenHeader：每处的图标和两行文案都不同。
+        使用处需要额外覆盖高度（列表为空时铺满剩余空间）。
+        图标默认 gone：容器自己控制可见性，避免空态容器隐藏了图标却仍占位。
+    -->
+    <style name="Widget.Wuminpy.EmptyState" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/space_24</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <style name="Widget.Wuminpy.EmptyStateIcon" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:alpha">0.55</item>
+        <item name="android:contentDescription">@null</item>
+        <item name="android:tint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.Wuminpy.EmptyStateTitle" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_12</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.ItemTitle</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="Widget.Wuminpy.EmptyStateDesc" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_4</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Caption</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!--
+        ListRow（设计规范 §3.3）—— 文件浏览器三页共用的一行。
+
+        原先 首页/例子/reflow 各自手写一份布局，id 一致但参数已经漂移：
+        行高 72 vs 76dp、圆角 18 vs 8dp、图标框 44 vs 48dp、描边色用了两套
+        （theme_outline_soft / app_outline_variant）。现在只有 item_file_row.xml
+        一份布局 + 这一组样式。
+
+        已知取舍：两个 trailing（▶ 与 ⋮）保留，因为代码里没有任何长按菜单
+        （grep setOnLongClickListener 在 ui/ 下为 0 处），合并会直接丢掉
+        重命名/删除入口；所以按钮维持 38dp，低于 48dp 热区下限。
+        要修这条得先补长按菜单，属于行为改动，不在视觉切片里做。
+    -->
+    <style name="Widget.Wuminpy.ListRow" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_4</item>
+        <item name="android:layout_marginBottom">@dimen/space_6</item>
+        <item name="android:minHeight">@dimen/row_double</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="cardCornerRadius">@dimen/radius_16</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowContent" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingTop">@dimen/space_6</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:paddingBottom">@dimen/space_6</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowIconFrame" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+    </style>
+
+    <!-- 描边容器由 BaseFileBrowserFragment 按主题 accent 现画（GradientDrawable） -->
+    <style name="Widget.Wuminpy.ListRowIconSlot" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_gravity">center</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowIconImage" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:contentDescription">@null</item>
+        <item name="android:padding">9dp</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowTextColumn" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/space_12</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowTitle" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.ItemTitle</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowSubtitle" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Caption</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.Wuminpy.ListRowActionButton" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">38dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">9dp</item>
+    </style>
+
+    <!--
+        SectionCard（设计规范 §3.4）—— 设置页的分组卡片。
+
+        改造前同一页面上有 5 张同角色卡片，底色却是两套：3 张 app_surface_container
+        （浅紫）、2 张 colorSurface（白），圆角统一但视觉上像两个体系。
+        收成一个样式后，底色只由这里决定。
+
+        圆角 8dp → radius_16 也是按规范来的：8dp 圆角配 12dp 内边距显得方，
+        和列表行的 16dp 不在一个语汇里。
+    -->
+    <style name="Widget.Wuminpy.SectionCard" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="cardCornerRadius">@dimen/radius_16</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!--
+        SectionInput（设计规范 §3.4）—— 设置页的输入框。
+
+        为什么要显式指定 boxStrokeColor：M2 的 OutlinedBox 默认描边是从
+        colorOnSurface 派生并压过 alpha 的，压在 app_surface_container 上实测只有
+        2.31:1（截图采样），低于 WCAG 1.4.11 对 UI 组件边界要求的 3:1。
+        改成 theme_outline(#7C7A80) 后为 3.84:1。
+    -->
+    <style name="Widget.Wuminpy.SectionInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox" tools:ignore="ResourceName">
+        <item name="boxStrokeColor">@color/theme_outline</item>
+    </style>
+</resources>

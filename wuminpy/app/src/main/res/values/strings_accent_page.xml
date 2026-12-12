@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accent_page_title">配色方案</string>
+    <string name="accent_section_day">日间模式</string>
+    <string name="accent_section_night">夜间模式</string>
+    <string name="accent_hint">选中的颜色会立即生效；日间与夜间各自独立保存。</string>
+    <string name="accent_night_hint">当前是夜间模式，建议在「夜间模式」一栏里挑色。</string>
+    <string name="accent_applied">已应用</string>
+    <string name="accent_selected_mark">✓</string>
+    <string name="bg_section_day">日间背景</string>
+    <string name="bg_section_night">夜间背景</string>
+</resources>

@@ -1,0 +1,38 @@
+{
+  "name": "search_content",
+  "description": "在目录中递归搜索文件内容，返回匹配行及其位置。类似 grep -rn。支持正则表达式，自动跳过 node_modules/.git/build 等目录。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "description": "要搜索的文本或正则表达式"
+      },
+      "path": {
+        "type": "string",
+        "description": "搜索的根目录，默认为 /sdcard/pyscripts",
+        "default": "/sdcard/pyscripts"
+      },
+      "glob": {
+        "type": "string",
+        "description": "文件名过滤（可选），如 '*.py' 或 '*.kt'"
+      },
+      "context": {
+        "type": "integer",
+        "description": "匹配行周围的上下文行数，默认 0",
+        "default": 0
+      },
+      "case_sensitive": {
+        "type": "boolean",
+        "description": "是否区分大小写，默认 false",
+        "default": false
+      }
+    },
+    "required": ["pattern"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "search_content"
+  }
+}

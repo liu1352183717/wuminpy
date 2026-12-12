@@ -1,0 +1,50 @@
+<resources>
+    <style name="code_symbol_button" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:focusable">false</item>
+        <item name="android:focusableInTouchMode">false</item>
+        <item name="cornerRadius">0dp</item>
+    </style>
+
+    <style name="code_toolbar_button" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="minWidth">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:focusable">false</item>
+        <item name="android:focusableInTouchMode">false</item>
+        <item name="iconGravity">textTop</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">@dimen/code_toolbar_icon</item>
+        <item name="iconTint">@color/code_button_icon_color</item>
+        <item name="android:textColor">@color/code_button_icon_color</item>
+        <item name="android:textSize">@dimen/code_toolbar_text</item>
+        <item name="cornerRadius">0dp</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+    </style>
+
+    <!--
+        编辑器专用主题：状态栏/导航栏透明，窗口背景用容器色，
+        让状态栏与自绘顶栏取同一个底色（玻璃/夜间下不再出现两段色带）。
+    -->
+    <style name="Theme.Wuminpy.Editor" parent="Theme.Wuminpy.NoActionBar">
+        <item name="android:windowBackground">@color/effect_glass_solid</item>
+        <item name="colorPrimary">@color/effect_glass_solid</item>
+        <item name="colorPrimaryVariant">@color/effect_glass_solid</item>
+        <item name="colorPrimaryDark">@color/effect_glass_solid</item>
+        <item name="android:statusBarColor">@color/effect_glass_solid</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+</resources>

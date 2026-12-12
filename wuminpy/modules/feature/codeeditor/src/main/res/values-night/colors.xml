@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="code_button_icon_color_normal">#FFFFFFFF</color>
+    <color name="code_tree_guide">#4B4652</color>
+    <color name="code_button_icon_color_disabled">#61FFFFFF</color>
+</resources>

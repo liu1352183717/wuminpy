@@ -1,0 +1,7 @@
+#!/data/user/0/com.wumin.wuminpy/files/usr/bin/python3
+import sys
+from pylint import run_pylint
+
+if __name__ == '__main__':
+    sys.argv[0] = sys.argv[0].removesuffix('.exe')
+    sys.exit(run_pylint())

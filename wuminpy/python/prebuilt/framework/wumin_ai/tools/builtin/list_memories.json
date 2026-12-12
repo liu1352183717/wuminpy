@@ -1,0 +1,25 @@
+{
+  "name": "list_memories",
+  "description": "列出所有已保存的记忆，默认合并键值记忆和向量记忆；可按分类过滤。tag 过滤仅适用于键值记忆。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "category": {
+        "type": "string",
+        "description": "分类过滤（可选），如 'user_pref'，留空列出全部",
+        "default": ""
+      },
+      "tag": {
+        "type": "string",
+        "description": "标签过滤，仅查询键值记忆",
+        "default": ""
+      }
+    },
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "wumin_ai.tools.builtin_helpers",
+    "function": "list_memories"
+  }
+}

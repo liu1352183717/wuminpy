@@ -1,0 +1,189 @@
+== 桥接验证 20261210-115943-93b6cc5（mode=suite）
+   设备：Redmi Note 7 Pro / Android 10 (API 29) / arm64-v8a
+   应用：com.wumin.wuminpy ? (?)   git：93b6cc5 [dirty]
+-- MCP 工具层
+  PASS    tools_present                  78 tools
+  PASS    shell_eval                     shell
+  PASS    app_eval                       app
+  PASS    session_state                  7
+  PASS    java_call_field                29
+  PASS    java_call_method               7
+  PASS    java_call_long                 ff
+  PASS    java_call_ctor                 {'ref': 'OBJREF:java.util.ArrayList@0x3026', 'repr': '<JavaO
+  PASS    java_call_error                AttributeError: Java Class 'java.lang.Math' has no static attribute 'nope'
+  PASS    python_run                     标记文件已生成
+  PASS    timeout                        timeout=True
+  PASS    recover_after_timeout          alive
+  PASS    big_output                     100001 chars
+  PASS    concurrent_java_call           [True, True, True, True, True]
+  PASS    script_pool                    slots=5 busy=0 free=5
+  PASS    pool_release                   busy=0 free=5
+  PASS    clipboard                      'wuminpy-clip-test'
+  PASS    notify                         4654
+  PASS    apps_list                      com.htetznaing.adbotg,me.bmax.apatch
+  SKIP    download                       依赖外网，未加 --allow-net
+  PASS    events_wait                    selftest_event
+  PASS    events_recent                  count=3
+  PASS    trigger_add                    1796878803653
+  PASS    trigger_list                   count=1
+  PASS    trigger_run                    1f7cd71c-8764-43a9-985c-4ee1036d2024
+  PASS    trigger_remove                 count=0
+  PASS    record_roundtrip               steps=0
+-- 套件 core
+      [core]      0.00s  start
+      [core]      0.01s  == run static_method_int
+      [core]      0.01s  static_method_int ok 2.8ms
+      [core]      0.01s  == run static_method_float
+      [core]      0.01s  static_method_float ok 0.9ms
+      [core]      0.01s  == run static_field
+      [core]      0.02s  static_field ok 0.6ms
+      [core]      0.02s  == run static_field_str
+      [core]      0.02s  static_field_str ok 1.1ms
+      [core]      0.02s  == run nested_via_import
+      [core]      0.02s  nested_via_import ok 4.0ms
+      [core]      0.02s  == run ctor_instance_method
+      [core]      0.02s  ctor_instance_method ok 2.9ms
+      [core]      0.02s  == run instance_mutate
+      [core]      0.03s  instance_mutate ok 2.3ms
+      [core]      0.03s  == run instance_field_get
+      [core]      0.03s  instance_field_get ok 0.9ms
+      [core]      0.03s  == run instance_field_set
+      [core]      0.03s  instance_field_set ok 0.1ms
+      [core]      0.03s  == run overload_int
+      [core]      0.03s  overload_int ok 2.0ms
+      [core]      0.03s  == run overload_float
+      [core]      0.03s  overload_float ok 1.0ms
+      [core]      0.03s  == run overload_bool
+      [core]      0.03s  overload_bool ok 0.8ms
+      [core]      0.03s  == run java_exception
+      [core]      0.03s  java_exception ok 2.4ms
+      [core]      0.03s  == run null_arg
+      [core]      0.03s  null_arg ok 0.8ms
+      [core]      0.03s  == run null_result
+      [core]      0.04s  null_result ok 1.1ms
+      [core]      0.04s  == run char_array
+      [core]      0.04s  char_array ok 1.8ms
+      [core]      0.04s  == run bytes_1mb
+      [core]      0.04s  bytes_1mb ok 2.7ms
+      [core]      0.04s  == run unicode_len_java
+      [core]      0.04s  unicode_len_java ok 0.8ms
+      [core]      0.04s  == run unicode_len_py
+      [core]      0.04s  unicode_len_py ok 0.8ms
+      [core]      0.04s  == run string_roundtrip
+      [core]      0.04s  string_roundtrip ok 1.0ms
+      [core]      0.04s  == run equals
+      [core]      0.04s  equals ok 1.1ms
+      [core]      0.04s  == run to_string
+      [core]      0.05s  to_string ok 0.5ms
+      [core]      0.05s  == run instanceof
+      [core]      0.05s  instanceof ok 0.0ms
+      [core]      0.05s  == run static_members
+      [core]      0.05s  static_members ok 0.1ms
+      [core]      0.05s  == run android_context
+      [core]      0.07s  android_context ok 24.7ms
+      [core]      0.07s  == run run_on_ui_thread
+      [core]      0.33s  run_on_ui_thread ok 262.9ms
+      [core]      0.33s  == run python_proxy_runnable
+      [core]      0.34s  python_proxy_runnable ok 5.0ms
+      [core]      0.34s  == run python_proxy_comparator
+      [core]      0.39s  python_proxy_comparator ok 51.6ms
+      [core]      0.39s  == run release_object
+      [core]      0.39s  release_object ok 0.0ms
+      [core]      0.39s  == run err_missing_class
+      [core]      0.39s  err_missing_class ok 0.5ms
+      [core]      0.39s  == run err_missing_method
+      [core]      0.39s  err_missing_method ok 0.0ms
+      [core]      0.39s  == run err_bad_arg_type
+      [core]      0.39s  err_bad_arg_type ok 1.4ms
+      [core]      0.39s  == run array_to_py
+      [core]      0.39s  array_to_py ok 0.3ms
+      [core]      0.39s  == run byte_write
+      [core]      0.39s  byte_write ok 0.1ms
+      [core]      0.39s  == run static_field_bool
+      [core]      0.39s  static_field_bool ok 0.6ms
+      [core]      0.39s  == run string_format_unicode
+      [core]      0.39s  string_format_unicode ok 0.1ms
+      [core]      0.39s  == run object_identity
+      [core]      0.39s  object_identity ok 0.1ms
+      [core]      0.39s  == run collection_size
+      [core]      0.40s  collection_size ok 0.9ms
+      [core]      0.40s  == 汇总
+      [core]      0.40s  end ok
+  PASS    core                           38/38  2.8s
+-- 套件 proxy
+      [proxy]     0.00s  start
+      [proxy]     0.01s  == run wrong_signature
+      [proxy]     0.02s  wrong_signature ok 8.3ms
+      [proxy]     0.02s  == run wrong_return_type
+      [proxy]     0.02s  wrong_return_type ok 1.6ms
+      [proxy]     0.02s  == run systemexit_in_override
+      [proxy]     0.02s  systemexit_in_override ok 3.5ms
+      [proxy]     0.02s  == run extend_final_class
+      [proxy]     0.07s  extend_final_class ok 43.6ms
+      [proxy]     0.07s  == run instantiate_interface
+      [proxy]     0.07s  instantiate_interface ok 0.2ms
+      [proxy]     0.07s  == run two_concrete_bases
+      [proxy]     0.08s  two_concrete_bases ok 15.5ms
+      [proxy]     0.08s  == run null_from_tostring
+      [proxy]     0.09s  null_from_tostring ok 7.1ms
+      [proxy]     0.09s  == run overloaded_override
+      [proxy]     0.11s  overloaded_override ok 22.5ms
+      [proxy]     0.11s  == run superclass_fields
+      [proxy]     0.12s  superclass_fields ok 5.7ms
+      [proxy]     0.12s  == run instanceof_check
+      [proxy]     0.12s  instanceof_check ok 0.6ms
+      [proxy]     0.12s  == run proxy_after_gc
+      [proxy]     0.13s  proxy_after_gc ok 7.6ms
+      [proxy]     0.13s  == run reentrant_super
+      [proxy]     0.13s  reentrant_super ok 2.7ms
+      [proxy]     0.13s  == run multi_thread_callbacks
+      [proxy]     0.13s  multi_thread_callbacks ok 4.0ms
+      [proxy]     0.13s  == run unknown_method
+      [proxy]     0.13s  unknown_method ok 0.1ms
+      [proxy]     0.13s  == run pass_proxy_around
+      [proxy]     0.13s  pass_proxy_around ok 1.1ms
+      [proxy]     0.14s  end ok
+  PASS    proxy                          15/15  1.1s
+-- 套件 brutal
+      [brutal]    0.00s  start
+      [brutal]    0.01s  == run type_long_max
+      [brutal]    0.01s  type_long_max ok 0.7ms
+      [brutal]    0.01s  == run type_short_neg
+      [brutal]    0.01s  type_short_neg ok 0.9ms
+      [brutal]    0.01s  == run type_byte_neg
+      [brutal]    0.01s  type_byte_neg ok 0.8ms
+      [brutal]    0.01s  == run type_char
+      [brutal]    0.01s  type_char ok 1.4ms
+      [brutal]    0.01s  == run type_float_nan
+      [brutal]    0.01s  type_float_nan ok 1.8ms
+      [brutal]    0.01s  == run type_double_inf
+      [brutal]    0.01s  type_double_inf ok 1.7ms
+      [brutal]    0.01s  == run type_bigdecimal
+      [brutal]    0.02s  type_bigdecimal ok 2.4ms
+      [brutal]    0.02s  == run static_setter
+      [brutal]    0.02s  static_setter ok 0.5ms
+      [brutal]    0.02s  == run churn_20k_objects
+      [brutal]    1.53s  churn_20k_objects ok 1508.1ms
+      [brutal]    1.53s  == run class_lookup_us
+      [brutal]    1.53s  class_lookup_us ok 2.4ms
+      [brutal]    1.53s  == run bytes_10mb
+      [brutal]    1.55s  bytes_10mb ok 22.4ms
+      [brutal]    1.55s  == run string_2mb
+      [brutal]    1.56s  string_2mb ok 8.7ms
+      [brutal]    1.56s  == run proxy_java_threads_4
+      [brutal]    1.57s  proxy_java_threads_4 ok 9.2ms
+      [brutal]    1.57s  == run proxy_java_thread_500
+      [brutal]    1.57s  proxy_java_thread_500 ok 1.4ms
+      [brutal]    1.57s  == run bridge_after_callback
+      [brutal]    1.57s  bridge_after_callback ok 0.0ms
+      [brutal]    1.57s  == run proxy_200_gc
+      [brutal]    1.67s  proxy_200_gc ok 101.7ms
+      [brutal]    1.67s  == run loop_20k_calls
+      [brutal]    1.71s  loop_20k_calls ok 38.5ms
+      [brutal]    1.71s  end ok
+  PASS    brutal                         17/17  2.8s
+  PASS    script_crash_isolated          崩溃后池子自愈，脚本仍可执行（busy=2，崩溃于 3.0s）
+
+==== 汇总 20261210-115943-93b6cc5 ====
+   PASS 30 / FAIL 0 / TIMEOUT 0 / ERROR 0 / SKIP 1 / INFO 0  共 31
+   报告：C:\Users\13521\AppData\Local\Temp\wumin_verify_20261210-115943-93b6cc5.json

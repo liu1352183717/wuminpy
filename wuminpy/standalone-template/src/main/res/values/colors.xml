@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="script_bg">#FAF8FF</color>
+    <color name="script_surface">#FFFFFF</color>
+    <color name="script_surface_variant">#F1EEF8</color>
+    <color name="script_outline">#D7D1E2</color>
+    <color name="script_primary">#4F46E5</color>
+    <color name="script_primary_dark">#3730A3</color>
+    <color name="script_on_primary">#FFFFFF</color>
+    <color name="script_text">#1B1B21</color>
+    <color name="script_text_secondary">#5F5D68</color>
+    <color name="script_success">#168254</color>
+    <color name="script_error">#BA1A1A</color>
+    <color name="script_log_bg">#171821</color>
+    <color name="script_log_text">#DDE1FF</color>
+    <color name="script_log_muted">#AEB3D6</color>
+</resources>

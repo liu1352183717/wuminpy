@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    玻璃效果的颜色 token（日间）。见 docs/effect-system-plan.md §4.1a / §4.1b。
+    两套配方不要混用：
+      effect_glass_surface / _container / _container_high  用于页内卡片（配方 A，白 62–82%）
+      effect_glass_panel_tint                              用于抓帧磨砂叠白（配方 B，白 10–20%）
+-->
+<resources>
+    <!-- 配方 A：页内磨砂面 -->
+    <color name="effect_glass_surface">#86FFFFFF</color>        <!-- 白 53%（实测 62% 在浅背景上仍显白） -->
+    <color name="effect_glass_container">#B8FFFFFF</color>      <!-- 白 72% -->
+    <color name="effect_glass_container_high">#D1FFFFFF</color> <!-- 白 82% -->
+
+    <!-- 发丝与高光 -->
+    <color name="effect_glass_outline">#24A34E6E</color>        <!-- 紫 14% -->
+    <color name="effect_glass_highlight">#8CFFFFFF</color>      <!-- 白 55% -->
+
+    <!-- 配方 B：抓帧磨砂叠白（模糊后再叠，不是盖住） -->
+    <color name="effect_glass_panel_tint">#17FFFFFF</color>     <!-- 白 9%（16% 时背后内容被压得看不出） -->
+
+    <!-- 抓帧兜底底色：抓不到内容时铺这个，避免一片黑 -->
+    <color name="effect_glass_capture_base">#FAF6FE</color>
+    <!-- 弹出菜单底板：玻璃下也不能全透，否则菜单文字压在内容上读不了 -->
+    <color name="effect_popup_bg">#F7FBFAFD</color>
+    <!-- 高对比效果：纯色不透明面 + 加深描边。表面亮度与默认效果同一档，
+         所以不需要改文字色，日夜仍然正交。 -->
+    <color name="effect_contrast_base">#FFFFFFFF</color>
+    <color name="effect_contrast_surface">#FFFFFFFF</color>
+    <color name="effect_contrast_container">#FFF2F2F2</color>
+    <color name="effect_contrast_container_high">#FFE4E4E4</color>
+    <color name="effect_contrast_outline">#FF6B5F79</color>
+    <color name="effect_glass_solid">#F7F1FD</color>
+</resources>
+

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name="com.wumin.codeeditor.EditorActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.Wuminpy.Editor"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.wumin.codeeditor.LogActivity"
+            android:theme="@style/Theme.Wuminpy.NoActionBar" />
+        <activity
+            android:name="com.wumin.codeeditor.CrashLogActivity"
+            android:theme="@style/Theme.Wuminpy.NoActionBar" />
+        <activity android:name="com.wumin.codeeditor.HistoryActivity" />
+        <activity
+            android:name="com.wumin.codeeditor.LspConfigActivity"
+            android:theme="@style/Theme.Wuminpy.NoActionBar" />
+
+    </application>
+</manifest>

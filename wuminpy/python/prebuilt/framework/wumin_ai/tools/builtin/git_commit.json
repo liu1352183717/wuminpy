@@ -1,0 +1,23 @@
+{
+  "name": "git_commit",
+  "description": "暂存所有工作区变更并提交到 Git 仓库。请提供有意义的提交信息。此操作会修改仓库，请谨慎使用。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "Git 仓库根目录路径，留空则自动使用编辑器当前打开的仓库"
+      },
+      "message": {
+        "type": "string",
+        "description": "提交信息（commit message），不能为空"
+      }
+    },
+    "required": ["message"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.git_helpers",
+    "function": "git_commit"
+  }
+}

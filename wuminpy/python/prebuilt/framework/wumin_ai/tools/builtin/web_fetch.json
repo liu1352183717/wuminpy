@@ -1,0 +1,25 @@
+{
+  "name": "web_fetch",
+  "description": "下载网页 URL 并提取纯文本内容（去除 HTML 标签、脚本、样式）。支持 http/https。内容超过 10000 字符会自动截断。注意：如果返回 403、404、超时或内容为空，说明该网站有防抓取机制，请立即停止重试该 URL，并尝试阅读 web_search 提供的其他来源网页。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "要抓取的网页 URL（http:// 或 https://）"
+      },
+      "focus_keyword": {
+        "type": "string",
+        "description": "（可选）如果明确知道要找什么，提供一个核心词，工具将优先返回包含该词前后的相关段落，有效节省阅读时间。"
+      }
+    },
+    "required": [
+      "url"
+    ]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.web_helpers",
+    "function": "web_fetch"
+  }
+}

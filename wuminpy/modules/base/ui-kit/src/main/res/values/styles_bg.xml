@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  背景预设的 ThemeOverlay：只覆盖表面类属性，主色由 ThemeOverlay.Wuminpy.Accent.* 负责。
+  每个档位的前景（on_surface / variant / on_secondary）走自己的颜色名，
+  这样同一个 overlay 在日/夜分别取到「浅底深字 / 深底浅字」两套值。
+-->
+<resources>
+    <style name="ThemeOverlay.Wuminpy.Bg.Cream" parent="">
+        <item name="colorSurface">@color/bg_cream_surface</item>
+        <item name="colorSurfaceContainer">@color/bg_cream_container</item>
+        <item name="colorSurfaceContainerHigh">@color/bg_cream_container_high</item>
+        <item name="colorOnSurface">@color/bg_cream_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/bg_cream_on_surface_variant</item>
+        <item name="colorSecondaryContainer">@color/bg_cream_container_high</item>
+        <item name="colorOnSecondaryContainer">@color/bg_cream_on_surface</item>
+        <item name="android:colorBackground">@color/bg_cream_background</item>
+        <item name="colorSurfaceVariant">@color/bg_cream_surface_variant</item>
+        <item name="colorOutline">@color/bg_cream_outline</item>
+        <item name="colorSurfaceContainerLow">@color/bg_cream_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/bg_cream_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/bg_cream_container_highest</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Bg.Grey" parent="">
+        <item name="colorSurface">@color/bg_grey_surface</item>
+        <item name="colorSurfaceContainer">@color/bg_grey_container</item>
+        <item name="colorSurfaceContainerHigh">@color/bg_grey_container_high</item>
+        <item name="colorOnSurface">@color/bg_grey_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/bg_grey_on_surface_variant</item>
+        <item name="colorSecondaryContainer">@color/bg_grey_container_high</item>
+        <item name="colorOnSecondaryContainer">@color/bg_grey_on_surface</item>
+        <item name="android:colorBackground">@color/bg_grey_background</item>
+        <item name="colorSurfaceVariant">@color/bg_grey_surface_variant</item>
+        <item name="colorOutline">@color/bg_grey_outline</item>
+        <item name="colorSurfaceContainerLow">@color/bg_grey_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/bg_grey_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/bg_grey_container_highest</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Bg.Lavender" parent="">
+        <item name="colorSurface">@color/bg_lavender_surface</item>
+        <item name="colorSurfaceContainer">@color/bg_lavender_container</item>
+        <item name="colorSurfaceContainerHigh">@color/bg_lavender_container_high</item>
+        <item name="colorOnSurface">@color/bg_lavender_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/bg_lavender_on_surface_variant</item>
+        <item name="colorSecondaryContainer">@color/bg_lavender_container_high</item>
+        <item name="colorOnSecondaryContainer">@color/bg_lavender_on_surface</item>
+        <item name="android:colorBackground">@color/bg_lavender_background</item>
+        <item name="colorSurfaceVariant">@color/bg_lavender_surface_variant</item>
+        <item name="colorOutline">@color/bg_lavender_outline</item>
+        <item name="colorSurfaceContainerLow">@color/bg_lavender_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/bg_lavender_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/bg_lavender_container_highest</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Bg.Ink" parent="">
+        <item name="colorSurface">@color/bg_ink_surface</item>
+        <item name="colorSurfaceContainer">@color/bg_ink_container</item>
+        <item name="colorSurfaceContainerHigh">@color/bg_ink_container_high</item>
+        <item name="colorOnSurface">@color/bg_ink_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/bg_ink_on_surface_variant</item>
+        <item name="colorSecondaryContainer">@color/bg_ink_container_high</item>
+        <item name="colorOnSecondaryContainer">@color/bg_ink_on_surface</item>
+        <item name="android:colorBackground">@color/bg_ink_background</item>
+        <item name="colorSurfaceVariant">@color/bg_ink_surface_variant</item>
+        <item name="colorOutline">@color/bg_ink_outline</item>
+        <item name="colorSurfaceContainerLow">@color/bg_ink_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/bg_ink_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/bg_ink_container_highest</item>
+    </style>
+
+    <style name="ThemeOverlay.Wuminpy.Bg.Navy" parent="">
+        <item name="colorSurface">@color/bg_navy_surface</item>
+        <item name="colorSurfaceContainer">@color/bg_navy_container</item>
+        <item name="colorSurfaceContainerHigh">@color/bg_navy_container_high</item>
+        <item name="colorOnSurface">@color/bg_navy_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/bg_navy_on_surface_variant</item>
+        <item name="colorSecondaryContainer">@color/bg_navy_container_high</item>
+        <item name="colorOnSecondaryContainer">@color/bg_navy_on_surface</item>
+        <item name="android:colorBackground">@color/bg_navy_background</item>
+        <item name="colorSurfaceVariant">@color/bg_navy_surface_variant</item>
+        <item name="colorOutline">@color/bg_navy_outline</item>
+        <item name="colorSurfaceContainerLow">@color/bg_navy_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/bg_navy_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/bg_navy_container_highest</item>
+    </style>
+</resources>

@@ -1,0 +1,13 @@
+bench gate: runs=3 threshold=20.0%
+  constructor      base=  4.166 median=  4.425  +6.22% ok
+  ctor_string      base=  5.341 median=  5.591  +4.68% ok
+  instance_noargs  base=  2.199 median=  2.127  -3.27% ok
+  instance_str     base=  3.123 median=  3.159  +1.15% ok
+  list_add         base=  3.124 median=  2.924  -6.40% ok
+  object_return    base=  3.594 median=  3.842  +6.90% ok
+  static_field     base=  1.233 median=  1.204  -2.35% ok
+  static_float     base=  1.494 median=  1.539  +3.01% ok
+  static_int2      base=  1.610 median=  1.657  +2.92% ok
+  static_noargs    base=  1.888 median=  2.031  +7.57% ok
+bench gate: PASS
+saved: backup/bench_gate_ci_pass.json

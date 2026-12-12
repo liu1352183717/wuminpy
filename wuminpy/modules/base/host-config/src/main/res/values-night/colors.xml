@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingDefaultResource,ResourceName">
+    <!-- 基础颜色（夜间模式仍可用，但会被主题覆盖） -->
+    <color name="purple_200">#EADDFF</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="selected_item_bg">#4D2196F3</color>
+    <color name="folder_icon_color">#D8A8BC</color>   <!-- 柔和紫色 -->
+    <color name="file_icon_color">#B0BEC5</color>    <!-- 柔和灰色 -->
+
+    <!-- Material 3 柔和夜间主题 -->
+    <color name="seed">#A391C0</color>
+    <color name="md_theme_dark_primary">#F2A8C4</color>
+    <color name="md_theme_dark_onPrimary">#4A1030</color>
+    <color name="md_theme_dark_primaryContainer">#7B2E4C</color>
+    <color name="md_theme_dark_onPrimaryContainer">#F8D9E4</color>
+    <color name="md_theme_dark_secondary">#B9AECE</color>
+    <color name="md_theme_dark_onSecondary">#2C1F3F</color>
+    <color name="md_theme_dark_secondaryContainer">#4A3F5F</color>
+    <color name="md_theme_dark_onSecondaryContainer">#F2EDF8</color>
+    <color name="md_theme_dark_tertiary">#8ABF8E</color>
+    <color name="md_theme_dark_onTertiary">#1F3A22</color>
+    <color name="md_theme_dark_tertiaryContainer">#3A5C3D</color>
+    <color name="md_theme_dark_onTertiaryContainer">#DCF5DC</color>
+    <color name="md_theme_dark_error">#CF8F8F</color>
+    <color name="md_theme_dark_onError">#3F2A2A</color>
+    <color name="md_theme_dark_errorContainer">#5E3F3F</color>
+    <color name="md_theme_dark_onErrorContainer">#FFDAD6</color>
+    <color name="md_theme_dark_background">#121212</color>           <!-- 深灰背景 -->
+    <color name="md_theme_dark_onBackground">#E6E1E6</color>         <!-- 暖灰文字 -->
+    <color name="md_theme_dark_surface">#1E1C1A</color>              <!-- 略亮于背景 -->
+    <color name="md_theme_dark_onSurface">#E6E1E6</color>
+    <color name="md_theme_dark_surfaceVariant">#2D2B2A</color>
+    <color name="md_theme_dark_onSurfaceVariant">#CAC4D0</color>
+    <color name="md_theme_dark_outline">#938F99</color>
+
+    <!-- 语义色 token 的夜间映射，名称与 values/colors.xml 一一对应 -->
+    <color name="theme_primary">@color/md_theme_dark_primary</color>
+    <color name="theme_on_primary">@color/md_theme_dark_onPrimary</color>
+    <color name="theme_primary_container">@color/md_theme_dark_primaryContainer</color>
+    <color name="theme_on_primary_container">@color/md_theme_dark_onPrimaryContainer</color>
+    <color name="theme_secondary">@color/md_theme_dark_secondary</color>
+    <color name="theme_on_secondary">@color/md_theme_dark_onSecondary</color>
+    <color name="theme_secondary_container">@color/md_theme_dark_secondaryContainer</color>
+    <color name="theme_on_secondary_container">@color/md_theme_dark_onSecondaryContainer</color>
+    <color name="theme_tertiary">@color/md_theme_dark_tertiary</color>
+    <color name="theme_on_tertiary">@color/md_theme_dark_onTertiary</color>
+    <color name="theme_tertiary_container">@color/md_theme_dark_tertiaryContainer</color>
+    <color name="theme_on_tertiary_container">@color/md_theme_dark_onTertiaryContainer</color>
+    <color name="theme_error">@color/md_theme_dark_error</color>
+    <color name="theme_on_error">@color/md_theme_dark_onError</color>
+    <color name="theme_error_container">@color/md_theme_dark_errorContainer</color>
+    <color name="theme_on_error_container">@color/md_theme_dark_onErrorContainer</color>
+    <color name="theme_background">@color/md_theme_dark_background</color>
+    <color name="theme_on_background">@color/md_theme_dark_onBackground</color>
+    <color name="theme_surface">@color/md_theme_dark_surface</color>
+    <color name="theme_on_surface">@color/md_theme_dark_onSurface</color>
+    <color name="theme_surface_variant">@color/md_theme_dark_surfaceVariant</color>
+    <color name="theme_on_surface_variant">@color/md_theme_dark_onSurfaceVariant</color>
+    <color name="theme_outline">@color/md_theme_dark_outline</color>
+
+    <!-- 带透明度/渐变的界面色（夜间映射） -->
+    <color name="theme_surface_translucent">#E61E1C1A</color>
+    <color name="theme_outline_soft">#14FFFFFF</color>
+    <color name="theme_divider">#3A3738</color>
+    <color name="theme_ripple">#1AFFFFFF</color>
+    <color name="theme_surface_container">#25232A</color>
+    <color name="theme_surface_container_high">#302D36</color>
+    <color name="theme_outline_variant">#7A4658</color>
+    <color name="theme_frost_start">#FF1E1C1A</color>
+    <color name="theme_frost_end">#FF121212</color>
+    <color name="theme_frost_top">#24FFFFFF</color>
+    <color name="theme_frost_bottom">#00000000</color>
+    <color name="theme_drawer_surface">#F21E1C1A</color>
+</resources>

@@ -1,0 +1,25 @@
+{
+  "name": "directory_tree",
+  "description": "递归列出目录结构，以缩进树形显示。max_depth 控制递归深度（默认 2），自动跳过 .git/node_modules/build 等目录。适合快速了解项目文件组织。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "要列出的目录路径，默认为 /sdcard/pyscripts",
+        "default": "/sdcard/pyscripts"
+      },
+      "max_depth": {
+        "type": "integer",
+        "description": "最大递归深度，默认 2",
+        "default": 2
+      }
+    },
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "directory_tree"
+  }
+}

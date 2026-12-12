@@ -1,0 +1,1002 @@
+{
+  "python": "3.14.0",
+  "optimize": 2,
+  "invalidation": "unchecked-hash",
+  "packages": [
+    "wumin",
+    "wumin_ai",
+    "wumin_auto",
+    "wumin_auto_inspector",
+    "wumin_plugin",
+    "wumin_ui",
+    "wumin_ui2",
+    "wumin_vision",
+    "wumin_ml",
+    "wumin_components",
+    "wumin_agent",
+    "wumin_ocr",
+    "wumin_cv"
+  ],
+  "root_modules": [
+    "wumin\\__init__.pyc",
+    "wumin\\__init__.pyi",
+    "wumin\\android.pyc",
+    "wumin\\android.pyi",
+    "wumin\\bridge.pyi",
+    "wumin\\build_script.pyc",
+    "wumin\\clipboard.pyc",
+    "wumin\\clipboard.pyi",
+    "wumin\\context.pyc",
+    "wumin\\context.pyi",
+    "wumin\\device.pyc",
+    "wumin\\device.pyi",
+    "wumin\\env.pyc",
+    "wumin\\events.pyc",
+    "wumin\\events.pyi",
+    "wumin\\files.pyc",
+    "wumin\\files.pyi",
+    "wumin\\intent.pyc",
+    "wumin\\intent.pyi",
+    "wumin\\java_imports.pyc",
+    "wumin\\javaError.pyi",
+    "wumin\\jtypes.pyi",
+    "wumin\\loader.pyc",
+    "wumin\\notify.pyc",
+    "wumin\\notify.pyi",
+    "wumin\\proxy.pyi",
+    "wumin\\record.pyc",
+    "wumin\\record.pyi",
+    "wumin\\schedule.pyc",
+    "wumin\\schedule.pyi",
+    "wumin_ai\\__init__.pyc",
+    "wumin_ai\\ai_agent.pyc",
+    "wumin_ai\\core\\bridge.pyc",
+    "wumin_ai\\core\\config.pyc",
+    "wumin_ai\\llm\\__init__.pyc",
+    "wumin_ai\\llm\\anthropic_client.pyc",
+    "wumin_ai\\llm\\base.pyc",
+    "wumin_ai\\llm\\gemini_client.pyc",
+    "wumin_ai\\llm\\openai_compat.pyc",
+    "wumin_ai\\llm\\unified_client.pyc",
+    "wumin_ai\\mcp\\__init__.pyc",
+    "wumin_ai\\mcp\\client.pyc",
+    "wumin_ai\\mcp\\server_manager.pyc",
+    "wumin_ai\\mcp\\sse_transport.pyc",
+    "wumin_ai\\mcp\\stdio_transport.pyc",
+    "wumin_ai\\skills\\__init__.pyc",
+    "wumin_ai\\skills\\loader.pyc",
+    "wumin_ai\\tools\\__init__.pyc",
+    "wumin_ai\\tools\\auto_helpers.pyc",
+    "wumin_ai\\tools\\builtin\\check_accessibility.json",
+    "wumin_ai\\tools\\builtin\\click_at.json",
+    "wumin_ai\\tools\\builtin\\clipboard.json",
+    "wumin_ai\\tools\\builtin\\create_tool.json",
+    "wumin_ai\\tools\\builtin\\current_app_info.json",
+    "wumin_ai\\tools\\builtin\\device_info.json",
+    "wumin_ai\\tools\\builtin\\directory_tree.json",
+    "wumin_ai\\tools\\builtin\\dump_screen.json",
+    "wumin_ai\\tools\\builtin\\execute_command.json",
+    "wumin_ai\\tools\\builtin\\find_and_click_text.json",
+    "wumin_ai\\tools\\builtin\\forget.json",
+    "wumin_ai\\tools\\builtin\\git_branch.json",
+    "wumin_ai\\tools\\builtin\\git_commit.json",
+    "wumin_ai\\tools\\builtin\\git_diff.json",
+    "wumin_ai\\tools\\builtin\\git_log.json",
+    "wumin_ai\\tools\\builtin\\git_status.json",
+    "wumin_ai\\tools\\builtin\\glob.json",
+    "wumin_ai\\tools\\builtin\\launch_app_v2.json",
+    "wumin_ai\\tools\\builtin\\list_directory.json",
+    "wumin_ai\\tools\\builtin\\list_memories.json",
+    "wumin_ai\\tools\\builtin\\long_click_at.json",
+    "wumin_ai\\tools\\builtin\\open_accessibility_settings.json",
+    "wumin_ai\\tools\\builtin\\open_app.json",
+    "wumin_ai\\tools\\builtin\\press_key.json",
+    "wumin_ai\\tools\\builtin\\recall.json",
+    "wumin_ai\\tools\\builtin\\remember.json",
+    "wumin_ai\\tools\\builtin\\screenshot.json",
+    "wumin_ai\\tools\\builtin\\scroll_screen.json",
+    "wumin_ai\\tools\\builtin\\search_content.json",
+    "wumin_ai\\tools\\builtin\\search_files.json",
+    "wumin_ai\\tools\\builtin\\subagent.json",
+    "wumin_ai\\tools\\builtin\\swipe_screen.json",
+    "wumin_ai\\tools\\builtin\\type_text.json",
+    "wumin_ai\\tools\\builtin\\web_fetch.json",
+    "wumin_ai\\tools\\builtin\\web_search.json",
+    "wumin_ai\\tools\\builtin_helpers.pyc",
+    "wumin_ai\\tools\\choice_handler.pyc",
+    "wumin_ai\\tools\\dynamic_loader.pyc",
+    "wumin_ai\\tools\\executor.pyc",
+    "wumin_ai\\tools\\git_helpers.pyc",
+    "wumin_ai\\tools\\plan_executor.pyc",
+    "wumin_ai\\tools\\registry.pyc",
+    "wumin_ai\\tools\\review_agent.pyc",
+    "wumin_ai\\tools\\sandbox.pyc",
+    "wumin_ai\\tools\\self_learning.pyc",
+    "wumin_ai\\tools\\subagent.pyc",
+    "wumin_ai\\tools\\todo_tracker.pyc",
+    "wumin_ai\\tools\\vector_utils.pyc",
+    "wumin_ai\\tools\\web_helpers.pyc",
+    "wumin_auto\\__init__.pyc",
+    "wumin_auto\\client.pyc",
+    "wumin_auto\\core.pyc",
+    "wumin_auto\\device.pyc",
+    "wumin_auto\\events.pyc",
+    "wumin_auto\\inspector.pyc",
+    "wumin_auto\\selector.pyc",
+    "wumin_auto_inspector\\__init__.pyc",
+    "wumin_plugin\\__init__.pyc",
+    "wumin_plugin\\async_api.pyc",
+    "wumin_plugin\\dependency.pyc",
+    "wumin_plugin\\enhanced.pyc",
+    "wumin_plugin\\hot_reload.pyc",
+    "wumin_plugin\\permission.pyc",
+    "wumin_ui\\__init__.pyc",
+    "wumin_ui\\__init__.pyi",
+    "wumin_ui\\activity.pyc",
+    "wumin_ui\\activity.pyi",
+    "wumin_ui\\app.pyc",
+    "wumin_ui\\app.pyi",
+    "wumin_ui\\dialogs.pyc",
+    "wumin_ui\\dialogs.pyi",
+    "wumin_ui\\element.pyc",
+    "wumin_ui\\element.pyi",
+    "wumin_ui\\events.pyc",
+    "wumin_ui\\events.pyi",
+    "wumin_ui\\fastbuild.pyc",
+    "wumin_ui\\floating.pyc",
+    "wumin_ui\\floating.pyi",
+    "wumin_ui\\floaty.pyc",
+    "wumin_ui\\floaty.pyi",
+    "wumin_ui\\layoutparams.pyc",
+    "wumin_ui\\layoutparams.pyi",
+    "wumin_ui\\layouts.pyc",
+    "wumin_ui\\layouts.pyi",
+    "wumin_ui\\lazy.pyc",
+    "wumin_ui\\lazy.pyi",
+    "wumin_ui\\lint.pyc",
+    "wumin_ui\\py.typed",
+    "wumin_ui\\state.pyc",
+    "wumin_ui\\state.pyi",
+    "wumin_ui\\utils.pyc",
+    "wumin_ui\\utils.pyi",
+    "wumin_ui\\widgets.pyc",
+    "wumin_ui\\widgets.pyi",
+    "wumin_ui2\\__init__.pyc",
+    "wumin_ui2\\app.pyc",
+    "wumin_ui2\\nodes.pyc",
+    "wumin_ui2\\state.pyc",
+    "wumin_vision\\__init__.pyc",
+    "wumin_ml\\__init__.pyc",
+    "wumin_ml\\fields.pyc",
+    "wumin_ml\\runtime.pyc",
+    "wumin_ml\\yolo.pyc",
+    "wumin_components\\__init__.pyc",
+    "wumin_components\\__main__.pyc",
+    "wumin_components\\manifest.json",
+    "wumin_agent\\__init__.pyc",
+    "wumin_agent\\runner.pyc",
+    "wumin_ocr\\__init__.pyc",
+    "wumin_ocr\\worker.pyc",
+    "wumin_cv\\__init__.pyc",
+    "wumin_cv\\worker.pyc",
+    "wumin_adapt.pyc",
+    "wumin_images.pyc"
+  ],
+  "files": [
+    {
+      "path": "wumin\\__init__.pyc",
+      "sha256": "2b967d9712bf3116194f4d09ec11500c4fc4f896d190d14c8e2efcf3267068bb",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\__init__.pyi",
+      "sha256": "6e056ee5edbc4f8f6993d15e92a8e131d8a0453288df56b0b0cb5af662d5a161",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\android.pyc",
+      "sha256": "797a7c87a0fba32467a3f14e9bc5d5981819419405c2b729d985c226e6d28510",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\android.pyi",
+      "sha256": "7b08157f83a8a9d31cfb61bfeacb3068994ffbf1673affbf576646c552923930",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\bridge.pyi",
+      "sha256": "2f6eae22ced7ff8eb59ba7183cc57d3aed44e291ab7e862d59c06d5f3669e090",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\build_script.pyc",
+      "sha256": "a037c5b573424205b862b6953f342a1d866a66d2b7d9d1cda7f75f1ed23002fe",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\clipboard.pyc",
+      "sha256": "7e2b06a43e3cf8177d015b120fcf95de8bab34efb8114e2a861db5185d36fe65",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\clipboard.pyi",
+      "sha256": "d3edfa0a056eee246ed403541e7e8cfee5a183758c8dfb7d56b7318afee566a6",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\context.pyc",
+      "sha256": "60b010a46fa6b683172be3ec3b7c7c1a7ffaeabf1ef8ac14f1dbab9e58e03eb7",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\context.pyi",
+      "sha256": "038cbf7d84baeaa9318147ace909b53e2b07a4a89e7f5d7c8d51744c7cd77601",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\device.pyc",
+      "sha256": "dd88dd6738409501edc949a8ce03d1fd0d913f9d85c18c3dbad622eedac0eac3",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\device.pyi",
+      "sha256": "efcb902d94bef98f07d6d66e3830454097f2f54e5a72842c20869bd855127427",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\env.pyc",
+      "sha256": "f599e530b2113e356dc3e336e3f707618defebc7eb1b658246a45c55c38096fa",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\events.pyc",
+      "sha256": "8fddad375ebddaad079704dc7fe467e14ebe45f670d018eec997cd77b2e8351c",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\events.pyi",
+      "sha256": "1f0e1f492dad0fe26310a87d49295d4de848e94bc008485d0812238b2a0e4762",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\files.pyc",
+      "sha256": "c553cf7d9fba96392ef6fc277f939e891bbcef8b372dcd1701b8419540a7ed86",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\files.pyi",
+      "sha256": "04f005adaee265c4b19cf26991731107b8ec90809aec8f1d310d096581780676",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\intent.pyc",
+      "sha256": "25fc4049c3988b0b6eeadb201e7a06894481d4fb28292bae845836b1ccfcc2cf",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\intent.pyi",
+      "sha256": "f432f487b1748b0c60484468ded3fb1a20df225d9bb840a92beda7923d781583",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\java_imports.pyc",
+      "sha256": "a98cad66bddf000fc6c6fdf9e443c0224feff98387faabb0bc7fd164a9c00d28",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\javaError.pyi",
+      "sha256": "bd05f6368a59479f83bbf1096919cde1606919b0281abf1026e533c2f18057db",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\jtypes.pyi",
+      "sha256": "357e19617e375348304d5ce156461588dd896c79b3929c346766254c362f458d",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\loader.pyc",
+      "sha256": "31114bb74268f31f784afdc505fbe71761b39f03bbdfcd5da7f6a780799982c7",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\notify.pyc",
+      "sha256": "f11d9101eb5df54930fe7824c7a4b4fba9c7c2ad1131eccdb22fb8d4695089c3",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\notify.pyi",
+      "sha256": "7c34d7ab6211cfdc758a175282419faa3168a47a8aab69d3d5fa8643ed6ce886",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\proxy.pyi",
+      "sha256": "c206e0319e58867520c956fdbd9d802477f852b076ed4c87317028d568d1d26b",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\record.pyc",
+      "sha256": "a604fb271932103f8e5ff9e5ceac1ef5a99ee4c7f0c6b9bd3735ef520a8a6482",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\record.pyi",
+      "sha256": "5b8bc9f615972f4ce1ea68808518f566cd4db5b99aef4855ba73a3bf4f3f26ad",
+      "kind": "data"
+    },
+    {
+      "path": "wumin\\schedule.pyc",
+      "sha256": "1244b6ffe67946b50d61d2c9626a2ba83f3545c6e42fb212852f10dace2937ae",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin\\schedule.pyi",
+      "sha256": "ddd027c92ec26ec654017b15128fbf24c3811dc2bfa98e487ce569fe6a3216c6",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\__init__.pyc",
+      "sha256": "8acee456f9eff28185b35a8197d4bba12aa5b83d87945a178c37607e3e9b76ad",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\ai_agent.pyc",
+      "sha256": "cb028a2ad88b7be22791a54ef22f6f23496a1f03ce26aebec263c1b45ff96340",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\core\\bridge.pyc",
+      "sha256": "d15dc637f24fa5663471c18747666ab7d2a49c2c59eb22d6838f2f1fdea1a6e2",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\core\\config.pyc",
+      "sha256": "2da0799d257e91eb28ef4de4c0530fe6bfc74a96672390cdbbfc4966277b87d5",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\llm\\__init__.pyc",
+      "sha256": "563fffadf8d9f3d69dcb1093ebb8c0963a092c4908128ae50adf4e34b74e13bc",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\llm\\anthropic_client.pyc",
+      "sha256": "a3746e4d541426cb8185877a38b1c436230f2ced42179cf5b29654750834fb18",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\llm\\base.pyc",
+      "sha256": "4a41ed77fd006d3d7b067ccad7c3f475383716ffd1ed4512b63bdc46b308c55f",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\llm\\gemini_client.pyc",
+      "sha256": "4ce4b7259043d2e16f934ce3af913dc8484191a7c7d57907dbe1cb20b361dcbc",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\llm\\openai_compat.pyc",
+      "sha256": "c1876e74e01fda5d50b55696c8d08f0b60942a44a281a4c0a2779158f2ea53ca",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\llm\\unified_client.pyc",
+      "sha256": "1efe406fcd6062874a0cc4dbea17c803984ea35f2bb474e152fc977ab2f333fd",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\mcp\\__init__.pyc",
+      "sha256": "1ac4867c30d994af2a6cca0db03d5af84fe334efa12e9d48ae77ae5fa5da05f5",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\mcp\\client.pyc",
+      "sha256": "adbf850b0dbe77ee6e33b528529d68f029bf4a825e720796a5ebc446500cc585",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\mcp\\server_manager.pyc",
+      "sha256": "dd05a8e3ae4dcf9fbad557eb5175fff2383acac018432d81ae9fab00ff5f3738",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\mcp\\sse_transport.pyc",
+      "sha256": "ee6fcf9695c2e56d810a93a1c5c83e0f9a43de281770c030f6fa9ac96023d3db",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\mcp\\stdio_transport.pyc",
+      "sha256": "15c54dbc196a366e3bcd91b7d88bcebcd67875a7c1ef1583de234862387101c3",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\skills\\__init__.pyc",
+      "sha256": "3c003e7dc4128752fbf99a5bd15fef0f2f9f79b0181114ff13d7ef7a8b0b0c7d",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\skills\\loader.pyc",
+      "sha256": "5ccc559a58cd57043ba2086f9e726e73fa5e61f483f7c7737c3bab48d52010a5",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\__init__.pyc",
+      "sha256": "c99a93a85d16930f666a94431a4f2e720df431c1594adcfceae5eea840e2d370",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\auto_helpers.pyc",
+      "sha256": "ff2ebbf6b40866129d175fb2ce082906a996231645da56d0aa207b85efd5e7f6",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\check_accessibility.json",
+      "sha256": "183230ec7cb1a1aa68a468845d72e2e7f00d5ca67c35154270c6bc61a9a623df",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\click_at.json",
+      "sha256": "0fd32bd0a7110d6818601681d4f004bd501d5c2722a6a28b095e4bbd84f68688",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\clipboard.json",
+      "sha256": "4f4557b0f94b169be813cca9be80e18195f56e7c62c6e10a6dd458a659cbf9ae",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\create_tool.json",
+      "sha256": "a8dac114faffb4f3e35b4809d14a5164b8a4b8a293b5ffc2c1beb5e1ee205a0b",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\current_app_info.json",
+      "sha256": "a6f7839d78448aae01a5495eead1b315c66eb659d6167adf1083fe996203bdbd",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\device_info.json",
+      "sha256": "648f48aec1804a727534cd19ebcb83c9afa960414dd0f5ccb5197d703e775a56",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\directory_tree.json",
+      "sha256": "d009a1fc35d9bdbf70a8b31a26f74ba19021ed1449edf5521630c291626caf23",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\dump_screen.json",
+      "sha256": "45eb1092086fc6d9758c8c180f400a4bcc8bb52b6e663b9b7b0415306ff2e416",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\execute_command.json",
+      "sha256": "49eb70b947e71cc87daa4c1025c95bd2b346bd700a6b42e75f379566c78d9963",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\find_and_click_text.json",
+      "sha256": "84437ea7f6b11c919f2dc4b07ec9d2977ed86adb0da06ab3dc015749fa3a4c75",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\forget.json",
+      "sha256": "c130c5677920e30af43ed612d9834bf64622a80b1f474795536ae3971c7f9754",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\git_branch.json",
+      "sha256": "03cb651e0681f5ed29a6e43918fb7a70f94b3db9b39440f7b6ffa5565c306e98",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\git_commit.json",
+      "sha256": "e4c33d5bec3d0aef95365047516b7281788fa57a48ba6252b7e496e448a0e803",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\git_diff.json",
+      "sha256": "deae5d140ecbc49d57100a4d19d41c084da708eb64c4f01f618f3743fdeeedb2",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\git_log.json",
+      "sha256": "83181c8de4b8e29901da135ab498879bc0d5a2263cb95b58013629c5e548eb38",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\git_status.json",
+      "sha256": "dce180e0e357507556d11213a44ca4be211f7f20e0d7f62701742ebf3da7d13d",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\glob.json",
+      "sha256": "e32cbe34d9aa817f7483450716b94821b22b79170520fd2dcda881cfcc5e7127",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\launch_app_v2.json",
+      "sha256": "6a6110b7382bb7ce82aad6da53c2ad3c5558c259f6db57fc8a2aa0a03584d36c",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\list_directory.json",
+      "sha256": "ee7382da7666c654891ee193161a8fee8727db90a53ad73ebc72d9c33ecab1d2",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\list_memories.json",
+      "sha256": "a47c0a7ed6e70eff7043716143a170d29c918ea5741972eb915499b3d08d6afe",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\long_click_at.json",
+      "sha256": "ac9a0479f215c7ff00c6a5dfdeb363e427976e4aa25f3ffaf7cf4155669491e3",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\open_accessibility_settings.json",
+      "sha256": "a851c3f88db7319ee8785647fdec015661fca807705db0f4d9aa111c192a021c",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\open_app.json",
+      "sha256": "df27ee21317f9fde8748bcbb826ca8560abd77b185f0d7c1c3a3ebf1ee6be5d2",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\press_key.json",
+      "sha256": "761955e21eb875afe3ee8198c13615739c8b36f9d9d44cae571f8da3cd320dae",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\recall.json",
+      "sha256": "4d6dca5e2dd4a9bcfae9ee744847ec2f14233de5e53db5a1335ef06c2af86ffe",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\remember.json",
+      "sha256": "1aa5ee55b4dd20cc98ff472d870f270aa0561fa229996aeb581e9c3e412891f5",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\screenshot.json",
+      "sha256": "13dbb3d9b19be96490407e3913c87d0ecad4f991614876be52adf7ef4b54e5ba",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\scroll_screen.json",
+      "sha256": "2f490eeebb9eaabc03d7c093e03e95a457d1f94f66ac2b50badfdf85178c0b2c",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\search_content.json",
+      "sha256": "89f599f246f2ae3e7854a3e6b90c92914c0482485d87a475e611fbab3870f159",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\search_files.json",
+      "sha256": "1db9d7f9b48c8f8c8050400ac4cbf5275349f2a284ce109792b67aac5dc3c299",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\subagent.json",
+      "sha256": "e9ba8780ae4ed4b1504eedfc52f538687217d146a7e914bf51bee56b01474ec5",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\swipe_screen.json",
+      "sha256": "92df57f5c4f6dacafb0b66d90dc14c3e3fe005e405d196b5292d34429ca294bc",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\type_text.json",
+      "sha256": "25546a76fd2e8cb4f6c08d9b7df8f056b299de5c367fbab5131ad0594836a3fd",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\web_fetch.json",
+      "sha256": "9bed761a300b3d3b8a90265987d3ba4460682d6673d39296751002b03f59967d",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin\\web_search.json",
+      "sha256": "d1b6e6a5dafa9463ac12c24752845013fc7761dd51c7a70439de0d7b110d8ef4",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ai\\tools\\builtin_helpers.pyc",
+      "sha256": "298cfefe70a7dc9b511a9f942627b51ba0003e621b77a2f27975c0f639f6e04c",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\choice_handler.pyc",
+      "sha256": "48cb0ecac8567f15e9b205a2a5f19d852b6f140668df8f25ae2fb569cd5a68ca",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\dynamic_loader.pyc",
+      "sha256": "1765c047f83c813e066cfe926d6463f37da87c447892d03bcfb5ca30f6506d31",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\executor.pyc",
+      "sha256": "6bf3c7c80bb4608222d64ddd48ba1171d16a8adbb00bb1505fb07c118995c4af",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\git_helpers.pyc",
+      "sha256": "f91e8ba873481f578731bc3244afda152da30179ceb4bff98e9e7a043b9f7f2c",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\plan_executor.pyc",
+      "sha256": "7bc1286cb79c56fde96d21a813304b3dc3efbee56a7f9195ca0f0bffa25b64e1",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\registry.pyc",
+      "sha256": "e75148817f13508f72fe58ff5819e273f5a4033013b407a28ac400d359a9689e",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\review_agent.pyc",
+      "sha256": "3448694735a314f8ee383b614063fdd603eb5d8273278d97b5a40ce995782d87",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\sandbox.pyc",
+      "sha256": "f79b2a296c19f045984432f07de19f561ac6dd48e82fce0808d02212a5923231",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\self_learning.pyc",
+      "sha256": "e44b4dba67e64c555d5ae12daab1bd6469fb38ce26c2fda3db3892a65c30abd2",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\subagent.pyc",
+      "sha256": "656d989b90c3f8f69f6e89e373f869202dde015f0400f9aba4e9a4bfb695b80d",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\todo_tracker.pyc",
+      "sha256": "929608094261d300cc8e8f690efe23c7855b7d7fc46cef8f1cabb804591de030",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\vector_utils.pyc",
+      "sha256": "c1967638c8913c6057bab44d661066f449656c0d0db85b1b21f35522816d5b73",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ai\\tools\\web_helpers.pyc",
+      "sha256": "d7eb83de62d88d32533e0eff9a7a3bdf870e8e56fabcc95f324cf95f8896284f",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\__init__.pyc",
+      "sha256": "20551733099ddc4e483324284958f0ae86816f470a7db02e5a130799baecbfec",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\client.pyc",
+      "sha256": "7d875218d3a106ec0c463d67b9ef5553b4a2aa3edbd8aa6d55b87d8bfe43ccd6",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\core.pyc",
+      "sha256": "235e2a4b0d0f902ce50a21783cc55ea88d51df1f29e1b49168b4645ae6d8c614",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\device.pyc",
+      "sha256": "2e728c81376eb25d2a3b28324cae7f55ea86c48862be53f8785e977984218658",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\events.pyc",
+      "sha256": "b8ee5ad2aa0848b24272a61ccce5432b7fc173d20e4ff12411bdff81cb38e1ab",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\inspector.pyc",
+      "sha256": "475e0d243debca0571d07ce2c712e0fee8cef10eeb0c5bb1235b61b29da894ec",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto\\selector.pyc",
+      "sha256": "521510db797314f6860dfa62e501b8a1ba8e085b2e4024ae83eaad449a54dfb2",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_auto_inspector\\__init__.pyc",
+      "sha256": "ba74284022c3189ae175a920bdeb0d334e24f86f2dd5384955521ce516c0ec4f",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_plugin\\__init__.pyc",
+      "sha256": "e2caab68bc38a65da113d6c81bd26b9667f76d3af91d46a8b0c54efcfbe990e4",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_plugin\\async_api.pyc",
+      "sha256": "6c214669a8d5fa2ec4704fb82e82941e3fdc23aaf99e6eb8cacd039c0982f407",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_plugin\\dependency.pyc",
+      "sha256": "ac40e61d553d66d8b0230ea93cb80aafcbe5585e6d1b1d51df428e29cc9db772",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_plugin\\enhanced.pyc",
+      "sha256": "96a3e1c8e3bfb48a2b7af6e06a23ce37f718407576992fbd570375c16d126795",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_plugin\\hot_reload.pyc",
+      "sha256": "98b1ef9c5161c1220f8d616ef233f40d583ea89905f27b19e87c74a850c29cc6",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_plugin\\permission.pyc",
+      "sha256": "cc369b831f9338abf70c28092b8efa9e55ebe28175797f628efeb0cbba6f0dca",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\__init__.pyc",
+      "sha256": "b8ca769fa8d2afe3d4f61d28c11be01120d4d63a6029b046cec9622287600bdc",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\__init__.pyi",
+      "sha256": "72423a9c6ff9c62d6901f88f7834ccfda0e24ef4e33c63d06c14d1e617d6dec4",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\activity.pyc",
+      "sha256": "73ec0c7d9a8255820d183dcfc4c59ccbfc43bb025dafdf63f005a4a809fd7685",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\activity.pyi",
+      "sha256": "9f82fdac9c44aeefe94b8ae12533c6321411ccde12b8743b0025f175b16b5f3c",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\app.pyc",
+      "sha256": "4a9568162f5e112b16fe5b0dac369905e69447ff2f3e57e59de9b823ac31f02d",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\app.pyi",
+      "sha256": "3005c87712aad2468db2ca7d92d993ac3b897825b82b747bc443a5aa75b55b91",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\dialogs.pyc",
+      "sha256": "b2733fd760243fd603246fe766612d5127a8573d4c36563bf160a17d4ca5eb7c",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\dialogs.pyi",
+      "sha256": "a3e00aca50501cdc7400ba979569d1e360b17ba5e6cc44834a6aed0ce47f6481",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\element.pyc",
+      "sha256": "2c37df89e9c6ec393169a39a040899d0cc4ddb093bde6b795532a7163e3bd4b9",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\element.pyi",
+      "sha256": "d8e7a80776bae236ee73edf2032e0120db4aab3f006f117ac04a7cd4fff2bb7e",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\events.pyc",
+      "sha256": "36c13a06504e3a89c33e2360974b27b95d32f8a12c236e4e49a2faaa38b288c2",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\events.pyi",
+      "sha256": "b0778486d57a637e0f7939cb5ff0b3aa8552d73bb2d675cac5b8e13ea9929172",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\fastbuild.pyc",
+      "sha256": "e41abaf67e4382d8e255a40232ad9a03cd5f0ba1d4e4bac8ffb645147d4cb288",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\floating.pyc",
+      "sha256": "5cb8abe2f4cbd6a0f8a7d3f1f7a26abff9c62659b8f89ae571e5e60dda430698",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\floating.pyi",
+      "sha256": "5adf74ca3f04ae8069fd71538d276d5e89cc5ef3674483cadcc6a25b8f637f9e",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\floaty.pyc",
+      "sha256": "6fbb9e9960c62ca22bf5ef90f6e16aac427b19a8e0423e0ee5a1dcc300619423",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\floaty.pyi",
+      "sha256": "79f0d0c2205a03a191da5a16f5ac25620198abda1ff7608abd4ca75d632d9b70",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\layoutparams.pyc",
+      "sha256": "92202fc9385ab3f3bacc25adcc1aa58463b708b5c729f06c30e9f611f00711d1",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\layoutparams.pyi",
+      "sha256": "48b893cfa2a4d92b25c89c2143ae974a89cc027c6fda5dfa138c67ecc8af88b6",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\layouts.pyc",
+      "sha256": "4c192683e6c45040ace4d26f4c4d3423daf4d2912aade76342a45640c96f4e8b",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\layouts.pyi",
+      "sha256": "756f8e4f285388600ee653e98e136d27eb8f028ff23d768432d1ccae42def5c5",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\lazy.pyc",
+      "sha256": "d894f5a8e8a4294e2d151f05244016471644b71b8b731334b6248c4368dd5171",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\lazy.pyi",
+      "sha256": "b924e3ab384c80c989b1d86107c530eaefdd90e2ff943fa90655e9e0fa07f05c",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\lint.pyc",
+      "sha256": "d79f4a43d1b138a28f6c5e136b7500795ea26edb05e56ec319eb91ce173d6095",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\py.typed",
+      "sha256": "5aa7089e44073a5efd51ba6bdedc5ab11faf8e4a436318575e5c64533ba62cda",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\state.pyc",
+      "sha256": "fefcb1a5c1ef58033c21c9944d0483c7020f70e44a30eae7a7b0c5c008d07d88",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\state.pyi",
+      "sha256": "0cc12b29af8ca5c45b36a7cfc933fe922e58a52792df90dbb5e8047a99e2fca3",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\utils.pyc",
+      "sha256": "0dcba7bfdf62c3f8d58da2cdc0179f61378e5263165deed312c2462d5940169e",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\utils.pyi",
+      "sha256": "17b33bf03a7ee48268049441b589d1216029669ef4d48cd3a8bef5cdceb36fbc",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui\\widgets.pyc",
+      "sha256": "4e2250805b4f0158ff4d6bcdbd3d4636da75ef2b0b561145c47f65648b6978db",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui\\widgets.pyi",
+      "sha256": "6b733a617ef2b67e52f14e15b29da9466605185b2fe3cad18da8f6af6f73070c",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_ui2\\__init__.pyc",
+      "sha256": "4f67f84ca42a29f38061f0131930c8f54c7115d6e1a1eaeefe7e68717507eb7e",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui2\\app.pyc",
+      "sha256": "71c07318266fbe6fe1be1884c599453b5aa117902288849eaa30b956069ff142",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui2\\nodes.pyc",
+      "sha256": "81d5e6943bc02c361733f86dcf16d702dee792b63a021c1839c328c8a6ae459a",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ui2\\state.pyc",
+      "sha256": "8469ab22291b1e504f4459d031752149302e62c4207681aca70d17368a6d0e48",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_vision\\__init__.pyc",
+      "sha256": "56b1b6f597cb2f843549505ed48dd6edf12e615411e0b487a5507a7c78159ead",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ml\\__init__.pyc",
+      "sha256": "1ec95253b8acb760afa52df5a1daa6e306cb27bc08a0b01bbe487d96e53d008d",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ml\\fields.pyc",
+      "sha256": "0308e8b3eb10fd232e960fb9df8e56e64c37550b115a86649eceb4085219cca0",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ml\\runtime.pyc",
+      "sha256": "6c4738bdeb27865b43a7d40317794e68431103341ba46aa0da95e63f551568db",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ml\\yolo.pyc",
+      "sha256": "9d3ef5951ad00be327ab1bdc4016c8b3f8f4bd7bf0ada94d1c53f840ac4019d4",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_components\\__init__.pyc",
+      "sha256": "2e3064be3504410c049b87a6dab7c298958478ae7661d2c674ffa7039e9f52b8",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_components\\__main__.pyc",
+      "sha256": "b53e7d0d3f10cd1b22daf1541e8db75c9751df63904b4b6ad008795716eeeceb",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_components\\manifest.json",
+      "sha256": "8b41231e67675737c9633a42de8ccccbc1c3be87ce3c8bf4f78a2f94e4eea3b5",
+      "kind": "data"
+    },
+    {
+      "path": "wumin_agent\\__init__.pyc",
+      "sha256": "3f5b4a75e941470d00eb717fbe05637dbcaaa9a8cff1b5d09d7d9b55bd9956cf",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_agent\\runner.pyc",
+      "sha256": "af7876de96e15cc67e37cfc5853b0e68606d317404f06c370a319772d051136e",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ocr\\__init__.pyc",
+      "sha256": "b64af269256ef2193014782c55080d959b5d2eed829683b7876a23450ba97e8c",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_ocr\\worker.pyc",
+      "sha256": "18f8925a85bce566ade42e6742518e384a799bd5c91d4ab18ff0182a2caf564a",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_cv\\__init__.pyc",
+      "sha256": "0d92b21c9a57ecee0adf8341672ffbc55120f73b9f71f2ae514dde925b0d4ab7",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_cv\\worker.pyc",
+      "sha256": "628b2689ba5b7280ea8ced94a02880eee65e9276015621ae208d16ed67bcaf68",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_adapt.pyc",
+      "sha256": "a39e62fe7dd5233b3e52c7ea0d98bd6ca611d33477b0db186c7266616b650971",
+      "kind": "pyc"
+    },
+    {
+      "path": "wumin_images.pyc",
+      "sha256": "e5d7d314af046a5bc1b2a5524f3efde1e67f89c3d09bd4cb1f7d2dfe89394920",
+      "kind": "pyc"
+    }
+  ]
+}

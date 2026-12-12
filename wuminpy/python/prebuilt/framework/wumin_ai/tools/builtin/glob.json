@@ -1,0 +1,24 @@
+{
+  "name": "glob",
+  "description": "使用 glob 模式匹配文件路径，返回匹配的文件列表。如 'src/**/*.kt' 匹配所有 Kotlin 文件。支持 ** 递归通配符。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "description": "Glob 模式，如 '**/*.py', 'src/**/*.java'"
+      },
+      "path": {
+        "type": "string",
+        "description": "搜索根目录，默认为 /sdcard/pyscripts",
+        "default": "/sdcard/pyscripts"
+      }
+    },
+    "required": ["pattern"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "glob_search"
+  }
+}

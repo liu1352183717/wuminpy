@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeMirror 6 Python 编辑器预览</title>
+<style>
+  html, body {
+    margin: 0;
+    background: transparent;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #editor {
+    height: 100%;
+  }
+
+  .cm-editor {
+    height: 100%;
+  }
+
+  .cm-editor .cm-scroller {
+    padding-bottom: 0;
+  }
+
+  /* 每行延伸出独立的可点击区域 */
+  .cm-editor .cm-line {
+    padding-right: 42px;
+  }
+
+  /* 移动端触摸优化 */
+  .cm-editor .cm-content {
+    -webkit-user-select: text;
+    user-select: text;
+    min-height: 100%;
+    touch-action: manipulation;
+    caret-color: #528bff;
+  }
+
+  .cm-editor .cm-cursor {
+    border-left-color: #528bff !important;
+  }
+
+  .cm-editor .cm-content::selection,
+  .cm-editor .cm-content *::selection {
+    background: rgba(82, 139, 255, 0.3);
+  }
+
+
+  /* LSP hover 提示框适配移动端 */
+  .cm-tooltip.cm-tooltip-hover {
+    max-width: 82vw !important;
+    max-height: 35vh !important;
+    overflow-y: auto !important;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+
+  /* Hide empty hover tooltips */
+  .cm-tooltip.cm-tooltip-hover:empty {
+    display: none !important;
+  }
+
+  /* 补全文档框也限制尺寸 */
+  .cm-tooltip.cm-completionInfo {
+    max-width: 82vw !important;
+    max-height: 35vh !important;
+    overflow-y: auto !important;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  /* 增大移动端触摸目标 */
+  .cm-editor .cm-foldGutter span {
+    min-width: 24px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Breakpoint dots overlay line numbers ── */
+  .cm-lineNumbers .cm-gutterElement {
+    cursor: pointer;
+    padding: 0 12px;
+    min-width: 32px;
+  }
+
+  /* ── Debug current line highlight ── */
+  .cm-debug-current-line {
+    background: rgba(255, 235, 59, 0.25) !important;
+  }
+</style>
+  <script type="module" crossorigin src="./index.C_Hniy9A.js"></script>
+</head>
+<body>
+  <!-- 编辑器将挂载到这个 div 上 -->
+  <div id="editor"></div>
+
+  <!-- 同步占位：防止 Android 在模块脚本加载前调用报错 -->
+  <script>
+    window._earlyQueue = [];
+    window.setContent = function(t) { window._earlyQueue.push(t); };
+    window.getContent = function() { return ''; };
+    window.insertText = function() {};
+    window.setFontSize = function() {};
+    window.setTheme = function() {};
+    window.enableLSP = function() {};
+    window.disableLSP = function() {};
+    window.updateLspDocumentUri = function() {};
+    window.getLineText = function() { return ''; };
+    window.getAllText = function() { return ''; };
+    window.loadFile = function() {};
+    window.onKeyboardChange = function() {};
+  </script>
+
+  <!-- 引入 JavaScript 入口文件（Vite 会处理这个路径） -->
+</body>
+</html>

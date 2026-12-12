@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
+    <color name="green_500">#FF4CAF50</color>
+    <color name="orange_500">#FFFF9800</color>
+    <color name="grey_500">#FF9E9E9E</color>
+    <color name="app_selected_item_bg">#4D2196F3</color>
+    <color name="app_surface_container">#F7F2FA</color>
+    <color name="app_surface_container_high">#F0EAF5</color>
+    <color name="app_outline_variant">#D7CEDD</color>
+    <!-- 项目目录行图标强调色：浅色深绿，深色浅绿，保证 8% 填充/25% 描边可读 -->
+    <color name="project_accent">#FF2E7D32</color>
+    <color name="dot_data">#FFB87333</color>
+    <color name="dot_image">#FF3D8B5F</color>
+    <color name="dot_other">#FF6E6E78</color>
+    <color name="dot_doc">#FF2F8F8A</color>
+    <color name="dot_code">#FF4C6FBF</color>
+    <color name="dot_ui">#FFE5484D</color>
+    <color name="dot_folder">#FF7A6795</color>
+</resources>

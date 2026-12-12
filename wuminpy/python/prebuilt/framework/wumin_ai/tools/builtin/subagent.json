@@ -1,0 +1,23 @@
+{
+  "name": "subagent",
+  "description": "派生一个独立的子代理来执行只读调查任务。子代理只能使用安全工具（文件读取、搜索、命令执行等），不能修改文件。适合：探索代码库、搜索文件、分析项目结构等需要多步调查的任务。子代理在后台运行，完成后返回结论。多个任务可以并行执行以提高效率。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "task": {
+        "type": "string",
+        "description": "子代理要执行的调查任务描述，例如：'搜索所有使用 TerminalController 的地方' 或 '分析项目的 Git 提交历史'"
+      },
+      "parallel_tasks": {
+        "type": "string",
+        "description": "JSON 数组格式的并行任务列表（可选），如 '[\"任务1\", \"任务2\"]'。如果提供此参数，task 参数将被忽略。最多同时运行 3 个子代理。"
+      }
+    },
+    "required": ["task"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.subagent",
+    "function": "run_subagent"
+  }
+}

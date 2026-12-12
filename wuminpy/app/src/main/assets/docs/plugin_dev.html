@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WuminPy 插件开发指南</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f7f9fb;--surface:#fff;--soft:#eef3f8;--text:#15202b;--muted:#607181;--line:#d9e2eb;--accent:#0f766e;--accent-strong:#0b5d56;--code-bg:#ffffff;--code-text:#1e293b;--warn:#fff6d8;--warn-text:#6a4a00;--ok:#e2f7e8;--ok-text:#14532d}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f1419;--surface:#17212b;--soft:#202c37;--text:#e7edf3;--muted:#9fb0bf;--line:#31404f;--accent:#2dd4bf;--accent-strong:#5eead4;--code-bg:#0a0e14;--code-text:#e7edf3;--warn:#3d310b;--warn-text:#f7d86a;--ok:#12351f;--ok-text:#86efac}}
+    *{box-sizing:border-box;scroll-margin-top:80px}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.65}
+    a{color:var(--accent);text-decoration:none}
+    main{max-width:980px;margin:0 auto;padding:18px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 18px;margin:-18px -18px 14px;border-bottom:1px solid var(--line)}
+    .back{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;color:var(--accent)}
+    .hero,.content{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px}
+    .hero h1{margin:0 0 8px;font-size:28px}
+    .hero p{margin:0;color:var(--muted)}
+    h2{margin:26px 0 10px;font-size:22px}
+    h3{margin:20px 0 8px;font-size:18px}
+    .grid{display:grid;grid-template-columns:1fr;gap:10px}
+    .card{border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:12px}
+    .card h3{margin:0 0 4px}
+    .card p{margin:0;color:var(--muted)}
+    .note,.warn,.ok{border-radius:8px;padding:12px;margin:12px 0}
+    .note{background:var(--soft)}
+    .warn{background:var(--warn);color:var(--warn-text)}
+    .ok{background:var(--ok);color:var(--ok-text)}
+    .code-block{margin:12px 0;border-radius:8px;overflow:hidden;background:var(--code-bg);border:1px solid var(--line)}
+    .code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--soft)}
+    .copy-btn{border:1px solid var(--line);border-radius:6px;min-width:58px;min-height:28px;padding:0 8px;background:var(--surface);color:var(--accent);font:inherit;font-size:12px;cursor:pointer}
+    .copy-btn:hover{background:var(--accent);color:#fff}
+    .copy-btn:active{transform:scale(0.95)}
+    pre{margin:0;overflow:auto;background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.55}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+    code:not(pre code){background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 5px;color:var(--accent-strong)}
+    table{width:100%;border-collapse:collapse;margin:10px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+    th{background:var(--soft)}
+    tr:last-child td{border-bottom:0}
+    ul,ol{padding-left:24px}
+    li{margin:5px 0}
+    @media (min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="python_docs.html#wumin-plugin">← 返回主文档</a><span style="color:var(--muted);font-size:14px">插件开发专题</span></div>
+  <section class="hero">
+    <h1>WuminPy 插件开发指南</h1>
+    <p>插件适合把一组能力做成可复用模块，让主 App、AI 工具或其他插件通过事件和调用接口使用。</p>
+  </section>
+  <section class="content">
+    <h2 id="when">什么时候应该写插件</h2>
+    <div class="grid">
+      <div class="card"><h3>适合插件</h3><p>长期运行、可复用、需要对外暴露函数、需要监听事件、需要被 AI 或其他脚本调用。</p></div>
+      <div class="card"><h3>不必插件</h3><p>一次性脚本、简单文件处理、只运行几秒的任务，直接写普通脚本更快。</p></div>
+    </div>
+
+    <h2 id="structure">推荐目录结构</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>plugin structure</span><button class="copy-btn">复制</button></div>
+      <pre><code>my_plugin/
+  plugin.json
+  main.py
+  README.md
+  assets/
+  data/</code></pre>
+    </div>
+    <table>
+      <tr><th>文件</th><th>作用</th></tr>
+      <tr><td><code>plugin.json</code></td><td>插件元数据，记录名称、版本、入口、权限和描述。</td></tr>
+      <tr><td><code>main.py</code></td><td>插件入口，注册生命周期、事件和导出函数。</td></tr>
+      <tr><td><code>assets/</code></td><td>图片、模板、静态资源。</td></tr>
+      <tr><td><code>data/</code></td><td>插件私有数据，保存配置、缓存和日志。</td></tr>
+    </table>
+
+    <h2 id="minimal">最小插件</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>plugin_main.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_plugin import on_activate, on_deactivate, export, update_status, wait_forever
+
+@on_activate
+def start(config):
+    update_status(1, "插件已启动")
+
+@on_deactivate
+def stop():
+    update_status(0, "插件已停止")
+
+@export
+def echo(message=""):
+    return {"echo": message}
+
+wait_forever()</code></pre>
+    </div>
+
+    <h2 id="lifecycle">生命周期</h2>
+    <table>
+      <tr><th>回调</th><th>什么时候调用</th><th>建议做什么</th></tr>
+      <tr><td><code>@on_activate</code></td><td>插件启动时。</td><td>读取配置、初始化状态、注册资源。</td></tr>
+      <tr><td><code>@on_deactivate</code></td><td>插件停止时。</td><td>保存状态、释放资源、停止后台任务。</td></tr>
+      <tr><td><code>@on_tick</code></td><td>宿主周期调度时。</td><td>做轻量心跳、轮询状态，不要阻塞太久。</td></tr>
+    </table>
+
+    <h2 id="export">导出函数</h2>
+    <p><code>@export</code> 用于暴露插件能力。参数尽量使用字符串、数字、布尔、列表、字典这类容易序列化的数据。</p>
+    <div class="code-block">
+      <div class="code-bar"><span>export_functions.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_plugin import export
+
+@export
+def add(a=0, b=0):
+    return {"result": int(a) + int(b)}
+
+@export
+def get_status():
+    return {"running": True, "message": "ok"}</code></pre>
+    </div>
+
+    <h2 id="events">事件通信</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>events.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_plugin import on_event, send_event
+
+@on_event("message")
+def handle_message(data):
+    print("收到事件:", data)
+
+send_event("plugin_ready", {"name": "demo"})</code></pre>
+    </div>
+
+    <h2 id="call">插件互调</h2>
+    <div class="code-block">
+      <div class="code-bar"><span>call_plugin.py</span><button class="copy-btn">复制</button></div>
+      <pre><code>from wumin_plugin import call_plugin
+
+result = call_plugin("other_plugin", "echo", {"message": "hello"}, timeout=5000)
+print(result)</code></pre>
+    </div>
+
+    <h2 id="security">权限和安全</h2>
+    <ul>
+      <li>插件只申请实际需要的能力，避免默认打开文件、网络、自动化等高风险权限。</li>
+      <li>路径参数要做校验，避免插件误删或覆盖用户文件。</li>
+      <li>网络插件要限制域名或 Base URL，不要把 API Key 写死在公开插件里。</li>
+      <li>插件被 AI 调用时，涉及命令、点击、编辑文件、记忆删除等操作仍会触发授权。</li>
+    </ul>
+
+    <h2 id="checklist">开发检查清单</h2>
+    <div class="ok">
+      <ol>
+        <li>插件能启动，状态显示正常。</li>
+        <li><code>@export</code> 函数可以被调用，并返回 JSON 友好的结果。</li>
+        <li>停止插件后没有后台任务残留。</li>
+        <li>异常会打印清楚的错误，不会静默失败。</li>
+        <li>打包 APK 时确认是否需要把插件手动勾选进去。</li>
+      </ol>
+    </div>
+
+    <h2 id="troubleshooting">常见问题</h2>
+    <h3>插件启动后没反应</h3>
+    <p>先确认 <code>wait_forever()</code> 是否保留，再检查 <code>@on_activate</code> 里是否抛异常。</p>
+    <h3>插件调用返回空</h3>
+    <p>确认插件名、导出函数名和参数都匹配；导出函数不要返回不可序列化的 Java 对象。</p>
+    <h3>UI 操作偶发崩溃</h3>
+    <p>后台线程不要直接操作 Android View。把 UI 更新切到主线程，或通过状态、事件交给宿主处理。</p>
+
+    <h2 id="resources">相关资源</h2>
+    <ul>
+      <li><a href="python_docs.html#wumin-plugin">主文档 - wumin_plugin 章节</a></li>
+      <li><a href="apk_build_guide.html">打包 APK 指南</a></li>
+      <li><a href="troubleshooting.html">故障排查指南</a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const codeBlock = button.closest('.code-block');
+    const code = codeBlock.querySelector('pre code').textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = '已复制';
+      button.style.background = 'var(--ok)';
+      button.style.color = 'var(--ok-text)';
+      button.style.borderColor = 'var(--ok)';
+    } catch (error) {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => {
+      button.textContent = '复制';
+      button.style.background = '';
+      button.style.color = '';
+      button.style.borderColor = '';
+    }, 1500);
+  });
+});
+</script>
+</body>
+</html>

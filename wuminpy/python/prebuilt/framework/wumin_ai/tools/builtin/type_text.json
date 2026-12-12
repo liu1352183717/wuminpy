@@ -1,0 +1,16 @@
+{
+  "name": "type_text",
+  "description": "在当前焦点输入框中输入文本。需要先点击输入框使其获得焦点，再使用本工具输入。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "text": {"type": "string", "description": "要输入的文字内容"}
+    },
+    "required": ["text"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "type_text"
+  }
+}

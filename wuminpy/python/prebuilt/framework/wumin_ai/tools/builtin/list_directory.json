@@ -1,0 +1,20 @@
+{
+  "name": "list_directory",
+  "description": "列出目录中的文件和子目录（单层，不递归）。目录后加 / 标记。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "要列出的目录路径，默认为 /sdcard/pyscripts",
+        "default": "/sdcard/pyscripts"
+      }
+    },
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "list_directory"
+  }
+}

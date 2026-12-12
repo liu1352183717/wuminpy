@@ -1,0 +1,12 @@
+<resources>
+    <item name="python_ui2_watcher" type="id" />
+    <item name="python_ui2_suppress_text" type="id" />
+    <item name="python_ui2_slider_min" type="id" />
+    <item name="python_ui2_radio_option" type="id" />
+    <item name="python_ui2_radio_suppress" type="id" />
+    <item name="python_ui2_spinner_suppress" type="id" />
+    <item name="python_ui2_spinner_value" type="id" />
+    <item name="python_ui2_rating_suppress" type="id" />
+    <item name="python_ui2_list_items" type="id" />
+    <item name="python_ui2_number_suppress" type="id" />
+</resources>

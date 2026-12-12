@@ -1,0 +1,155 @@
+{
+ "ok": true,
+ "max_regression_pct": 20.0,
+ "missing_metrics": [],
+ "failed": [],
+ "rows": [
+  {
+   "name": "constructor",
+   "baseline_us": 4.166,
+   "current_us": 4.186,
+   "delta_pct": 0.48,
+   "regression": false
+  },
+  {
+   "name": "ctor_string",
+   "baseline_us": 5.341,
+   "current_us": 5.446,
+   "delta_pct": 1.97,
+   "regression": false
+  },
+  {
+   "name": "instance_noargs",
+   "baseline_us": 2.199,
+   "current_us": 2.068,
+   "delta_pct": -5.96,
+   "regression": false
+  },
+  {
+   "name": "instance_str",
+   "baseline_us": 3.123,
+   "current_us": 3.164,
+   "delta_pct": 1.31,
+   "regression": false
+  },
+  {
+   "name": "list_add",
+   "baseline_us": 3.124,
+   "current_us": 3.118,
+   "delta_pct": -0.19,
+   "regression": false
+  },
+  {
+   "name": "object_return",
+   "baseline_us": 3.594,
+   "current_us": 3.622,
+   "delta_pct": 0.78,
+   "regression": false
+  },
+  {
+   "name": "static_field",
+   "baseline_us": 1.233,
+   "current_us": 1.188,
+   "delta_pct": -3.65,
+   "regression": false
+  },
+  {
+   "name": "static_float",
+   "baseline_us": 1.494,
+   "current_us": 1.463,
+   "delta_pct": -2.07,
+   "regression": false
+  },
+  {
+   "name": "static_int2",
+   "baseline_us": 1.61,
+   "current_us": 1.585,
+   "delta_pct": -1.55,
+   "regression": false
+  },
+  {
+   "name": "static_noargs",
+   "baseline_us": 1.888,
+   "current_us": 1.86,
+   "delta_pct": -1.48,
+   "regression": false
+  }
+ ],
+ "baseline": "tests/bridge/bench_baseline.json",
+ "current_files": [
+  "backup/bench_dynamic_frame1.json",
+  "backup/bench_dynamic_frame2.json",
+  "backup/bench_dynamic_frame3.json"
+ ],
+ "runs_count": 3,
+ "current_median_us": {
+  "static_noargs": 1.86,
+  "static_int2": 1.585,
+  "static_field": 1.188,
+  "instance_noargs": 2.068,
+  "instance_str": 3.164,
+  "constructor": 4.186,
+  "list_add": 3.118,
+  "object_return": 3.622,
+  "static_float": 1.463,
+  "ctor_string": 5.446,
+  "many_args_objects": 29.12
+ },
+ "per_metric_runs": {
+  "static_noargs": [
+   1.842,
+   1.86,
+   1.866
+  ],
+  "static_int2": [
+   1.578,
+   1.585,
+   1.596
+  ],
+  "static_field": [
+   1.195,
+   1.188,
+   1.183
+  ],
+  "instance_noargs": [
+   2.155,
+   2.058,
+   2.068
+  ],
+  "instance_str": [
+   3.167,
+   3.125,
+   3.164
+  ],
+  "constructor": [
+   4.165,
+   4.186,
+   4.189
+  ],
+  "list_add": [
+   3.118,
+   3.111,
+   3.247
+  ],
+  "object_return": [
+   3.581,
+   3.622,
+   3.626
+  ],
+  "static_float": [
+   1.463,
+   1.476,
+   1.462
+  ],
+  "ctor_string": [
+   5.425,
+   5.917,
+   5.446
+  ],
+  "many_args_objects": [
+   29.032,
+   29.288,
+   29.12
+  ]
+ }
+}

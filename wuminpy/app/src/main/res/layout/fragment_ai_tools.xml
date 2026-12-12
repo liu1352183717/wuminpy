@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    tools:ignore="ResourceName">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- ScreenHeader：页面身份由顶栏承担，这里只有图标 + 一句话说明，右侧是本页操作 -->
+        <LinearLayout style="@style/Widget.Wuminpy.ScreenHeader">
+
+            <ImageView
+                style="@style/Widget.Wuminpy.ScreenHeaderIcon"
+                android:contentDescription="AI 工具"
+                android:src="@drawable/ic_aiconfig_dark"
+                app:tint="?attr/colorPrimary" />
+
+            <TextView
+                style="@style/Widget.Wuminpy.ScreenHeaderDesc"
+                android:text="管理内置工具、自定义工具和技能" />
+
+            <TextView
+                style="@style/Widget.Wuminpy.StatusChip"
+                android:text="即时生效" />
+        </LinearLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="10dp"
+            android:hint="搜索工具名称、函数名或描述"
+            app:boxBackgroundColor="@android:color/transparent"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="?attr/colorOutlineVariant"
+            app:endIconMode="clear_text">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_search"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textSize="14sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_tools"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="88dp"
+            tools:listitem="@layout/item_ai_tool" />
+
+        <!-- 空态：搜索无结果 / 一条工具都没有（AIToolsFragment 里按结果切换文案） -->
+        <LinearLayout
+            android:id="@+id/empty_view"
+            style="@style/Widget.Wuminpy.EmptyState"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            tools:visibility="visible">
+
+            <ImageView
+                style="@style/Widget.Wuminpy.EmptyStateIcon"
+                android:src="@drawable/ic_search_empty" />
+
+            <TextView
+                android:id="@+id/empty_title"
+                style="@style/Widget.Wuminpy.EmptyStateTitle"
+                tools:text="没有匹配的工具" />
+
+            <TextView
+                android:id="@+id/empty_desc"
+                style="@style/Widget.Wuminpy.EmptyStateDesc"
+                tools:text="换个关键词试试，或清空搜索框" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_create_tool"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:contentDescription="创建工具"
+        android:src="@drawable/ic_add"
+        app:backgroundTint="?attr/colorPrimary"
+        app:tint="?attr/colorOnPrimary" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

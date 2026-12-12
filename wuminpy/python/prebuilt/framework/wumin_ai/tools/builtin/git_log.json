@@ -1,0 +1,23 @@
+{
+  "name": "git_log",
+  "description": "查看 Git 仓库的提交历史记录，按时间倒序排列",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "Git 仓库根目录路径，留空则自动使用编辑器当前打开的仓库"
+      },
+      "max_count": {
+        "type": "integer",
+        "description": "最多返回多少条记录，默认 20",
+        "default": 20
+      }
+    }
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.git_helpers",
+    "function": "git_log"
+  }
+}

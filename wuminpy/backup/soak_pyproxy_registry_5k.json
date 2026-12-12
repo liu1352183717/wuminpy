@@ -1,0 +1,20 @@
+{
+ "ok": true,
+ "rounds": 100,
+ "proxies_per_round": 50,
+ "total_proxies": 5000,
+ "maxima": {
+  "proxy_refs": 0,
+  "callback_objects": 250,
+  "callback_types": 250,
+  "python_proxies": 0,
+  "python_java_to_py": 0
+ },
+ "limits": {
+  "proxy_refs": 512,
+  "callback_objects": 512,
+  "callback_types": 256,
+  "python_proxies": 512,
+  "python_java_to_py": 512
+ }
+}

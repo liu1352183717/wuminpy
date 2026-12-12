@@ -1,0 +1,12 @@
+{
+    "pluginId": "com.example.sysinfo",
+    "pluginName": "System Info Plugin",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "description": "System information plugin — battery, network, device stats. Tests protocol handshake, timeout, host services, and event broadcast.",
+    "author": "WuminPy Team",
+    "pluginType": "apk_local",
+    "serviceClassName": "com.example.plugin.sysinfo.SysInfoPlugin",
+    "permissions": ["broadcast_event", "rpc_call", "host_service"],
+    "dependencies": []
+}

@@ -1,0 +1,120 @@
+name: quality
+
+# 对应 docs/code-review-standard.md §8.1 第 ③ 步"自动门禁"与 §11 T3/T4。
+# 门禁顺序按"失败最快、信息量最大"排列：增量规则 → 静态检查 → lint → 测试 → 边界 → 编译。
+# 任一红灯即不允许合并（标准 §6.2）。
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE_REF: ${{ github.base_ref || 'main' }}
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+
+jobs:
+  gate:
+    name: 代码门禁
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: wuminpy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: android-actions/setup-android@v3
+
+      - name: 安装 SDK 平台
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: 准备 gradlew
+        run: chmod +x gradlew
+
+      - name: 增量机器门禁（标准 §5 可自动化条目）
+        run: python3 tools/quality_gate.py --changed --base "origin/$BASE_REF" --github
+
+      - name: 桥接测试 harness 自检（不需真机）
+        run: python3 tests/bridge/verify.py --self-test
+
+      - name: 桥接性能阈值自检（不需真机）
+        run: python3 tests/bridge/check_bench_regression.py --self-test
+
+      - name: detekt 静态检查（含格式规则，基线冻结）
+        run: ./gradlew detekt --console=plain
+
+      - name: Android Lint
+        run: ./gradlew :app:lintDebug --console=plain
+
+      - name: 单元测试
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      - name: 模块边界与打包策略
+        run: ./gradlew checkRuntimeModularization --console=plain
+
+      - name: 编译 Debug APK
+        run: ./gradlew :app:assembleDebug --console=plain
+
+      - name: 上传报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            wuminpy/build/reports/detekt
+            wuminpy/app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+  device-bridge:
+    name: 真机桥接回归（自托管设备）
+    runs-on: [self-hosted, android-device]
+    needs: gate
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.RUN_DEVICE_TESTS == 'true' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: wuminpy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 真机全量回归 + soak + 基准阈值
+        run: |
+          mkdir -p tests/bridge/ci_out
+          adb forward tcp:8099 tcp:8099
+          python3 tests/bridge/verify.py --mode full
+          python3 tests/bridge/run_soak.py --rounds 100 --proxies 50 --out tests/bridge/ci_out/device_soak.json
+          python3 tests/bridge/run_bench.py ci_device_1 --out tests/bridge/ci_out/bench_ci_device_1.json
+          python3 tests/bridge/run_bench.py ci_device_2 --out tests/bridge/ci_out/bench_ci_device_2.json
+          python3 tests/bridge/run_bench.py ci_device_3 --out tests/bridge/ci_out/bench_ci_device_3.json
+          python3 tests/bridge/check_bench_regression.py --baseline tests/bridge/bench_baseline.json --current tests/bridge/ci_out/bench_ci_device_1.json tests/bridge/ci_out/bench_ci_device_2.json tests/bridge/ci_out/bench_ci_device_3.json --out tests/bridge/ci_out/device_bench_check.json
+
+      - name: 清理 adb 转发
+        if: always()
+        run: adb forward --remove tcp:8099 || true
+
+      - name: 上传真机报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-bridge-reports
+          path: |
+            wuminpy/tests/bridge/ci_out/
+          if-no-files-found: ignore

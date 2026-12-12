@@ -1,0 +1,24 @@
+{
+  "name": "clipboard",
+  "description": "读取或写入设备剪贴板。action='read' 读取剪贴板内容，action='write' 将 text 写入剪贴板",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "description": "操作类型：read 或 write",
+        "enum": ["read", "write"]
+      },
+      "text": {
+        "type": "string",
+        "description": "要写入剪贴板的文本（仅 action=write 时需要）"
+      }
+    },
+    "required": ["action"]
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.builtin_helpers",
+    "function": "clipboard"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "file": "local-apk-hello.apk",
+      "pluginId": "com.example.local_hello",
+      "pluginName": "Local APK Hello Plugin",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "description": "Local APK plugin loaded via DexClassLoader in-process",
+      "author": "WuminPy Team",
+      "pluginType": "apk_local",
+      "serviceClassName": "com.example.plugin.localhello.HelloLocalPlugin"
+    }
+  ]
+}

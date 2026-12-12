@@ -1,0 +1,14 @@
+{
+  "name": "open_accessibility_settings",
+  "description": "打开系统无障碍设置页面。当 check_accessibility 返回未开启时，调用此工具引导用户前往系统设置开启无障碍服务。",
+  "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "executor": {
+    "type": "python",
+    "module": "tools.auto_helpers",
+    "function": "open_accessibility_settings"
+  }
+}

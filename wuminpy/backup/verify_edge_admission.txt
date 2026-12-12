@@ -1,0 +1,236 @@
+== 桥接验证 20261209-163859-5db0082（mode=suite）
+   设备：Redmi Note 7 Pro / Android 10 (API 29) / arm64-v8a
+   应用：com.wumin.wuminpy ? (?)   git：5db0082 [dirty]
+-- MCP 工具层
+  PASS    tools_present                  78 tools
+  PASS    shell_eval                     shell
+  PASS    app_eval                       app
+  PASS    session_state                  7
+  PASS    java_call_field                29
+  PASS    java_call_method               7
+  PASS    java_call_long                 ff
+  PASS    java_call_ctor                 {'ref': 'OBJREF:java.util.ArrayList@0x3046', 'repr': '<JavaO
+  PASS    java_call_error                AttributeError: Java Class 'java.lang.Math' has no static attribute 'nope'
+  PASS    python_run                     标记文件已生成
+  PASS    timeout                        timeout=True
+  PASS    recover_after_timeout          alive
+  PASS    big_output                     100001 chars
+  PASS    concurrent_java_call           [True, True, True, True, True]
+  PASS    script_pool                    slots=5 busy=0 free=5
+  PASS    pool_release                   busy=0 free=5
+  PASS    clipboard                      'wuminpy-clip-test'
+  PASS    notify                         58153
+  PASS    apps_list                      com.htetznaing.adbotg,me.bmax.apatch
+  SKIP    download                       依赖外网，未加 --allow-net
+  PASS    events_wait                    selftest_event
+  PASS    events_recent                  count=5
+  PASS    trigger_add                    1796809157090
+  PASS    trigger_list                   count=1
+  PASS    trigger_run                    0de4995e-81db-43e5-b42c-9320dc972a39
+  PASS    trigger_remove                 count=0
+  PASS    record_roundtrip               steps=0
+-- 套件 edge
+      [edge]      0.00s  start
+      [edge]      0.01s  == run int_return
+      [edge]      0.01s  int_return ok
+      [edge]      0.01s  == run long_return
+      [edge]      0.02s  long_return ok
+      [edge]      0.02s  == run long_param
+      [edge]      0.02s  long_param ok
+      [edge]      0.02s  == run long_big
+      [edge]      0.02s  long_big ok
+      [edge]      0.02s  == run double_param
+      [edge]      0.02s  double_param ok
+      [edge]      0.02s  == run double_return
+      [edge]      0.02s  double_return ok
+      [edge]      0.02s  == run float_nan
+      [edge]      0.02s  float_nan ok
+      [edge]      0.02s  == run float_inf
+      [edge]      0.02s  float_inf ok
+      [edge]      0.02s  == run bool_param
+      [edge]      0.02s  bool_param ok
+      [edge]      0.02s  == run char_param
+      [edge]      0.03s  char_param ok
+      [edge]      0.03s  == run byte_param
+      [edge]      0.03s  byte_param ok
+      [edge]      0.03s  == run unicode
+      [edge]      0.03s  unicode ok
+      [edge]      0.03s  == run unicode_len_java
+      [edge]      0.03s  unicode_len_java ok
+      [edge]      0.03s  == run empty_str
+      [edge]      0.03s  empty_str ok
+      [edge]      0.03s  == run str_100k
+      [edge]      0.03s  str_100k ok
+      [edge]      0.03s  == run list_sort
+      [edge]      0.04s  list_sort ok
+      [edge]      0.04s  == run list_to_array
+      [edge]      0.04s  list_to_array ok
+      [edge]      0.04s  == run hashmap
+      [edge]      0.04s  hashmap ok
+      [edge]      0.04s  == run map_null_value
+      [edge]      0.04s  map_null_value ok
+      [edge]      0.04s  == run null_arg
+      [edge]      0.04s  null_arg ok
+      [edge]      0.04s  == run null_return
+      [edge]      0.04s  null_return ok
+      [edge]      0.04s  == run arith_exception
+      [edge]      0.04s  arith_exception ok
+      [edge]      0.04s  == run npe
+      [edge]      0.05s  npe ok
+      [edge]      0.05s  == run array_oob
+      [edge]      0.05s  array_oob ok
+      [edge]      0.05s  == run null_arg_primitive
+      [edge]      0.05s  null_arg_primitive ok
+      [edge]      0.05s  == run npe_null_message
+      [edge]      0.05s  npe_null_message ok
+      [edge]      0.05s  == run java_exception_stress_500
+      [edge]      0.15s  java_exception_stress_500 ok
+      [edge]      0.15s  == run static_final_field
+      [edge]      0.15s  static_final_field ok
+      [edge]      0.15s  == run instance_field
+      [edge]      0.15s  instance_field ok
+      [edge]      0.15s  == run field_set
+      [edge]      0.15s  field_set ok
+      [edge]      0.15s  == run release_object
+      [edge]      0.15s  release_object ok
+      [edge]      0.15s  == run use_after_release
+      [edge]      0.15s  use_after_release ok
+      [edge]      0.15s  == run enum
+      [edge]      0.15s  enum ok
+      [edge]      0.15s  == run get_class_name
+      [edge]      0.15s  get_class_name ok
+      [edge]      0.15s  == run overload_int
+      [edge]      0.15s  overload_int ok
+      [edge]      0.15s  == run overload_bool
+      [edge]      0.15s  overload_bool ok
+      [edge]      0.15s  == run overload_float
+      [edge]      0.15s  overload_float ok
+      [edge]      0.15s  == run overload_object
+      [edge]      0.16s  overload_object ok
+      [edge]      0.16s  == run batch_single
+      [edge]      0.16s  batch_single ok
+      [edge]      0.16s  == run batch_overloads
+      [edge]      0.16s  batch_overloads ok
+      [edge]      0.16s  == run diag_get_shape
+      [edge]      0.16s  diag_get_shape ok
+      [edge]      0.16s  == run diag_fast_invoke_cache_hit
+      [edge]      0.16s  diag_fast_invoke_cache_hit ok
+      [edge]      0.16s  == run diag_stats_counters
+      [edge]      0.16s  diag_stats_counters ok
+      [edge]      0.16s  == run diag_gil_toggle
+      [edge]      0.16s  diag_gil_toggle ok
+      [edge]      0.16s  == run thread_join
+      [edge]      0.16s  thread_join ok
+      [edge]      0.16s  == run thread_sleep
+      [edge]      0.18s  thread_sleep ok
+      [edge]      0.18s  == run diag_cache_bounded
+      [edge]      0.00s  start
+      [edge]      0.01s  == run int_return
+      [edge]      0.01s  int_return ok
+      [edge]      0.01s  == run long_return
+      [edge]      0.01s  long_return ok
+      [edge]      0.01s  == run long_param
+      [edge]      0.01s  long_param ok
+      [edge]      0.01s  == run long_big
+      [edge]      0.01s  long_big ok
+      [edge]      0.01s  == run double_param
+      [edge]      0.02s  double_param ok
+      [edge]      0.02s  == run double_return
+      [edge]      0.02s  double_return ok
+      [edge]      0.02s  == run float_nan
+      [edge]      0.02s  float_nan ok
+      [edge]      0.02s  == run float_inf
+      [edge]      0.02s  float_inf ok
+      [edge]      0.02s  == run bool_param
+      [edge]      0.02s  bool_param ok
+      [edge]      0.02s  == run char_param
+      [edge]      0.02s  char_param ok
+      [edge]      0.02s  == run byte_param
+      [edge]      0.02s  byte_param ok
+      [edge]      0.02s  == run unicode
+      [edge]      0.03s  unicode ok
+      [edge]      0.03s  == run unicode_len_java
+      [edge]      0.03s  unicode_len_java ok
+      [edge]      0.03s  == run empty_str
+      [edge]      0.03s  empty_str ok
+      [edge]      0.03s  == run str_100k
+      [edge]      0.03s  str_100k ok
+      [edge]      0.03s  == run list_sort
+      [edge]      0.03s  list_sort ok
+      [edge]      0.03s  == run list_to_array
+      [edge]      0.03s  list_to_array ok
+      [edge]      0.03s  == run hashmap
+      [edge]      0.04s  hashmap ok
+      [edge]      0.04s  == run map_null_value
+      [edge]      0.04s  map_null_value ok
+      [edge]      0.04s  == run null_arg
+      [edge]      0.04s  null_arg ok
+      [edge]      0.04s  == run null_return
+      [edge]      0.04s  null_return ok
+      [edge]      0.04s  == run arith_exception
+      [edge]      0.04s  arith_exception ok
+      [edge]      0.04s  == run npe
+      [edge]      0.04s  npe ok
+      [edge]      0.04s  == run array_oob
+      [edge]      0.04s  array_oob ok
+      [edge]      0.04s  == run null_arg_primitive
+      [edge]      0.05s  null_arg_primitive ok
+      [edge]      0.05s  == run npe_null_message
+      [edge]      0.05s  npe_null_message ok
+      [edge]      0.05s  == run java_exception_stress_500
+      [edge]      0.14s  java_exception_stress_500 ok
+      [edge]      0.14s  == run static_final_field
+      [edge]      0.14s  static_final_field ok
+      [edge]      0.14s  == run instance_field
+      [edge]      0.15s  instance_field ok
+      [edge]      0.15s  == run field_set
+      [edge]      0.15s  field_set ok
+      [edge]      0.15s  == run release_object
+      [edge]      0.15s  release_object ok
+      [edge]      0.15s  == run use_after_release
+      [edge]      0.15s  use_after_release ok
+      [edge]      0.15s  == run enum
+      [edge]      0.15s  enum ok
+      [edge]      0.15s  == run get_class_name
+      [edge]      0.15s  get_class_name ok
+      [edge]      0.15s  == run overload_int
+      [edge]      0.15s  overload_int ok
+      [edge]      0.15s  == run overload_bool
+      [edge]      0.15s  overload_bool ok
+      [edge]      0.15s  == run overload_float
+      [edge]      0.15s  overload_float ok
+      [edge]      0.15s  == run overload_object
+      [edge]      0.15s  overload_object ok
+      [edge]      0.15s  == run batch_single
+      [edge]      0.16s  batch_single ok
+      [edge]      0.16s  == run batch_overloads
+      [edge]      0.16s  batch_overloads ok
+      [edge]      0.16s  == run diag_get_shape
+      [edge]      0.16s  diag_get_shape ok
+      [edge]      0.16s  == run diag_fast_invoke_cache_hit
+      [edge]      0.16s  diag_fast_invoke_cache_hit ok
+      [edge]      0.16s  == run diag_stats_counters
+      [edge]      0.16s  diag_stats_counters ok
+      [edge]      0.16s  == run diag_gil_toggle
+      [edge]      0.16s  diag_gil_toggle ok
+      [edge]      0.16s  == run thread_join
+      [edge]      0.16s  thread_join ok
+      [edge]      0.16s  == run thread_sleep
+      [edge]      0.18s  thread_sleep ok
+      [edge]      0.18s  == run diag_cache_bounded
+      … edge 已执行 21s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 36s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 52s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 68s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 83s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 99s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 114s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 130s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+      … edge 已执行 145s，16s 内无新用例（设备仍在跑，最后启动：diag_cache_bounded）
+  TIMEOUT edge                           设备侧超时，已执行 92 个用例
+  PASS    script_crash_isolated          崩溃后池子自愈，脚本仍可执行（busy=1，崩溃于 3.0s）
+
+==== 汇总 20261209-163859-5db0082 ====
+   PASS 27 / FAIL 0 / TIMEOUT 1 / ERROR 0 / SKIP 1 / INFO 0  共 29
+   ! TIMEOUT edge                           设备侧超时，已执行 92 个用例
+   报告：C:\Users\13521\AppData\Local\Temp\wumin_verify_20261209-163859-5db0082.json

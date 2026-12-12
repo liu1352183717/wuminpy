@@ -1,0 +1,13 @@
+bench gate: runs=3 threshold=20.0%
+  constructor      base=  4.166 median=  5.624 +35.00% REGRESSION
+  ctor_string      base=  5.341 median=  7.210 +34.99% REGRESSION
+  instance_noargs  base=  2.199 median=  2.969 +35.02% REGRESSION
+  instance_str     base=  3.123 median=  4.216 +35.00% REGRESSION
+  list_add         base=  3.124 median=  4.217 +34.99% REGRESSION
+  object_return    base=  3.594 median=  4.852 +35.00% REGRESSION
+  static_field     base=  1.233 median=  1.665 +35.04% REGRESSION
+  static_float     base=  1.494 median=  2.017 +35.01% REGRESSION
+  static_int2      base=  1.610 median=  2.174 +35.03% REGRESSION
+  static_noargs    base=  1.888 median=  2.549 +35.01% REGRESSION
+bench gate: FAIL
+saved: backup/bench_gate_fake_fail.json

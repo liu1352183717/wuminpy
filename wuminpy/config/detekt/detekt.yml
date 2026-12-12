@@ -1,0 +1,61 @@
+# detekt 配置：对应 docs/code-review-standard.md 的 L0 机器层
+#
+# 策略（标准 §1.2 原则二）：buildUponDefaultConfig = true，只覆盖少量阈值；
+# 存量问题由 config/detekt/baseline.xml 冻结，新增才失败。
+# 修改本文件后需要重新生成基线：./gradlew detektBaseline
+
+build:
+  maxIssues: 0
+
+formatting:
+  active: true
+  android: false
+  autoCorrect: false
+  # 存量代码缩进风格不统一，且格式化类问题不该阻塞逻辑审查，先关闭噪声最大的几条
+  Indentation:
+    active: false
+  MaximumLineLength:
+    active: false
+  ImportOrdering:
+    active: false
+  Filename:
+    active: false
+  CommentSpacing:
+    active: false
+  NoWildcardImports:
+    active: true
+  NoTrailingSpaces:
+    active: true
+  FinalNewline:
+    active: true
+
+complexity:
+  LongMethod:
+    threshold: 60
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 8
+  TooManyFunctions:
+    thresholdInFiles: 25
+
+style:
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2', '3', '100', '1000']
+    ignoreEnums: true
+    ignorePropertyDeclaration: true
+    ignoreAnnotated: ['Composable']
+  MaxLineLength:
+    maxLineLength: 160
+  ReturnCount:
+    max: 4
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][_A-Za-z0-9]*'
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: true

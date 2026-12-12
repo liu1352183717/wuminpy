@@ -1,0 +1,19 @@
+WuminPy 全量测试
+设备：Redmi Note 7 Pro 29 | 版本 2.6.4 | 无障碍 True | 1080x2131
+D:\Android_Project\pydroid\wuminpy\tests\auto\target_ui.ui.py: 1 file pushed, 0 skipped. 2.3 MB/s (726 bytes in 0.000s)
+D:\Android_Project\pydroid\wuminpy\tests\auto\perf_target.ui.py: 1 file pushed, 0 skipped. 2.6 MB/s (670 bytes in 0.000s)
+adb: error: cannot stat 'D:\Android_Project\pydroid\wuminpy\python\src\main\assets\python\example/02_ui/55_ui_kanban.ui.py': No such file or directory
+Traceback (most recent call last):
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 250, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 220, in main
+    prepare_device_test_env(os.path.join(HERE, "auto"),
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 124, in prepare_device_test_env
+    adb("push", src, dst, check=True, stdout=subprocess.DEVNULL)
+  File "D:\Android_Project\pydroid\wuminpy\tests\run_all.py", line 88, in adb
+    return subprocess.run(["adb", *args], **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Anaconda\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['adb', 'push', 'D:\\Android_Project\\pydroid\\wuminpy\\python\\src\\main\\assets\\python\\example/02_ui/55_ui_kanban.ui.py', '/sdcard/PYScripts/示例/05_任务看板.ui.py']' returned non-zero exit status 1.
