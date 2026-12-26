@@ -6,7 +6,7 @@
 （`wumin.ui` / `wumin_ui2`）——写几行 Python 就能在手机上跑出界面，
 也能把脚本打包成独立 APK。
 
-- 源码版本 [2.6.6](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
+- 源码版本 [3.0.0](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
 - **系统要求**：Android 8.0（API 26）及以上，**仅 arm64-v8a**
 - **许可证**：[MIT](LICENSE)
 

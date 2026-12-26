@@ -4,6 +4,28 @@
 > 当前发布版本以 `app/build.gradle.kts` 的 `versionName` 为准；用户可见能力的历史汇总见
 > [`docs/版本历史.md`](docs/版本历史.md)。下面从 v2.6.5 起恢复逐条记录。
 
+## v3.0.0（2026-12-26）
+
+大版本更新，详见 [`release-notes-v3.0.0.md`](release-notes-v3.0.0.md)。
+
+### Python UI
+- `wumin.ui` 统一入口与新框架，移除 `wumin_ui2`；新增主题令牌、控件、Scaffold/导航、Lazy 系列、XML include/merge、共享转场、状态恢复和 UI2 迁移工具。
+- 新增 UI 启动/帧调度/代理/懒加载性能优化与重建、框架测试；修复系统深浅色切换时主题令牌缓存不失效。
+
+### 桥接与运行时
+- 新增 `wumin.shared_buffer`、`wumin.jtypes`、显式签名绑定、原生句柄代理与 FastInvoke 免装箱快路径；`wumin.*` 包统一重组。
+- 统一 Python 执行入口、DAP 调试接入与任务资源生命周期；新增 MCP `runtime_get_resources`、资源诊断与超时重试。
+- App 内 DAP 会话/断点共享、Shizuku 终端代理、悬浮/虚拟屏 UI 调试、保活 JobScheduler 守护、可选默认语音助手与 MCP `ui_assist_dump`。
+
+### Android 平台与发布
+- `minSdk 26`、`targetSdk 36`；适配 Android 16 独立 APK 的共享存储、通知权限、前台服务权限与 edge-to-edge。
+- 修复独立 APK cacert 重复条目与 LD_PRELOAD 子进程启动；恢复 mergeAssets 清理，移除重复打包的 Python 源码。
+- 清理无用资源、lint 基线、冗余 SDK/Locale 分支；公开文档采用白名单，内部开发材料不进入公开树。
+
+### 性能与可靠性
+- 日志环形缓冲与增量渲染、文件浏览器单线程/去抖、属性/尺寸/颜色/主题/宿主指标缓存、AI 工具去冷却与参数序列化去重。
+- Python/LSP 初始化进程级协调，修复 Activity 重建丢失初始化；文件浏览器/观察者竞态、termRead EOF 与更新器静默/下载并发问题修复。
+
 ## v2.6.5（未发布）
 
 ### Java ↔ Python 桥接性能

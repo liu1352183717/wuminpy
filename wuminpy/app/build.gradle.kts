@@ -16,7 +16,7 @@ android {
         // auto-increment per build；本地验证更新链路时可用 -PtestVersionCode=xxx 压到更低
         versionCode = (project.findProperty("testVersionCode") as String?)?.toInt()
             ?: (System.currentTimeMillis() / 1000 / 60).toInt()
-        versionName = "2.6.6"
+        versionName = "3.0.0"
 
         // Runtime resources are copied according to these versions.
         // RUNTIME_BUNDLE_VERSION: Python stdlib, headers, coreutils, shell runtime.
