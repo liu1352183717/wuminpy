@@ -39,7 +39,7 @@ public final class EffectRegistry {
 
     /**
      * 玻璃：页内按配方 A，抽屉/弹层按配方 B（抓帧磨砂）。
-     * 参数来自 docs/effect-system-plan.md §4.1b，改动前先改文档。
+     * 参数来自 docs/archive/effect-system-plan.md §4.1b，改动前先改文档。
      */
     public static final EffectSpec GLASS = new EffectSpec(
             ID_GLASS, "玻璃",

@@ -1,5 +1,20 @@
 package com.wumin.ai;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.List;
+import java.util.Locale;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import com.google.android.material.textfield.TextInputEditText;
 
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
@@ -7,42 +22,16 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-
-import com.google.android.material.textfield.TextInputEditText;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URL;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
 
@@ -50,13 +39,11 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
     private TextInputEditText etApiKey, etBaseUrl, etModelName;
     private TextInputEditText etEmbeddingApiKey, etEmbeddingBaseUrl, etEmbeddingModel;
     private TextView tvApiKeyHint, tvTestStatus, tvTestDetail;
-    private Button btnSave, btnTest, btnFetchModels, btnTestEmbedding, btnMcpAdd;
-    private LinearLayout containerMcpServers;
+    private Button btnSave, btnTest, btnFetchModels, btnTestEmbedding;
     private ProgressBar pbTest;
     private CheckBox cbStream;
     private SeekBar sbToolRounds;
     private TextView tvToolRounds;
-    private JSONArray mcpServers = new JSONArray();
 
     private int lastProviderIndex = 0;
     private boolean isLoading = false;
@@ -141,8 +128,10 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ai_config);
-        com.google.android.material.appbar.MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        if (toolbar != null) { toolbar.setNavigationOnClickListener(v -> finish()); }
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("AI 配置");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("选择提供商并配置连接、模型和工具调用参数。");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
         initViews();
         setupProviderSpinner();
         loadConfig();
@@ -177,14 +166,10 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
         sbToolRounds = findViewById(R.id.sb_tool_rounds);
         tvToolRounds = findViewById(R.id.tv_tool_rounds);
 
-        containerMcpServers = findViewById(R.id.container_mcp_servers);
-        btnMcpAdd = findViewById(R.id.btn_mcp_add);
-
         btnSave.setOnClickListener(v -> saveConfig());
         btnTest.setOnClickListener(v -> testConnection());
         btnFetchModels.setOnClickListener(v -> fetchModels());
         btnTestEmbedding.setOnClickListener(v -> testEmbeddingConnection());
-        btnMcpAdd.setOnClickListener(v -> showMcpAddDialog());
 
         sbToolRounds.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -194,9 +179,6 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
-
-        loadMcpConfig();
-        refreshMcpList();
 
         spinnerModel.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -218,8 +200,8 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
         for (int i = 0; i < PROVIDERS.length; i++) labels[i] = PROVIDERS[i].label;
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                com.wumin.core.ui.R.layout.view_theme_spinner_item, labels);
+        adapter.setDropDownViewResource(com.wumin.core.ui.R.layout.view_theme_spinner_dropdown);
         spinnerProvider.setAdapter(adapter);
 
         spinnerProvider.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -327,8 +309,8 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
         }
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, items);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                com.wumin.core.ui.R.layout.view_theme_spinner_item, items);
+        adapter.setDropDownViewResource(com.wumin.core.ui.R.layout.view_theme_spinner_dropdown);
         spinnerModel.setAdapter(adapter);
 
         // 选中指定模型
@@ -383,8 +365,8 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
                     items.add("— 已获取 —");
                     items.addAll(models);
                     ArrayAdapter<String> adp = new ArrayAdapter<>(AIConfigActivity.this,
-                            android.R.layout.simple_spinner_item, items);
-                    adp.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                            com.wumin.core.ui.R.layout.view_theme_spinner_item, items);
+                    adp.setDropDownViewResource(com.wumin.core.ui.R.layout.view_theme_spinner_dropdown);
                     spinnerModel.setAdapter(adp);
                     tvTestStatus.setVisibility(View.VISIBLE);
                     tvTestStatus.setText("✅ 已加载 " + models.size() + " 个模型");
@@ -557,7 +539,7 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
                 JSONObject m = data.getJSONObject(i);
                 String id = m.optString("id", "");
                 if (id.isEmpty()) continue;
-                String lower = id.toLowerCase();
+                String lower = id.toLowerCase(Locale.ROOT);
                 if (lower.contains("embedding") || lower.contains("moderation")
                         || lower.contains("whisper") || lower.contains("tts")
                         || lower.contains("dall-e") || lower.contains("dalle")
@@ -1104,250 +1086,10 @@ public class AIConfigActivity extends com.wumin.core.ui.BaseHostActivity {
         }
     }
 
-    // ── MCP Server 管理 ──────────────────────────────────────
-
-    private File getMcpConfigFile() {
-        File toolsDir = new File(getFilesDir(), "ai_tools");
-        if (!toolsDir.exists()) toolsDir.mkdirs();
-        return new File(toolsDir, "mcp_servers.json");
-    }
-
-    private void loadMcpConfig() {
-        try {
-            File file = getMcpConfigFile();
-            if (!file.exists()) { mcpServers = new JSONArray(); return; }
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-                String l; while ((l = br.readLine()) != null) sb.append(l);
-            }
-            JSONObject cfg = new JSONObject(sb.toString());
-            mcpServers = cfg.optJSONArray("servers");
-            if (mcpServers == null) mcpServers = new JSONArray();
-        } catch (Exception e) { mcpServers = new JSONArray(); }
-    }
-
-    private void saveMcpConfig() {
-        try {
-            JSONObject cfg = new JSONObject();
-            cfg.put("servers", mcpServers);
-            File file = getMcpConfigFile();
-            try (FileWriter fw = new FileWriter(file, false)) {
-                fw.write(cfg.toString(2)); fw.flush();
-            }
-        } catch (Exception e) { /* ignore */ }
-    }
-
-    private void refreshMcpList() {
-        containerMcpServers.removeAllViews();
-
-        if (mcpServers.length() == 0) {
-            TextView tv = new TextView(this);
-            tv.setText("暂无 MCP Server，点击「+ 添加」配置");
-            tv.setTextSize(12f); tv.setTextColor(themeColor("colorOnSurfaceVariant", 0xFF777777));
-            tv.setPadding(12, 8, 12, 8);
-            containerMcpServers.addView(tv);
-            return;
-        }
-
-        for (int i = 0; i < mcpServers.length(); i++) {
-            try {
-                addMcpCard(mcpServers.getJSONObject(i), i);
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private void addMcpCard(JSONObject srv, int index) {
-        String name = srv.optString("name", "?");
-        String transport = srv.optString("transport", "stdio");
-        boolean enabled = srv.optBoolean("enabled", true);
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setPadding(12, 10, 12, 10);
-        card.setBackground(makePanelBackground());
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.setMargins(0, 0, 0, 8);
-        card.setLayoutParams(cp);
-
-        CheckBox cb = new CheckBox(this);
-        cb.setText(name + " (" + transport + ")");
-        cb.setTextSize(12f);
-        cb.setTextColor(themeColor("colorOnSurface", 0xFF333333));
-        cb.setChecked(enabled);
-        cb.setOnCheckedChangeListener((btn, checked) -> {
-            try { srv.put("enabled", checked); saveMcpConfig(); } catch (Exception ignored) {}
-        });
-        LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cb.setLayoutParams(cbp);
-        card.addView(cb);
-
-        com.google.android.material.button.MaterialButton btnEdit =
-                new com.google.android.material.button.MaterialButton(this);
-        btnEdit.setText("编辑");
-        btnEdit.setTextSize(11f);
-        btnEdit.setMinWidth(0); btnEdit.setMinimumWidth(0);
-        btnEdit.setPadding(12, 0, 12, 0);
-        btnEdit.setOnClickListener(v -> showMcpServerDialog(index));
-        card.addView(btnEdit);
-
-        com.google.android.material.button.MaterialButton btnDel =
-                new com.google.android.material.button.MaterialButton(this);
-        btnDel.setText("✕");
-        btnDel.setTextSize(11f);
-        btnDel.setMinWidth(0); btnDel.setMinimumWidth(0);
-        btnDel.setPadding(12, 0, 12, 0);
-        btnDel.setOnClickListener(v -> {
-            mcpServers.remove(index);
-            saveMcpConfig();
-            refreshMcpList();
-        });
-        card.addView(btnDel);
-
-        containerMcpServers.addView(card);
-    }
-
-    private void showMcpAddDialog() {
-        showMcpServerDialog(-1);
-    }
-
-    private void showMcpServerDialog(int editIndex) {
-        JSONObject editing = null;
-        if (editIndex >= 0 && editIndex < mcpServers.length()) {
-            editing = mcpServers.optJSONObject(editIndex);
-        }
-        final JSONObject editingServer = editing;
-        final boolean initialEnabled = editingServer == null || editingServer.optBoolean("enabled", true);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 20, 50, 20);
-
-        TextInputEditText etName = new TextInputEditText(this);
-        etName.setHint("名称可选，如 remote-tools");
-        layout.addView(etName);
-
-        final String transportEditing = editingServer != null ? editingServer.optString("transport", "sse") : "sse";
-        final int[] transportIdx = {"streamable-http".equals(transportEditing) ? 2 : ("stdio".equals(transportEditing) ? 0 : 1)};
-        final String[] transports = {"stdio", "sse", "streamable-http"};
-        com.google.android.material.button.MaterialButton btnTrans =
-                new com.google.android.material.button.MaterialButton(this);
-        btnTrans.setAllCaps(false);
-        btnTrans.setText(mcpTransportText(transportIdx[0], transports));
-        layout.addView(btnTrans);
-
-        TextInputEditText etCmd = new TextInputEditText(this);
-        etCmd.setHint("命令 (stdio): npx / uvx / python");
-        layout.addView(etCmd);
-
-        TextInputEditText etArgs = new TextInputEditText(this);
-        etArgs.setHint("参数 JSON: [\"-y\",\"@modelcontextprotocol/server-filesystem\",\"/sdcard\"]");
-        layout.addView(etArgs);
-
-        TextInputEditText etUrl = new TextInputEditText(this);
-        etUrl.setHint("IP 或 URL: 192.168.1.100");
-        layout.addView(etUrl);
-
-        if (editingServer != null) {
-            etName.setText(editingServer.optString("name", ""));
-            etCmd.setText(editingServer.optString("command", ""));
-            JSONArray args = editingServer.optJSONArray("args");
-            if (args != null) etArgs.setText(args.toString());
-            etUrl.setText(editingServer.optString("url", ""));
-        }
-
-        btnTrans.setOnClickListener(v -> {
-            transportIdx[0] = (transportIdx[0] + 1) % 3;
-            btnTrans.setText(mcpTransportText(transportIdx[0], transports));
-            updateMcpDialogFields(transportIdx[0], etCmd, etArgs, etUrl);
-        });
-        updateMcpDialogFields(transportIdx[0], etCmd, etArgs, etUrl);
-
-        new AlertDialog.Builder(this)
-                .setTitle(editingServer == null ? "添加 MCP Server" : "编辑 MCP Server")
-                .setView(layout)
-                .setPositiveButton(editingServer == null ? "添加" : "保存", (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    try {
-                        JSONObject srv = new JSONObject();
-                        srv.put("transport", transports[transportIdx[0]]);
-                        srv.put("enabled", initialEnabled);
-                        if (transports[transportIdx[0]].equals("stdio")) {
-                            if (name.isEmpty()) { Toast.makeText(this, "stdio 需要填写名称", Toast.LENGTH_SHORT).show(); return; }
-                            srv.put("name", name);
-                            srv.put("command", etCmd.getText().toString().trim());
-                            String a = etArgs.getText().toString().trim();
-                            if (!a.isEmpty()) srv.put("args", new JSONArray(a));
-                        } else {
-                            String url = normalizeMcpRemoteUrl(etUrl.getText().toString().trim(), transports[transportIdx[0]]);
-                            if (url.isEmpty()) { Toast.makeText(this, "请填写 IP 或 URL", Toast.LENGTH_SHORT).show(); return; }
-                            srv.put("name", name.isEmpty() ? makeMcpServerName(url) : name);
-                            srv.put("url", url);
-                        }
-                        if (editIndex >= 0) {
-                            mcpServers.put(editIndex, srv);
-                        } else {
-                            mcpServers.put(srv);
-                        }
-                        saveMcpConfig();
-                        refreshMcpList();
-                    } catch (Exception ex) {}
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
     // ── 辅助 ─────────────────────────────────────────────────
 
     private static String apiKeyIndexed(int index) {
         return "api_key_" + index;
-    }
-
-    private void updateMcpDialogFields(int transportIdx, View etCmd, View etArgs, View etUrl) {
-        boolean stdio = transportIdx == 0;
-        etCmd.setVisibility(stdio ? View.VISIBLE : View.GONE);
-        etArgs.setVisibility(stdio ? View.VISIBLE : View.GONE);
-        etUrl.setVisibility(stdio ? View.GONE : View.VISIBLE);
-    }
-
-    private String mcpTransportText(int transportIdx, String[] transports) {
-        switch (transportIdx) {
-            case 0: return "传输: stdio (本地)";
-            case 2: return "传输: streamable-http (远程)";
-            default: return "传输: sse (远程)";
-        }
-    }
-
-    private String normalizeMcpRemoteUrl(String input, String transport) {
-        try {
-            URI uri = URI.create(input);
-            String scheme = uri.getScheme() == null ? "http" : uri.getScheme();
-            String host = uri.getHost();
-            if (host == null || host.isEmpty()) return input;
-            int port = uri.getPort() >= 0 ? uri.getPort() : 3000;
-            String path = uri.getPath();
-            // SSE 传统协议路径默认 /sse；Streamable HTTP 保留用户输入的路径
-            if (path == null || path.isEmpty() || "/".equals(path)) {
-                path = "sse".equals(transport) ? "/sse" : ("/mcp".equals(path) ? path : "");
-            }
-            String query = uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery();
-            return scheme + "://" + host + ":" + port + path + query;
-        } catch (Exception ignored) {
-            return input;
-        }
-    }
-
-    private String makeMcpServerName(String url) {
-        try {
-            URI uri = URI.create(url);
-            String host = uri.getHost();
-            if (host != null && !host.isEmpty()) {
-                String name = host.replaceAll("[^A-Za-z0-9]+", "-");
-                return name.startsWith("-") ? name.substring(1) : name;
-            }
-        } catch (Exception ignored) {}
-        return "remote-mcp";
     }
 
     private boolean isAnyDefaultUrl(String url) {

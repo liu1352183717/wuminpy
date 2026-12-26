@@ -7,18 +7,18 @@ focused and runnable from the app.
 
 - Normal scripts: `.py`, no Activity UI required.
 - UI scripts: `.ui.py`, opened through the UI-script entry so an Activity exists.
-- Automation scripts: files marked `# @require: wumin_auto`; accessibility must be enabled.
-- Plugin scripts: files marked `# @require: wumin_plugin`; can also be loaded by the plugin host.
-- AI scripts: files marked `# @require: wumin_ai`; may require model/provider config for real LLM calls.
+- Automation scripts: files marked `# @require: wumin.auto`; accessibility must be enabled.
+- Plugin scripts: files marked `# @require: wumin.plugin`; can also be loaded by the plugin host.
+- AI scripts: files marked `# @require: wumin.ai`; may require model/provider config for real LLM calls.
 
 ## Recommended patterns
 
 - Keep examples short and explicit. One file should teach one feature area.
 - Use `flush=True` on prints so log output appears immediately in Android.
 - Guard optional services such as accessibility, overlay and network.
-- Use `wumin.files` for app-scoped data instead of hard-coded public paths.
-- Prefer `wumin.android` and `wumin.intent` helpers before direct Java bridge calls.
-- Use `wumin.loader.set_script_dir(__file__)` before loading sibling jar/dex/so files.
+- Use `wumin.util.files` for app-scoped data instead of hard-coded public paths.
+- Prefer `wumin.util.android` and `wumin.util.intent` helpers before direct Java bridge calls.
+- Use `wumin.util.loader.set_script_dir(__file__)` before loading sibling jar/dex/so files.
 
 ## Quick checks
 

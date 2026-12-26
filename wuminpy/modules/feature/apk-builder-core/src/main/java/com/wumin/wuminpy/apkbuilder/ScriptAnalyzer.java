@@ -30,9 +30,7 @@ public class ScriptAnalyzer {
                     "([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)" +
                     "['\"]");
     private static final Pattern WUMIN_UI_IMPORT = Pattern.compile(
-            "(?m)^\\s*(?:import\\s+wumin_ui(?:\\.|\\s|$)|from\\s+wumin_ui(?:\\.|\\s+import\\s+))");
-    private static final Pattern WUMIN_UI2_IMPORT = Pattern.compile(
-            "(?m)^\\s*(?:import\\s+wumin_ui2(?:\\.|\\s|$)|from\\s+wumin_ui2(?:\\.|\\s+import\\s+))");
+            "(?m)^\\s*(?:import\\s+wumin\\.ui(?:\\.|\\s|$)|from\\s+wumin\\.ui(?:\\.|\\s+import\\s+))");
     private static final Pattern STATIC_IMPORT = Pattern.compile(
             "(?m)^\\s*import\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)");
     private static final Pattern STATIC_FROM_IMPORT = Pattern.compile(
@@ -153,7 +151,6 @@ public class ScriptAnalyzer {
     public static Set<String> loadBridgeAlwaysInclude(Context context, String scriptPath) {
         Set<String> pkgs = new LinkedHashSet<>();
         boolean uiScript = isUiScript(scriptPath);
-        boolean ui2Script = isUi2Script(scriptPath);
         try {
             InputStream in = context.getAssets().open("bridge_packages.json");
             String json = new String(readAll(in), StandardCharsets.UTF_8);
@@ -167,10 +164,7 @@ public class ScriptAnalyzer {
                     continue;
                 }
                 if (pkg.optBoolean("always_include", false)) {
-                    if ("wumin_ui".equals(name) && (!uiScript || ui2Script)) {
-                        continue;
-                    }
-                    if ("wumin_ui2".equals(name) && !ui2Script) {
+                    if ("wumin.ui".equals(name) && !uiScript) {
                         continue;
                     }
                     pkgs.add(name);
@@ -185,8 +179,7 @@ public class ScriptAnalyzer {
             Log.w(TAG, "Could not load bridge_packages.json, using built-in defaults", e);
             // Hardcoded fallback
             pkgs.add("wumin");
-            if (ui2Script) pkgs.add("wumin_ui2");
-            else if (uiScript) pkgs.add("wumin_ui");
+            if (uiScript) pkgs.add("wumin.ui");
         }
         return pkgs;
     }
@@ -195,16 +188,7 @@ public class ScriptAnalyzer {
         if (scriptPath == null) return false;
         File script = new File(scriptPath);
         return script.getName().endsWith(".ui.py")
-                || script.getName().endsWith(".ui2.py")
-                || WUMIN_UI_IMPORT.matcher(readSource(scriptPath)).find()
-                || WUMIN_UI2_IMPORT.matcher(readSource(scriptPath)).find();
-    }
-
-    private static boolean isUi2Script(String scriptPath) {
-        if (scriptPath == null) return false;
-        File script = new File(scriptPath);
-        return script.getName().endsWith(".ui2.py")
-                || WUMIN_UI2_IMPORT.matcher(readSource(scriptPath)).find();
+                || WUMIN_UI_IMPORT.matcher(readSource(scriptPath)).find();
     }
 
     /**
@@ -238,11 +222,9 @@ public class ScriptAnalyzer {
 
             Files.write(analyzerFile.toPath(), code.getBytes(StandardCharsets.UTF_8));
 
-            PythonRunner.runFileNative(
-                    pythonHome.getAbsolutePath(),
-                    new String[]{analyzerFile.getAbsolutePath()},
-                    com.wumin.core.AppContext.get(),
-                    false);
+            PythonRunner.Result result = PythonRunner.execute(com.wumin.core.AppContext.get(),
+                    PythonRunner.Request.file(analyzerFile.getAbsolutePath(), null, false));
+            if (!result.succeeded()) throw new IllegalStateException(result.error());
 
             if (resultFile.exists()) {
                 String json = new String(Files.readAllBytes(resultFile.toPath()));

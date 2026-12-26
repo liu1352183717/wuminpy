@@ -2,7 +2,7 @@
 
 import json
 
-from wumin import android, clipboard, device, intent
+from wumin.util import android, clipboard, device, intent
 
 
 def main():

@@ -1,4 +1,4 @@
-"""APK loading pattern for wumin.loader.
+"""APK loading pattern for wumin.util.loader.
 
 Place an APK next to this script as `demo.apk`, then run this example. The script
 prints metadata and shows how to load a class. It exits cleanly when the APK is
@@ -7,7 +7,7 @@ not present.
 
 from pathlib import Path
 
-from wumin import loader
+from wumin.util import loader
 
 
 def main():

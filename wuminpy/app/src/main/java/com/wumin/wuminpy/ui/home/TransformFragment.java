@@ -24,6 +24,12 @@ public class TransformFragment extends BaseFileBrowserFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         init(view);
+        // 空目录空态：只根据现有文件列表切换显示；无存储权限时由基类隐藏整个列表区域。
+        View emptyView = view.findViewById(R.id.empty_view);
+        if (emptyView != null && viewModel != null) {
+            viewModel.getFiles().observe(getViewLifecycleOwner(), list ->
+                    emptyView.setVisibility(list == null || list.isEmpty() ? View.VISIBLE : View.GONE));
+        }
     }
 
     @Override

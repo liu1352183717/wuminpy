@@ -1,0 +1,228 @@
+# ～/.bashrc – 类似 Termux 的 Bash 配置
+# 由 TerminalSetupHelper 自动生成
+
+# -------------------- 基础路径 --------------------
+export PREFIX="@PREFIX@"
+export HOME="$PREFIX/home"
+export TMPDIR="$PREFIX/usr/tmp"
+export SHELL="$PREFIX/usr/bin/bash"
+export PWD="$HOME"
+
+# -------------------- C/C++ 编译通用环境 --------------------
+# 锁定原生编译器，防止 NDK 交叉编译工具链乱入
+export CC=clang
+export CXX=clang++
+
+export CMAKE_GENERATOR="Ninja"
+export CMAKE_MAKE_PROGRAM="ninja"
+
+# 运行时探测当前 APK 的 native 库目录（App 更新后路径会变，写死会导致命令全部失效）
+WUMIN_NATIVE_LIB=""
+for _wumin_lib in /data/app/*/com.wumin.wuminpy-*/lib/arm64; do
+    if [ -f "$_wumin_lib/libpython3.14.so" ]; then
+        WUMIN_NATIVE_LIB="$_wumin_lib"
+        break
+    fi
+done
+unset _wumin_lib
+if [ -z "$WUMIN_NATIVE_LIB" ]; then
+    # 回退：从继承的 LD_LIBRARY_PATH 里找
+    _wumin_prev="$LD_LIBRARY_PATH"
+    _wumin_ifs="$IFS"; IFS=:
+    for _wumin_dir in $_wumin_prev; do
+        if [ -f "$_wumin_dir/libpython3.14.so" ]; then
+            WUMIN_NATIVE_LIB="$_wumin_dir"
+            break
+        fi
+    done
+    IFS="$_wumin_ifs"
+    unset _wumin_dir _wumin_prev _wumin_ifs
+fi
+if [ -z "$WUMIN_NATIVE_LIB" ]; then
+    WUMIN_NATIVE_LIB="@NATIVE_LIB@"
+fi
+export WUMIN_NATIVE_LIB
+
+export LDFLAGS="-L$WUMIN_NATIVE_LIB -Wl,--no-as-needed -lpython3.14 -lomp"
+
+export COMMON_CMAKE_ARGS="-G Ninja -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DBUILD_ANDROID_PROJECTS=OFF -DBUILD_ANDROID_EXAMPLES=OFF -DBUILD_opencv_java=OFF -DENABLE_KLEIDICV=OFF -DBUILD_opencv_gapi=OFF -DWITH_ADE=OFF -DCPU_BASELINE=NEON -DCPU_DISPATCH= -DPYTHON3_EXECUTABLE=$PREFIX/usr/bin/python3 -DPYTHON_EXECUTABLE=$PREFIX/usr/bin/python3 -DPYTHON_INCLUDE_DIR=$PREFIX/usr/include/python3.14 -DPYTHON3_INCLUDE_PATH=$PREFIX/usr/include/python3.14 -DPYTHON_LIBRARY=$WUMIN_NATIVE_LIB/libpython3.14.so -DPYTHON3_LIBRARIES=$WUMIN_NATIVE_LIB/libpython3.14.so -DCMAKE_SHARED_LINKER_FLAGS=-L$WUMIN_NATIVE_LIB\ -L$PREFIX/usr/lib\ -Wl,--no-as-needed\ -lpython3.14 -DCMAKE_MODULE_LINKER_FLAGS=-L$WUMIN_NATIVE_LIB\ -L$PREFIX/usr/lib\ -Wl,--no-as-needed\ -lpython3.14"
+
+export CMAKE_ARGS="$COMMON_CMAKE_ARGS"
+export SKBUILD_CONFIGURE_OPTIONS="$COMMON_CMAKE_ARGS"
+export SKBUILD_CMAKE_ARGS="$COMMON_CMAKE_ARGS"
+
+export CMAKE_TLS_VERIFY=0
+
+
+# -------------------- 动态库路径 --------------------
+export LD_LIBRARY_PATH="$PREFIX/usr/lib:$PREFIX/usr/lib/python3.14/site-packages/torch/lib:$WUMIN_NATIVE_LIB"
+
+# -------------------- LD_PRELOAD 魔法链 (核心修复) --------------------
+# 预加载 Python 核心库和系统日志库，防止 cv2 等 C++ 扩展报 symbol not found
+export LD_PRELOAD="$WUMIN_NATIVE_LIB/libpython3.14.so:liblog.so"
+
+# 如果系统拦截器文件存在，则将其追加到 LD_PRELOAD 的最前面
+if [ -f "$PREFIX/usr/bin/exec_interceptor" ]; then
+    export LD_PRELOAD="$PREFIX/usr/bin/exec_interceptor:$LD_PRELOAD"
+fi
+
+# -------------------- 命令路径 --------------------
+export PATH="$PREFIX/usr/bin:$WUMIN_NATIVE_LIB"
+
+# -------------------- NDK（可选：编译 C 扩展用） --------------------
+# 自动探测 ~/ndk 下的 aarch64 工具链，找到就加进 PATH 与 CC/CXX
+for _wumin_ndk in "$HOME"/ndk/*/toolchains/llvm/prebuilt/linux-arm64; do
+    if [ -e "$_wumin_ndk/bin/clang" ]; then
+        export WUMIN_NDK_TOOLCHAIN="$_wumin_ndk"
+        export PATH="$_wumin_ndk/bin:$PATH"
+        export CC="$_wumin_ndk/bin/clang"
+        export CXX="$_wumin_ndk/bin/clang++"
+        export AR="$_wumin_ndk/bin/llvm-ar"
+        export RANLIB="$_wumin_ndk/bin/llvm-ranlib"
+        export STRIP="$_wumin_ndk/bin/llvm-strip"
+        export SYSROOT="$_wumin_ndk/sysroot"
+        # Pillow 等构建脚本靠 CPATH/LIBRARY_PATH 找 zlib，不认 CFLAGS 里的 -I
+        export CPATH="$SYSROOT/usr/include"
+        export LIBRARY_PATH="$SYSROOT/usr/lib/aarch64-linux-android/24"
+        break
+    fi
+done
+unset _wumin_ndk
+
+# -------------------- pip 国内镜像 --------------------
+export PIP_INDEX_URL="${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
+export PIP_TRUSTED_HOST="${PIP_TRUSTED_HOST:-pypi.tuna.tsinghua.edu.cn}"
+
+# -------------------- 终端与语言 --------------------
+export TERM=xterm-256color
+# terminfo 路径 — 让 bash/readline 找到终端能力（cursor_up），防止长命令显示 '<'
+export TERMINFO="$PREFIX/usr/share/terminfo"
+# TERMCAP 后备 — 如果 bash 是 termcap-based 编译，直接提供终端能力
+export TERMCAP="xterm-256color|minimal term:am:co#80:li#24:up=\\E[A:do=^J:le=^H:nd=\\E[C:cm=\\E[%i%d;%dH:ce=\\E[K:cl=\\E[H\\E[J:ho=\\E[H:"
+export LANG="C.UTF-8"
+export LC_ALL="C.UTF-8"
+
+# -------------------- 用户信息 --------------------
+export USER="android"
+export LOGNAME="android"
+export HOSTNAME="localhost"
+
+# -------------------- 编辑器 --------------------
+export EDITOR="vim"
+export VISUAL="vim"
+
+# -------------------- 历史记录 --------------------
+export HISTFILE="$HOME/.bash_history"
+export INPUTRC="$HOME/.inputrc"
+export HISTSIZE=10000
+export HISTFILESIZE=20000
+export HISTCONTROL=ignoreboth:erasedups
+export HISTTIMEFORMAT="%F %T "
+
+# -------------------- PIP 与包管理 --------------------
+# 强制 pip 把所有控制台命令脚本生成到我们的 bin 目录下
+export PIP_PREFIX="$PREFIX/usr"
+# 强制禁用 pip 检查系统包，避免在内嵌环境中报错
+export PIP_DISABLE_PIP_VERSION_CHECK=1
+export PIP_NO_CACHE_DIR=1  # 节省手机宝贵的存储空间
+
+# -------------------- 临时文件安全屋 --------------------
+# 你原本写了 TMPDIR，建议把这三个通用的都带上，确保万无一失
+export TMPDIR="$PREFIX/usr/tmp"
+export TEMP="$PREFIX/usr/tmp"
+export TMP="$PREFIX/usr/tmp"
+
+# -------------------- 屏蔽弃用警告 --------------------
+export BASH_SILENCE_DEPRECATION_WARNING=1
+
+# -------------------- Python 环境（如果存在）--------------------
+export PYTHONHOME="$PREFIX/usr"
+export PYTHONPATH="$PREFIX/usr/lib/python3.14:$PREFIX/usr/lib/python3.14/site-packages"
+export PYTHONDONTWRITEBYTECODE=1
+
+# -------------------- HTTPS/SSL 信任链 --------------------
+# 直接白嫖 Python certifi 库自带的根证书，省去额外存放的麻烦
+export SSL_CERT_FILE="$PREFIX/usr/lib/python3.14/certifi/cacert.pem"
+export CURL_CA_BUNDLE="$PREFIX/usr/lib/python3.14/certifi/cacert.pem"
+
+export SCRIPTDIR="$PREFIX/usr/bin"
+export LIBDIR="$PREFIX/usr/bin"
+
+export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$WUMIN_NATIVE_LIB:$PREFIX/usr/lib/python3.14:$PREFIX/usr/lib/python3.14/lib-dynload"
+
+
+# -------------------- XDG 标准路径 --------------------
+# 防止各种 CLI 工具乱写配置文件，统一收容到 home 下
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_STATE_HOME="$HOME/.local/state"
+
+# -------------------- 终端尺寸自动检测 --------------------
+# 让 bash 在每次命令后自动从终端 ioctl 同步 COLUMNS/LINES
+# 不再硬编码导出，避免与真实终端尺寸不一致导致输入截断显示 '<'
+shopt -s checkwinsize
+
+# -------------------- Readline 设置 --------------------
+# 强制重新加载 .inputrc 配置文件
+if [ -f "$INPUTRC" ]; then
+    bind -f "$INPUTRC" 2>/dev/null
+fi
+
+# 禁用水平滚动模式，长命令自动换行而非显示 '<' 截断
+bind 'set horizontal-scroll-mode Off' 2>/dev/null
+
+# 额外的 readline 设置，确保正确处理宽字符
+bind 'set input-meta On' 2>/dev/null
+bind 'set output-meta On' 2>/dev/null
+bind 'set convert-meta Off' 2>/dev/null
+
+# -------------------- 提示符与颜色设定 --------------------
+# 绿色路径 + 白色提示符（\[\] 包裹非打印字符，避免 readline 行长度计算错误）
+export PS1='\[\033[1;32m\]\w\[\033[0m\] \$ '
+export GREP_COLOR='3;31'
+
+# -------------------- 常用别名 --------------------
+alias ll='ls -la'
+alias lh='ls -lh'
+alias ls='ls --color=auto'
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+alias ..='cd ..'
+alias ...='cd ../../'
+alias ~='cd ~'
+alias df='df -h'
+alias free='free -h'
+if command -v htop >/dev/null; then alias top='htop'; fi
+# 组件管理：wumin list / wumin install ndk-r29
+alias wumin='python3 -m wumin.components'
+
+# [进阶] 一键挂载 Numpy 编译环境 (动态获取头文件，防止拖慢终端启动速度)
+alias init_numpy_env='export NUMPY_INC=$(python3 -c "import numpy; print(numpy.get_include())" 2>/dev/null); export CMAKE_ARGS="$COMMON_CMAKE_ARGS -DPYTHON3_NUMPY_INCLUDE_DIRS=$NUMPY_INC"; export SKBUILD_CONFIGURE_OPTIONS="$CMAKE_ARGS"; export SKBUILD_CMAKE_ARGS="$CMAKE_ARGS"; echo "✅ Numpy 编译环境已附加！"'
+
+# 只在交互页安装函数。函数不导出，脚本、AI 和 VS Code 继续使用本地环境。
+if [[ $- == *i* && -n "$WUMIN_COMMAND_SOCKET" ]]; then
+    export -n WUMIN_COMMAND_SOCKET
+    _wumin_android() {
+        "$WUMIN_NATIVE_LIB/libwumin_command.so" "$WUMIN_COMMAND_SOCKET" "$@"
+    }
+    pm()      { _wumin_android pm "$@"; }
+    am()      { _wumin_android am "$@"; }
+    dumpsys() { _wumin_android dumpsys "$@"; }
+    input()   { _wumin_android input "$@"; }
+fi
+
+# -------------------- 启动目录 --------------------
+cd "$HOME" 2>/dev/null || cd /
+
+# -------------------- 欢迎信息 --------------------
+echo "Welcome to wuminpy!"
+echo "Report issues at 1352183717@qq.com"
+echo ""
+echo "Type 'help' for available commands"
+
+# 自定义配置单独保存，应用更新后继续加载。
+if [ -f "$HOME/.bashrc.local" ]; then
+    source "$HOME/.bashrc.local"
+fi

@@ -119,13 +119,13 @@ def static_members():
 t("static_members", static_members, True)
 
 def context_test():
-    import wumin.context as C
+    import wumin.util.context as C
     ctx = C.get_current_context()
     return ctx is not None
 t("android_context", context_test, True)
 
 def toast_test():
-    import wumin.context as C
+    import wumin.util.context as C
     done = []
     C.run_on_ui_thread(lambda: done.append(1))
     time.sleep(0.2)

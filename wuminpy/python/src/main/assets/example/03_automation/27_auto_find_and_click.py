@@ -2,8 +2,8 @@
 
 import json
 
-import wumin_auto as auto
-from wumin_auto import AccessibilityUnavailable
+import wumin.auto as auto
+from wumin.auto import AccessibilityUnavailable
 
 
 def main():

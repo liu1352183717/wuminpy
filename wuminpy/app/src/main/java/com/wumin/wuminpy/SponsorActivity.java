@@ -37,8 +37,12 @@ public class SponsorActivity extends com.wumin.core.ui.BaseHostActivity {
         super.onCreate(savedInstanceState);
         ActivitySponsorBinding binding = ActivitySponsorBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        applyPageChrome();
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("赞助支持");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("感谢支持 WuminPy 的持续开发");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
 
         binding.ivWechatQr.setOnLongClickListener(v -> {
             saveImageToGallery(R.drawable.sponsor_wechat, "wuminpy_wechat_qr.jpg", "微信赞赏码");

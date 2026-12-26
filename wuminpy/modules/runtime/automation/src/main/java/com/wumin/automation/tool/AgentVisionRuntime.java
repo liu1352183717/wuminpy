@@ -1,5 +1,6 @@
 package com.wumin.automation.tool;
 
+import com.wumin.host.core.util.NativeExec;
 import com.wumin.host.core.util.ProcessCompat;
 
 import java.io.BufferedReader;
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -105,7 +107,7 @@ final class AgentVisionRuntime {
             if (!dir0.isDirectory() && !dir0.mkdirs()) throw new IllegalStateException("无法创建 " + SHOT_DIR);
             String f0 = name == null || name.isEmpty()
                     ? "shot_" + System.currentTimeMillis() + ext
-                    : (name.toLowerCase().endsWith(ext) ? name : name + ext);
+                    : (name.toLowerCase(Locale.ROOT).endsWith(ext) ? name : name + ext);
             File out0 = new File(dir0, f0);
             try (java.io.FileOutputStream fo = new java.io.FileOutputStream(out0)) {
                 fo.write(png);
@@ -274,8 +276,8 @@ final class AgentVisionRuntime {
 
         String py;
         if ("image".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_image(" + js(image) + ", " + js(requireString(a, "template"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_image(" + js(image) + ", " + js(requireString(a, "template"))
                     + ", threshold=" + a.optDouble("threshold", 0.8)
                     + ", region=" + js(a.optString("region", ""))
                     + ", max_results=" + a.optInt("max_results", 5)
@@ -287,22 +289,22 @@ final class AgentVisionRuntime {
                     + ", angle_steps=" + a.optInt("angle_steps", 1) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("multi_img".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_images(" + js(image) + ", " + js(requireString(a, "templates"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_images(" + js(image) + ", " + js(requireString(a, "templates"))
                     + ", threshold=" + a.optDouble("threshold", 0.8)
                     + ", region=" + js(a.optString("region", ""))
                     + ", max_results=" + a.optInt("max_results", 3) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("shape".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_shape(" + js(image) + ", " + js(requireString(a, "template"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_shape(" + js(image) + ", " + js(requireString(a, "template"))
                     + ", threshold=" + a.optDouble("threshold", 0.85)
                     + ", region=" + js(a.optString("region", ""))
                     + ", max_results=" + a.optInt("max_results", 5) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("feature".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_feature(" + js(image) + ", " + js(requireString(a, "template"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_feature(" + js(image) + ", " + js(requireString(a, "template"))
                     + ", method=" + js(a.optString("method", "SIFT"))
                     + ", ratio=" + a.optDouble("ratio", 0.75)
                     + ", min_matches=" + a.optInt("min_matches", 6)
@@ -310,39 +312,39 @@ final class AgentVisionRuntime {
                     + ", ransac=" + a.optDouble("ransac", 3.0) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("at".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.color_at(" + js(image) + ", " + js(requireString(a, "points")) + ")\n"
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.color_at(" + js(image) + ", " + js(requireString(a, "points")) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("check".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.color_check(" + js(image) + ", " + a.optInt("x", 0) + ", "
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.color_check(" + js(image) + ", " + a.optInt("x", 0) + ", "
                     + a.optInt("y", 0) + ", " + js(requireString(a, "color")) + ", tolerance="
                     + a.optInt("tolerance", 10) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("any".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_color_any(" + js(image) + ", " + js(requireString(a, "colors"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_color_any(" + js(image) + ", " + js(requireString(a, "colors"))
                     + ", tolerance=" + a.optInt("tolerance", 10)
                     + ", limit=" + a.optInt("limit", 10) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("regions".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_color_regions(" + js(image) + ", " + js(requireString(a, "color"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_color_regions(" + js(image) + ", " + js(requireString(a, "color"))
                     + ", tolerance=" + a.optInt("tolerance", 10)
                     + ", min_area=" + a.optInt("min_area", 20)
                     + ", max_regions=" + a.optInt("max_regions", 10) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else if ("color".equals(kind)) {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_color(" + js(image) + ", " + js(requireString(a, "color"))
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_color(" + js(image) + ", " + js(requireString(a, "color"))
                     + ", tolerance=" + a.optInt("tolerance", 10)
                     + ", region=" + js(a.optString("region", ""))
                     + ", limit=" + a.optInt("limit", 10)
                     + ", mode=" + js(a.optString("mode", "all")) + ")\n"
                     + "print(json.dumps(r, ensure_ascii=False))\n";
         } else {
-            py = "import json, wumin_cv\n"
-                    + "r = wumin_cv.find_multi_color(" + js(image) + ", wumin_cv.parse_points("
+            py = "import json, wumin/cv\n"
+                    + "r = wumin.cv.find_multi_color(" + js(image) + ", wumin.cv.parse_points("
                     + js(requireString(a, "points"))
                     + "), tolerance=" + a.optInt("tolerance", 10)
                     + ", region=" + js(a.optString("region", ""))
@@ -453,7 +455,7 @@ final class AgentVisionRuntime {
             args += ", annotate_path=" + js(path);
         }
         String py = "import json,sys\n" +
-                "import wumin_ml as ml\n" +
+                "import wumin.ml as ml\n" +
                 "r = ml.detect_file(" + js(image) + ", " + js(model) + ", " + args + ")\n" +
                 "print(json.dumps(r, ensure_ascii=False, default=str))\n";
         JSONObject res = pythonEval(context, py, 120_000);
@@ -476,11 +478,11 @@ final class AgentVisionRuntime {
     private static synchronized void startCvWorker(Context context) throws Exception {
         File usr = new File(context.getFilesDir(), "usr");
         File python = new File(usr, "bin/python3");
-        File worker = new File(usr, "lib/python3.14/wumin_cv/worker.py");
+        File worker = new File(usr, "lib/python3.14/wumin/cv/worker.py");
         if (!python.isFile() || !worker.isFile()) {
             throw new IllegalStateException("CV worker 缺少 python3 或 worker.py");
         }
-        ProcessBuilder pb = new ProcessBuilder(python.getAbsolutePath(), "-u", worker.getAbsolutePath());
+        ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(python.getAbsolutePath(), "-u", worker.getAbsolutePath()));
         Map<String, String> env = pb.environment();
         env.clear();
         env.putAll(baseEnv(context));
@@ -540,12 +542,12 @@ final class AgentVisionRuntime {
     private static synchronized void startOcrWorker(Context context) throws Exception {
         File usr = new File(context.getFilesDir(), "usr");
         File python = new File(usr, "bin/python3");
-        File worker = new File(usr, "lib/python3.14/wumin_ocr/worker.py");
+        File worker = new File(usr, "lib/python3.14/wumin/ocr/worker.py");
         if (!python.isFile() || !worker.isFile()) {
             throw new IllegalStateException("OCR worker 缺少 python3 或 worker.py");
         }
-        ProcessBuilder pb = new ProcessBuilder(python.getAbsolutePath(), "-u",
-                worker.getAbsolutePath());
+        ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(python.getAbsolutePath(), "-u",
+                worker.getAbsolutePath()));
         Map<String, String> env = pb.environment();
         env.clear();
         env.putAll(baseEnv(context));
@@ -622,8 +624,8 @@ final class AgentVisionRuntime {
             AppLog.w("AgentTools", "OCR worker 不可用，回退一次性进程: " + workerError.getMessage());
         }
         String py = "import json\n" +
-                "import wumin_ocr\n" +
-                "r = wumin_ocr.ocr_image(" + js(imagePath)
+                "import wumin/ocr\n" +
+                "r = wumin.ocr.ocr_image(" + js(imagePath)
                 + ", det_thresh=" + a.optDouble("det_thresh", 0.3)
                 + ", min_score=" + a.optDouble("min_score", 0.0)
                 + ", upright=" + (a.optBoolean("upright", false) ? "True" : "False") + ")\n" +
@@ -672,7 +674,7 @@ final class AgentVisionRuntime {
             if (files == null) continue;
             java.util.Arrays.sort(files, (x, y) -> x.getName().compareToIgnoreCase(y.getName()));
             for (File f : files) {
-                if (!f.isFile() || !f.getName().toLowerCase().endsWith(".onnx")) continue;
+                if (!f.isFile() || !f.getName().toLowerCase(Locale.ROOT).endsWith(".onnx")) continue;
                 JSONObject o = new JSONObject();
                 o.put("name", f.getName());
                 o.put("path", f.getAbsolutePath());

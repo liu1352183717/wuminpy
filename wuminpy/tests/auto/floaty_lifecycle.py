@@ -3,8 +3,8 @@
 import json
 import time
 
-import wumin_ui.floaty as floaty
-from wumin_ui import LinearLayout, TextView
+import wumin.ui.floaty as floaty
+from wumin.ui import LinearLayout, TextView
 
 res = {}
 

@@ -10,8 +10,7 @@ android {
 
     defaultConfig {
 //        applicationId = "com.wumin.auto"
-        minSdk = 24
-        targetSdk = 36
+        minSdk = 26
 //        versionCode = 1
 //        versionName = "1.0"
 

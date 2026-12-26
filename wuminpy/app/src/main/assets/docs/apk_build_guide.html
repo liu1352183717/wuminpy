@@ -373,7 +373,7 @@ if __name__ == "__main__":
         <li>脚本中检查权限状态并引导用户</li>
       </ol>
       <pre><code>from wumin import android
-from wumin_auto import is_service_ready, openAccessibilitySettings
+from wumin.auto import is_service_ready, openAccessibilitySettings
 
 # 检查并引导开启无障碍
 if not is_service_ready():

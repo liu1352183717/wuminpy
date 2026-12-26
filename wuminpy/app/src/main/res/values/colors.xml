@@ -7,13 +7,29 @@
     <color name="app_surface_container">#F7F2FA</color>
     <color name="app_surface_container_high">#F0EAF5</color>
     <color name="app_outline_variant">#D7CEDD</color>
-    <!-- 项目目录行图标强调色：浅色深绿，深色浅绿，保证 8% 填充/25% 描边可读 -->
+    <!-- 文件类型色：用于文件行类型徽标/图标与其圆角容器（不是只靠小圆点区分）。
+         浅色取较深的饱和度保证 10sp 徽标可读，深色用更亮的同色系变体。 -->
     <color name="project_accent">#FF2E7D32</color>
-    <color name="dot_data">#FFB87333</color>
-    <color name="dot_image">#FF3D8B5F</color>
-    <color name="dot_other">#FF6E6E78</color>
-    <color name="dot_doc">#FF2F8F8A</color>
-    <color name="dot_code">#FF4C6FBF</color>
-    <color name="dot_ui">#FFE5484D</color>
-    <color name="dot_folder">#FF7A6795</color>
+    <color name="dot_data">#FF8A551F</color>
+    <color name="dot_image">#FF1F6B45</color>
+    <color name="dot_other">#FF5F606A</color>
+    <color name="dot_doc">#FF1F6E6A</color>
+    <color name="dot_code">#FF3F5FA8</color>
+    <color name="dot_ui">#FFC62828</color>
+    <color name="dot_folder">#FF5E4D7A</color>
+    <color name="dot_media">#FF9C3F76</color>
+    <color name="dot_archive">#FF7A5320</color>
+    <color name="dot_install">#FF1F6E4A</color>
+    <color name="dot_pdf">#FFB33A2E</color>
+
+    <!-- 配色页「明暗」三张预览图：浅色/深色小屏是示意插画，固定用这两套颜色，
+         不跟当前主题变化，否则浅色和深色两张图会看起来一模一样。 -->
+    <color name="theme_preview_light_bg">#FFEEF1FB</color>
+    <color name="theme_preview_light_pill">#FFFFFFFF</color>
+    <color name="theme_preview_light_strong">#FFAEB9DB</color>
+    <color name="theme_preview_light_line">#FFCBD3EA</color>
+    <color name="theme_preview_dark_bg">#FF23283A</color>
+    <color name="theme_preview_dark_pill">#FF343A55</color>
+    <color name="theme_preview_dark_strong">#FF7280AC</color>
+    <color name="theme_preview_dark_line">#FF465074</color>
 </resources>

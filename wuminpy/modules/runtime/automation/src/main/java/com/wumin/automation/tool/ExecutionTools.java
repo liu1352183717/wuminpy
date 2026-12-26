@@ -40,9 +40,11 @@ final class ExecutionTools {
                 (c, a) -> AgentTools.pythonRun(AgentTools.requireString(a, "path"),
                         a.optBoolean("debug", false)));
 
-        register("script_pool", "脚本进程池：status / reset（卡死恢复）。",
+        register("script_pool", "脚本进程池：status / diagnostics / reset（卡死恢复）。"
+                        + " status 返回 slots/general_slots/session_slots/busy/free/running/queued "
+                        + "以及每槽位明细 slots_detail 与任务列表 tasks。",
                 new String[]{},
-                () -> new AgentTools.P().add("action", "string", "status | reset").json(),
+                () -> new AgentTools.P().add("action", "string", "status | diagnostics | reset").json(),
                 (c, a) -> AgentTools.scriptPool(c, a));
 
         register("python_session", "内嵌 Python 常驻会话管理：status / stop。",

@@ -21,7 +21,8 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import device  # noqa: E402
 
 
@@ -53,7 +54,8 @@ def main():
         print("  %-16s %8.3f" % (k, v))
 
     if not out_path:
-        out_path = os.path.join(os.environ.get("TEMP", "."), "bench_%s.json" % label)
+        out_path = os.path.join(HERE, ".bench", "last.json")
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
     json.dump(data, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("saved: " + out_path)
     # 供 verify.py 之类的上层脚本机器读取（人类看的表格在上面）

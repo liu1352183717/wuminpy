@@ -1,12 +1,12 @@
 # ============================================================
 #  wuminpy 工作区 .gitignore
-#  说明：本仓库用于本地版本管理（无远程），目的是让改动可回退。
+#  私有开发仓保留框架源码和清单中的发行字节码。公开仓从独立导出树同步。
 # ============================================================
 
-# ---------- 第三方运行时（CPython 发行版，体积大且可再获取）----------
+# ---------- 第三方运行时（CPython 发行版，体积大且可再获取） ----------
 /prefix/
 
-# ---------- 工具/会话状态 ----------
+# ---------- 工具 / 会话状态 ----------
 .dsh-project-memory/
 _enc_audit/
 .workbuddy-ai/
@@ -21,60 +21,65 @@ captures/
 .externalNativeBuild/
 
 # ---------- Python 缓存 ----------
-__pycache__/
 *.py[cod]
+!/wuminpy/python/prebuilt/framework/**/*.pyc
+**/__pycache__/
 .mypy_cache/
 .pytest_cache/
 
-# ---------- IDE ----------
+# ---------- IDE 与本机配置 ----------
 .idea/
 *.iml
 
 # ---------- 本机配置与签名密钥 ----------
-# local.properties 含明文口令；*.jks 为签名私钥。
-# 两者绝不入库，请自行离线备份。
+# local.properties 含明文路径；*.jks 为签名密钥。
+# 两者绝不入库，请自行在线备份。
 local.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
+.wumin_token
+.env
+.env.*
+!.env.example
+!.env.sample
 
 # ---------- 日志与临时产物 ----------
 *.log
 build.log
 .DS_Store
 
-# ---------- 随包分发的第三方 Python 载荷 ----------
+# ---------- 随包分发的第三方 Python 依赖 ----------
 # app 资产里的 CPython 标准库与 site-packages 是从 prefix/ 或工具链
 # 拷贝进来的，体量大且与编码治理无关，不入库。
 # 注意：含 "/" 的模式会锚定到仓库根，深层路径必须用 "**/" 前缀。
 **/assets/python/lib/
 **/site-packages/
-
-# Terminal runtime bundle (busybox/tar/fonts, ~21MB) IS tracked, under
-# modules/feature/merminal/prebuilt/assets -- a clean clone must be able to
-# build a working APK. Only throwaway files belong to src/main/assets.
+# 终端运行时包已入库到 prebuilt/assets，src/main/assets 只放临时文件
 **/merminal/src/main/assets/
 
 # ---------- 设备 A/B 验证产物与构建环境适配 ----------
-# APK 备份（用于回滚）与真机验证产物，不入库
 _device_backup/
 # v1.0 归档目录：内容已从版本库移除，仅在本机留一份供查阅，可随时删除
 wuminpy-v1.0-OLD/
+
 # 构建环境适配：Gradle 期望 ANDROID_DIR 下有 prefix/ 与 android-env.sh。
 # 现在仓库根目录就是 ANDROID_DIR，两者都在根下，无需 junction 补齐。
 # 仍保留 **/prefix/ 兜底，防止 prefix 被拷进子目录后误入库。
 **/prefix/
-# 二进制备份
+# 二进制产物
 *.bak_*
-# 本地 A/B 备份与预编译 .so 副本不入库；同目录的 .txt/.json 真机证据入库
+# 本地 A/B 备份与手编译 .so 副本不入库；同目录的 .txt/.json 真机证据入库
 wuminpy/backup/*.tar.gz
 wuminpy/backup/*.so
 # 本地归档目录（backup/legacy 等杂物，不入库）
 /wuminpy/_archive/
 
-# AgentTeams ����״̬
+# AgentTeams 本地状态
 .agent-teams/
 
-# ������������
+# 本机构建缓存
 wuminpy/.gradle-home/
 *.log
 
@@ -84,12 +89,15 @@ dist/
 .tmp-shots/
 .tmp-audit/
 
-# DSH skill runtime cache
 .superpowers/
 
-# local credentials / tokens (never commit)
+# 本机凭据
 .local/
-shot/
 
-# 框架以字节码发行：prebuilt 下的 .pyc 必须入库
-!wuminpy/python/prebuilt/**
+# 截图工作目录
+shot/
+.tmp-test/
+wuminpy/tools/.tmp_build_so.ps1
+
+# 桥接基准/压力测试的本地输出
+wuminpy/tests/bridge/.bench/

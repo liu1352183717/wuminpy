@@ -3,54 +3,72 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <!-- 内层保留页面底色；根容器由 BaseHostActivity 处理系统栏 insets 与默认背景。 -->
+    <LinearLayout
+        android:id="@+id/crash_page"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        app:elevation="0dp">
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurfaceContainerLow"
+        android:orientation="vertical">
 
-        <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/crash_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="38dp"
-        android:background="@android:color/transparent"
-        app:title="崩溃日志"
-        app:titleTextColor="?attr/colorPrimary">
+        <!--
+            紧凑主题页头（原 crash_toolbar ID 保留在容器上，调试包长按自测手势不变）。
+            不套 30sp 大标题，堆栈正文优先；返回 / 清空仍用原 ID 与逻辑。
+        -->
+        <LinearLayout
+            android:id="@+id/crash_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
 
-        <ImageView
-            android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="match_parent"
-            android:layout_gravity="start"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="返回"
-            android:padding="9dp"
-            android:src="@drawable/code_ic_close"
-            app:tint="?attr/colorPrimary" />
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_theme_round_button"
+                android:contentDescription="返回"
+                android:elevation="2dp"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_theme_page_back"
+                app:tint="?attr/colorOnSurface" />
 
-        <ImageView
-            android:id="@+id/btn_clear_crash"
-            android:layout_width="40dp"
-            android:layout_height="match_parent"
-            android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="清空"
-            android:padding="9dp"
-            android:src="@drawable/code_ic_log_clear"
-            app:tint="?attr/colorPrimary" />
-        </com.google.android.material.appbar.MaterialToolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="崩溃日志"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-    <com.wumin.codeeditor.log.LogEditorView
-        android:id="@+id/crash_log_view"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:paddingStart="10dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="4dp" />
+            <ImageButton
+                android:id="@+id/btn_clear_crash"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="清空"
+                android:padding="12dp"
+                android:src="@drawable/code_ic_log_clear"
+                app:tint="?attr/colorPrimary" />
+        </LinearLayout>
+
+        <com.wumin.codeeditor.log.LogEditorView
+            android:id="@+id/crash_log_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp" />
+    </LinearLayout>
 </LinearLayout>

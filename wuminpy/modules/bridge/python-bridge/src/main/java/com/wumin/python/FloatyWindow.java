@@ -89,8 +89,12 @@ public final class FloatyWindow {
                     case MotionEvent.ACTION_MOVE: {
                         int dx = (int) (e.getRawX() - downRawX);
                         int dy = (int) (e.getRawY() - downRawY);
-                        lp.x = startX + dx;
-                        lp.y = Math.max(0, startY + dy);
+                        int screenW = context.getResources().getDisplayMetrics().widthPixels;
+                        int screenH = context.getResources().getDisplayMetrics().heightPixels;
+                        int maxX = Math.max(0, screenW - root.getWidth());
+                        int maxY = Math.max(0, screenH - root.getHeight());
+                        lp.x = Math.max(0, Math.min(maxX, startX + dx));
+                        lp.y = Math.max(0, Math.min(maxY, startY + dy));
                         try {
                             wm.updateViewLayout(root, lp);
                         } catch (Exception ignored) {

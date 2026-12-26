@@ -127,8 +127,7 @@ public final class TriggerScheduler {
             Intent intent = new Intent(context, TriggerReceiver.class);
             intent.setAction(TriggerReceiver.ACTION_FIRE);
             intent.putExtra("trigger_id", id);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
             return PendingIntent.getBroadcast(context, id.hashCode(), intent, flags);
         } catch (Exception e) {
             return null;
@@ -212,7 +211,8 @@ public final class TriggerScheduler {
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         Runnable task = () -> {
             try {
-                runIdHolder[0] = AppServices.require(PythonExec.class).runScript(scriptPath, false);
+                runIdHolder[0] = AppServices.require(PythonExec.class)
+                        .runScript(scriptPath, false, PythonExec.TYPE_TRIGGER);
             } catch (Throwable t) {
                 errorHolder[0] = t;
             } finally {
@@ -227,6 +227,14 @@ public final class TriggerScheduler {
         }
         if (errorHolder[0] != null) throw new RuntimeException(errorHolder[0]);
         String runId = runIdHolder[0];
+        if (runId == null || runId.isEmpty()) {
+            result.put("ok", false);
+            result.put("error", "进程池已满（BUSY）或任务被拒绝，触发器未能启动脚本");
+            AutoLog.log("trigger rejected " + trigger.optString("id") + " -> " + script
+                    + " (" + reason + ")");
+            notifyFailure(context, trigger, "进程池已满（BUSY），脚本未启动: " + script);
+            return result;
+        }
         result.put("ok", true);
         result.put("run_id", runId);
         AutoLog.log("trigger fired " + trigger.optString("id") + " -> " + script

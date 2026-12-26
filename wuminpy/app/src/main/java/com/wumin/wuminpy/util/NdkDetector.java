@@ -5,6 +5,7 @@ import com.wumin.logger.AppLog;
 
 import java.io.File;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -28,7 +29,7 @@ public class NdkDetector {
      * @return NdkArchiveInfo 对象
      */
     public static NdkArchiveInfo inspectArchive(Context context, File file, String toolDir) {
-        String name = file.getName().toLowerCase();
+        String name = file.getName().toLowerCase(Locale.ROOT);
         String[] command = null;
 
         if (name.endsWith(".zip")) {

@@ -14,7 +14,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <com.google.android.material.textfield.TextInputLayout
+        <com.wumin.core.ui.ThemeInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -28,7 +28,7 @@
                 android:inputType="textFilter"
                 android:singleLine="true"
                 android:textSize="14sp" />
-        </com.google.android.material.textfield.TextInputLayout>
+        </com.wumin.core.ui.ThemeInputLayout>
 
         <ProgressBar
             android:id="@+id/pbSearchLoading"

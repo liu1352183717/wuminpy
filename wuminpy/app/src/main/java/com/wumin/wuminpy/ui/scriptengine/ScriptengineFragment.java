@@ -1,5 +1,7 @@
 package com.wumin.wuminpy.ui.scriptengine;
 
+import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -64,6 +66,9 @@ public class ScriptengineFragment extends Fragment {
         tvPluginCount = view.findViewById(R.id.tv_plugin_count);
         tvPoolSlots = view.findViewById(R.id.tv_pool_slots);
         tvEngineStatus = view.findViewById(R.id.tv_engine_status);
+        view.findViewById(R.id.btn_runtime_manager).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(),
+                        com.wumin.automation.runtime.RuntimeManagerActivity.class)));
 
         // Pool slots info (hardcoded from ScriptProcessPool.SERVICE_CLASSES.length)
         tvPoolSlots.setText("5");
@@ -181,6 +186,8 @@ public class ScriptengineFragment extends Fragment {
             refreshHandler.removeCallbacks(refreshRunnable);
         }
 
+        // 脚本列表来自运行态快照，行数随时变化，整表替换比逐项 diff 更稳妥
+        @SuppressLint("NotifyDataSetChanged")
         void setData(List<ScriptInfo> list) {
             data = new ArrayList<>(list);
             notifyDataSetChanged();

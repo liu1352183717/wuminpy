@@ -88,14 +88,16 @@ public class TemplateInflater {
         entries.add(new TEntry("assets/script/script-info.json",
                 buildScriptInfo(sourceScript, options).toString(2).getBytes("UTF-8"), false));
 
+        Set<String> addedPaths = new HashSet<>();
+
         // cacert
         File cacert = findCacert(context, pythonHome);
         if (cacert != null && cacert.exists()) {
             entries.add(new TEntry(CACERT_ASSET, readFile(cacert), false));
+            addedPaths.add(CACERT_ASSET);
         }
 
         // stdlib modules
-        Set<String> addedPaths = new HashSet<>();
         Set<String> packedModules = new HashSet<>();
         Set<String> modulesToPack = useAll
                 ? listAllModules(stdlibDir, sitePackagesDir)
@@ -263,7 +265,6 @@ public class TemplateInflater {
         info.put("originalName", name);
         info.put("entry", "main.py");
         info.put("ui", name.endsWith(".ui.py"));
-        info.put("ui2", name.endsWith(".ui2.py"));
         info.put("protectedSource", options != null && options.obfuscateSource);
         return info;
     }

@@ -1,8 +1,8 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """System information plugin example."""
 
-from wumin import android, device
-from wumin_plugin import PluginBridge, export, on_activate, update_status
+from wumin.util import android, device
+from wumin.plugin import PluginBridge, export, on_activate, update_status
 
 
 @on_activate

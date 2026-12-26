@@ -1,13 +1,13 @@
-# @require: wumin_ai
+# @require: wumin.ai
 """AI package import, config and tool registry smoke test."""
 
 import json
 
 
 def main():
-    from wumin_ai.core.config import get_max_tool_rounds
-    from wumin_ai.llm import get_llm
-    from wumin_ai.tools import get_all_tools
+    from wumin.ai.core.config import get_max_tool_rounds
+    from wumin.ai.llm import get_llm
+    from wumin.ai.tools import get_all_tools
 
     config = {
         "provider_index": 0,

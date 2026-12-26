@@ -14,7 +14,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 
 /**
- * 效果的应用管线。见 docs/effect-system-plan.md §3.3 与 §4.1b。
+ * 效果的应用管线。见 docs/archive/effect-system-plan.md §3.3 与 §4.1b。
  *
  * <p>职责只有三件：铺背景层、抓帧磨砂、判定日夜。
  * 页面里不需要知道任何效果细节。</p>

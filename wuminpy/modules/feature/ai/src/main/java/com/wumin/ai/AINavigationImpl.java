@@ -12,11 +12,6 @@ public class AINavigationImpl implements AINavigation {
     }
 
     @Override
-    public void openMCPConfig(Context context) {
-        context.startActivity(new Intent(context, MCPConfigActivity.class));
-    }
-
-    @Override
     public void startFloating(Context context) {
         AIFloatingService.start(context);
     }

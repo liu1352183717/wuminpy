@@ -55,10 +55,14 @@ SUITES = {
     "proxy":  {"file": "suite_proxy.py",  "budget": 150, "timeout_ms": 120000},
     "edge":   {"file": "suite_edge.py",   "budget": 180, "timeout_ms": 150000},
     "brutal": {"file": "suite_brutal.py", "budget": 420, "timeout_ms": 360000},
+    "contract": {"file": "suite_api_contract.py", "budget": 120, "timeout_ms": 90000},
+    "sharedbuf": {"file": "suite_shared_buffer.py", "budget": 120, "timeout_ms": 90000},
+    "bindsig": {"file": "suite_bind_signature.py", "budget": 120, "timeout_ms": 90000},
+    "jtype": {"file": "suite_jtype.py", "budget": 120, "timeout_ms": 90000},
 }
 MODE_SUITES = {
-    "fast": ["core", "proxy", "edge"],
-    "full": ["core", "proxy", "edge", "brutal"],
+    "fast": ["core", "proxy", "edge", "contract", "sharedbuf", "bindsig", "jtype"],
+    "full": ["core", "proxy", "edge", "contract", "sharedbuf", "bindsig", "jtype", "brutal"],
 }
 
 _POLL_S = 0.7            # 进度轮询间隔
@@ -118,6 +122,14 @@ def _case_ok(c):
         return bool(c.get("ok"))
     if isinstance(c, (list, tuple)) and len(c) >= 2:
         return bool(c[1])
+    return False
+
+
+def _case_skipped(c):
+    if isinstance(c, dict):
+        return c.get("status") == "SKIP"
+    if isinstance(c, (list, tuple)) and len(c) >= 2:
+        return c[1] is None
     return False
 
 
@@ -312,10 +324,15 @@ def run_suite(rep, run_dir, key, spec, token):
 
     cases = summary.get("results") or []
     total = int(summary.get("total") or len(cases))
-    passed = int(summary.get("passed", total - sum(1 for c in cases if not _case_ok(c))))
-    fails = [_case_name(c) for c in cases if not _case_ok(c)]
+    passed = int(summary.get("passed", total - sum(
+        1 for c in cases if not _case_ok(c) and not _case_skipped(c))))
+    skipped = int(summary.get("skipped", sum(1 for c in cases if _case_skipped(c))))
+    fails = [_case_name(c) for c in cases
+             if not _case_ok(c) and not _case_skipped(c)]
     detail = "%d/%d  %.1fs" % (passed, total, ms / 1000.0)
-    st = PASS if (not fails and passed == total) else FAIL
+    if skipped:
+        detail += " (%d skipped)" % skipped
+    st = PASS if (not fails and passed + skipped == total) else FAIL
     if n_cases and total and n_cases != total:
         st = ERROR
         detail += (" | 用例未跑完或重复计数：progress %d 例，汇总 %d 例"
@@ -329,6 +346,18 @@ def run_suite(rep, run_dir, key, spec, token):
 
 
 # ------------------------------------------------------------- MCP 层检查
+
+def wait_pool_idle(token, timeout=10.0):
+    deadline = time.monotonic() + timeout
+    while True:
+        status = device.call("script_pool", action="status", token=token)
+        if status.get("busy") == 0 and status.get("queued", 0) == 0:
+            return status
+        if time.monotonic() >= deadline:
+            raise TimeoutError("进程池未释放 busy=%r queued=%r" %
+                               (status.get("busy"), status.get("queued")))
+        time.sleep(0.25)
+
 
 def mcp_checks(rep, run_dir, allow_net, token):
     def c(tool, **kw):
@@ -480,33 +509,24 @@ def mcp_checks(rep, run_dir, allow_net, token):
     def _pool():
         _stop_session()
         c("script_pool", action="reset")
+        wait_pool_idle(token)
         device.write_file(run_dir + "/pool_probe.py", "print(1)\n", token)
         for _ in range(2):
-            c("python_run", path=run_dir + "/pool_probe.py")
+            reply = c("python_run", path=run_dir + "/pool_probe.py")
+            if not reply.get("ok"):
+                return False, str(reply)[:120]
             time.sleep(1.5)
         st = c("script_pool", action="status")
-        return (st.get("ok") is True and st.get("slots") == 5,
-                "slots=%r busy=%r free=%r" % (st.get("slots"), st.get("busy"),
-                                              st.get("free")))
+        return (st.get("ok") is True and st.get("slots") == 6
+                and st.get("general_slots") == 5 and st.get("session_slots") == 1,
+                "slots=%r general=%r session=%r busy=%r free=%r" % (
+                    st.get("slots"), st.get("general_slots"), st.get("session_slots"),
+                    st.get("busy"), st.get("free")))
     chk("script_pool", _pool)
 
     def _pool_release():
         _stop_session()
-        # 会话是异步退出的（服务收到 exit 后要等脚本线程收尾），
-        # 只等一次 1.5s 会在快设备上偶发读到 busy=1，所以轮询到空闲或用尽 10s。
-        st = {}
-        for i in range(20):
-            time.sleep(0.5)
-            st = c("script_pool", action="status")
-            if st.get("busy") == 0:
-                break
-            if i == 9:
-                # 10s 还占着，多半是脚本进程没收到结束广播（残留）。reset 只是
-                # 把槽位标记还回来，不会杀进程，所以安全。
-                try:
-                    c("script_pool", action="reset")
-                except Exception:
-                    pass
+        st = wait_pool_idle(token)
         return (st.get("busy") == 0 and st.get("free") == st.get("slots"),
                 "busy=%r free=%r" % (st.get("busy"), st.get("free")))
     chk("pool_release", _pool_release)
@@ -861,18 +881,16 @@ def run_pipeline(opts, token=None):
         for key in opts.get("suites") or []:
             log("-- 套件 %s" % key)
             run_suite(rep, run_dir, key, SUITES[key], token)
-        crash_isolation_check(rep, run_dir, token)
+        if not opts.get("skip_crash_isolation", False):
+            crash_isolation_check(rep, run_dir, token)
         # 收尾：验证用的常驻会话/探测脚本会把脚本池槽位占着不放，
         # 跑完必须还原成干净状态，否则用户下一次真切地跑脚本会排队。
         try:
             device.call("python_session", action="stop", token=token)
             device.call("script_pool", action="reset", token=token)
-            st = device.call("script_pool", action="status", token=token)
-            if isinstance(st, dict) and st.get("busy"):
-                rep.add(INFO, "cleanup", INFO,
-                        "收尾后仍有 %r 个脚本槽位被占用" % (st.get("busy"),))
+            wait_pool_idle(token)
         except Exception as exc:
-            rep.add(INFO, "cleanup", INFO, "收尾失败：%s" % (exc,))
+            rep.add(FAIL, "cleanup", FAIL, "收尾失败：%s" % (exc,))
 
     cnt = rep.counts()
     log("")

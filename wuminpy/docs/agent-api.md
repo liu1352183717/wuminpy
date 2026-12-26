@@ -212,7 +212,7 @@ agentctl call ml_predict model=<内部目录>/tools/models/shapes.npz image=/sdc
 |---|---|---|
 | 小图像分类（≤几十类、小分辨率） | ✅ 可训练 | 纯 numpy，秒级 |
 | YOLO 目标检测训练 | ❌ 不建议 | 需要 GPU 与数小时训练，放电脑 |
-| YOLO 推理 | ✅ | 电脑训练导出 ONNX → 组件管理装 onnxruntime → `vision_detect` |
+| YOLO 推理 | ✅ | 电脑训练导出 ONNX → 「扩展 → 扩展包」装 onnxruntime → `vision_detect` |
 
 训练产物是 `.npz`（numpy 权重 + 标准化参数），推理用同一套 numpy 前向；
 如果要在电脑上继续用，可以按权重结构导出。
@@ -245,9 +245,9 @@ def run(args):
 
 3. **不用重装、不用重启**，下次 `tools/list` 就会多出这个工具，`tools/call` 直接可用。
 
-执行方式：App 用内置 Python 跑 `wumin_agent/runner.py <module> <function>`，参数走 stdin、结果走 stdout，60 秒超时。
+执行方式：App 用内置 Python 跑 `wumin/agent/runner.py <module> <function>`，参数走 stdin、结果走 stdout，60 秒超时。
 
-适合放进去的：OCR、数据处理、调用设备 Python 库、自定义业务脚本。需要无障碍的操作（读界面/点击/截图）建议调用内置工具或 `wumin_auto`。
+适合放进去的：OCR、数据处理、调用设备 Python 库、自定义业务脚本。需要无障碍的操作（读界面/点击/截图）建议调用内置工具或 `wumin.auto`。
 
 > 目录位于 App 内部（卸载会清空）；旧的 `/sdcard/PYLibs/wumin_tools.json` 仍会被读取作为兼容。
 

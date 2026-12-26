@@ -36,6 +36,12 @@ public class AIAgentBridge {
     private static final String TASK_SIGNAL = "task_available";
     private static final LinkedBlockingQueue<String> TASK_SIGNALS = new LinkedBlockingQueue<>();
     private static volatile Context sRuntimeContext;
+    private static volatile boolean stopping;
+
+    public static void stopWaitingForTasks() {
+        stopping = true;
+        notifyTaskAvailable();
+    }
     private static final Object FILE_LOCK = new Object(); // 进程内同步锁
 
     // ── 广播 Action 常量 ──────────────────────────────────────
@@ -51,6 +57,7 @@ public class AIAgentBridge {
 
     public static void setRuntimeContext(Context context) {
         if (context == null) return;
+        stopping = false;
         sRuntimeContext = context;
         try {
             AppContext.init(context);
@@ -195,7 +202,7 @@ public class AIAgentBridge {
     }
 
     public static String takeNextTask() {
-        while (true) {
+        while (!stopping) {
             String task = popNextTask();
             if (task != null && !task.isEmpty()) {
                 return task;
@@ -207,6 +214,7 @@ public class AIAgentBridge {
                 return "";
             }
         }
+        return "";
     }
 
     public static void pushTask(String taskJson) {
@@ -351,6 +359,7 @@ public class AIAgentBridge {
         if (ctx == null) return;
 
         Intent intent = new Intent(ACTION_AI_RESULT);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId);
         intent.putExtra("result", result);
         intent.putExtra("tools_used", toolsUsed == null ? "[]" : toolsUsed);
@@ -368,6 +377,7 @@ public class AIAgentBridge {
         if (ctx == null) return;
 
         Intent intent = new Intent(ACTION_AI_STATUS);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId);
         intent.putExtra("status", status);
         if (extraJson != null && !extraJson.isEmpty()) {
@@ -381,6 +391,7 @@ public class AIAgentBridge {
         Context ctx = getContext();
         if (ctx == null) return;
         Intent intent = new Intent(ACTION_AI_CHUNK);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId);
         intent.putExtra("chunk", chunk);
         ctx.sendBroadcast(intent);
@@ -392,6 +403,7 @@ public class AIAgentBridge {
         if (ctx == null) return "ERROR: no context";
         Log.e("AI runScript", filePath);
         Intent intent = new Intent(ACTION_AI_RUN_SCRIPT);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("file_path", filePath);
         ctx.sendBroadcast(intent);
         return "OK";
@@ -412,6 +424,7 @@ public class AIAgentBridge {
         if (ctx == null) return;
 
         Intent intent = new Intent(ACTION_AI_EXTRA);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId);
         intent.putExtra("extra_type", type);
         intent.putExtra("text", text);
@@ -489,6 +502,7 @@ public class AIAgentBridge {
         if (ctx == null) return;
 
         Intent intent = new Intent(ACTION_AI_PLAN);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId != null ? taskId : "");
         intent.putExtra("plan_type", eventType != null ? eventType : "");
         intent.putExtra("text", text != null ? text : "");
@@ -509,6 +523,7 @@ public class AIAgentBridge {
         if (ctx == null) return;
 
         Intent intent = new Intent(ACTION_AI_TODO);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId != null ? taskId : "");
         intent.putExtra("todo_type", eventType != null ? eventType : "");
         intent.putExtra("text", text != null ? text : "");
@@ -529,6 +544,7 @@ public class AIAgentBridge {
         if (ctx == null) return;
 
         Intent intent = new Intent(ACTION_AI_CHOICE);
+        intent.setPackage(ctx.getPackageName());
         intent.putExtra("task_id", taskId != null ? taskId : "");
         intent.putExtra("choice_type", eventType != null ? eventType : "");
         intent.putExtra("text", text != null ? text : "");

@@ -135,20 +135,23 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder
 
             Context viewContext = com.wumin.core.ui.ThemedContext.wrap(
                     context.getApplicationContext());
+            // 保留 API30+ 的 WindowContext 作为底座以便悬浮窗弹窗，
+            // 但 Builder 必须拿到叠好效果/背景/主色的主题，否则 alertDialog 只有默认蓝色。
+            Context dialogThemedContext = com.wumin.core.ui.ThemedContext.wrap(dialogContext);
 
             android.widget.EditText editText = new android.widget.EditText(viewContext);
             editText.setText(text);
             editText.setTextIsSelectable(true);
             editText.setKeyListener(null);
             editText.setBackgroundResource(android.R.color.transparent);
-            editText.setTextColor(resolveThemeColor(context, "colorOnSurface", 0xFF333333));
+            editText.setTextColor(resolveThemeColor(viewContext, "colorOnSurface", 0xFF333333));
             editText.setTextSize(14f);
             editText.setPadding(40, 40, 40, 40);
 
             android.widget.ScrollView scrollView = new android.widget.ScrollView(viewContext);
             scrollView.addView(editText);
 
-            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(dialogContext)
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(dialogThemedContext)
                     .setTitle("📝 阅读与复制")
                     .setView(scrollView)
                     .setPositiveButton("一键复制全文", (d, w) -> {
@@ -164,11 +167,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder
                     .create();
 
             if (dialog.getWindow() != null) {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    dialog.getWindow().setType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-                } else {
-                    dialog.getWindow().setType(android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
-                }
+                dialog.getWindow().setType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
             }
             dialog.show();
         }

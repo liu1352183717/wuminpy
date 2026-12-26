@@ -2,7 +2,7 @@
 """配方：等文字出现再点（比 sleep 可靠）。"""
 import time
 
-import wumin_auto as auto
+import wumin.auto as auto
 
 TARGET = "确定"          # 要等的文字（包含匹配）
 TIMEOUT = 8.0            # 最长等待秒数

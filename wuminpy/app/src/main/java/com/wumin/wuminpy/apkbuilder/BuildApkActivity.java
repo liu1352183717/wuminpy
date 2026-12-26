@@ -1,40 +1,6 @@
 package com.wumin.wuminpy.apkbuilder;
 
-
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import com.wumin.logger.AppLog;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ProgressBar;
-import android.widget.TextView;
-import android.widget.Toast;
-
-import com.wumin.core.ServiceRegistry;
-import com.wumin.core.plugin.IPluginManager;
-import com.wumin.core.plugin.PluginDescriptor;
-import com.wumin.plugin.sdk.PluginConstants;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.wumin.wuminpy.R;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
@@ -44,6 +10,24 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.wumin.core.plugin.IPluginManager;
+import com.wumin.core.plugin.PluginDescriptor;
+import com.wumin.core.ServiceRegistry;
+import com.wumin.logger.AppLog;
+import com.wumin.plugin.sdk.PluginConstants;
+import com.wumin.wuminpy.R;
+
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
 
 public class BuildApkActivity extends com.wumin.core.ui.BaseHostActivity {
     private static final String TAG = "BuildApkActivity";
@@ -109,7 +93,10 @@ public class BuildApkActivity extends com.wumin.core.ui.BaseHostActivity {
         btnBuild = findViewById(R.id.btn_build);
         btnInstall = findViewById(R.id.btn_install);
         progressBar = findViewById(R.id.progress_build);
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("打包 APK");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("把当前脚本打包为独立 APK");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
 
         String projectPath = getIntent().getStringExtra("project_path");
         String scriptPath = getIntent().getStringExtra("script_path");

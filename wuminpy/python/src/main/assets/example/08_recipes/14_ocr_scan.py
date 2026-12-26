@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """配方：截屏 OCR 全文 + 关键词定位（控件树读不到页面时用）。"""
-import wumin_adapt as adapt
-import wumin_ocr
+import wumin.util.adapt as adapt
+import wumin.ocr
 
 KEYWORDS = ("设置", "登录", "验证码")
 
 
 def scan(keywords=KEYWORDS):
     path = adapt.screenshot()
-    result = wumin_ocr.ocr_image(path)
+    result = wumin.ocr.ocr_image(path)
     items = result.get("items", [])
     print("识别条目:", len(items), "| 截图:", path)
     print("--- 全文 ---")
-    print(wumin_ocr.text_of(result)[:600])
+    print(wumin.ocr.text_of(result)[:600])
     hits = {}
     for word in keywords:
         matches = [i for i in items if word in i["text"]]

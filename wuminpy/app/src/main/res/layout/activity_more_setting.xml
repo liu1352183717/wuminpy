@@ -1,56 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:orientation="vertical"
     tools:ignore="ResourceName">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/app_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        app:elevation="0dp">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@android:color/transparent"
-            app:navigationIcon="@drawable/ic_arrow_back"
-            app:title="更多设置"
-            app:titleTextColor="?attr/colorPrimary" />
-    </com.google.android.material.appbar.AppBarLayout>
-
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/more_scroll"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="?attr/colorSurfaceContainerLow"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="20dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="36dp">
+
+            <include layout="@layout/page_header_theme" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:paddingBottom="8dp"
-                android:text="Python"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/Widget.Wuminpy.ThemeSectionLabel"
+                android:layout_marginTop="24dp"
+                android:text="Python" />
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Wuminpy.SectionCard">
+                style="@style/Widget.Wuminpy.ThemeCard"
+                android:layout_marginTop="10dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -58,7 +44,7 @@
                     android:orientation="vertical"
                     android:padding="12dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
+                    <com.wumin.core.ui.ThemeInputLayout
                         android:id="@+id/pip_mirror"
                         style="@style/Widget.Wuminpy.SectionInput"
                         android:layout_width="match_parent"
@@ -71,22 +57,90 @@
                             android:imeOptions="actionDone"
                             android:inputType="textUri"
                             android:singleLine="true" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                    </com.wumin.core.ui.ThemeInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="18dp"
-                android:paddingBottom="8dp"
-                android:text="日志"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/Widget.Wuminpy.ThemeSectionLabel"
+                android:layout_marginTop="24dp"
+                android:text="界面助手" />
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Wuminpy.SectionCard">
+                style="@style/Widget.Wuminpy.ThemeCard"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:id="@+id/voice_assist_entry"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:minHeight="72dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
+
+                    <FrameLayout
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/app_bg_neutral_container">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="语音界面助手"
+                            android:src="@drawable/ic_ai_assistant"
+                            app:tint="?attr/colorPrimary" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="语音界面助手"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/voice_assist_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="未设为默认语音助手，点击前往系统设置"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="进入"
+                        android:src="@drawable/ic_arrow_right"
+                        app:tint="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                style="@style/Widget.Wuminpy.ThemeSectionLabel"
+                android:layout_marginTop="24dp"
+                android:text="日志" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Wuminpy.ThemeCard"
+                android:layout_marginTop="10dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -212,17 +266,13 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="18dp"
-                android:paddingBottom="8dp"
-                android:text="脚本路径"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/Widget.Wuminpy.ThemeSectionLabel"
+                android:layout_marginTop="24dp"
+                android:text="脚本路径" />
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Wuminpy.SectionCard">
+                style="@style/Widget.Wuminpy.ThemeCard"
+                android:layout_marginTop="10dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -230,7 +280,7 @@
                     android:orientation="vertical"
                     android:padding="12dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
+                    <com.wumin.core.ui.ThemeInputLayout
                         android:id="@+id/script_path"
                         style="@style/Widget.Wuminpy.SectionInput"
                         android:layout_width="match_parent"
@@ -243,7 +293,7 @@
                             android:imeOptions="actionDone"
                             android:inputType="textUri"
                             android:singleLine="true" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                    </com.wumin.core.ui.ThemeInputLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_apply_script_path"
@@ -258,130 +308,13 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="18dp"
-                android:paddingBottom="8dp"
-                android:text="MCP 服务"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                style="@style/Widget.Wuminpy.ThemeSectionLabel"
+                android:layout_marginTop="24dp"
+                android:text="关于" />
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Wuminpy.SectionCard">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="启用 MCP 服务"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tv_mcp_desc"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="供 AI 客户端和脚本调用手机能力"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/sw_mcp_server"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="允许局域网访问"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="其他设备可用 token 接入（默认仅本机）"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/sw_mcp_lan"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tv_mcp_info"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textIsSelectable="true"
-                        android:textSize="12sp"
-                        android:fontFamily="monospace" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_mcp_token"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="10dp"
-                        android:minWidth="120dp"
-                        android:text="复制 Token" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="18dp"
-                android:paddingBottom="8dp"
-                android:text="关于"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Wuminpy.SectionCard">
+                style="@style/Widget.Wuminpy.ThemeCard"
+                android:layout_marginTop="10dp">
 
                 <LinearLayout
                     android:id="@+id/about_developer"
@@ -429,4 +362,4 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

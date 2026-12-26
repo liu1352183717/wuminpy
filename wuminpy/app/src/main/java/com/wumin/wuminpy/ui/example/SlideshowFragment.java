@@ -24,6 +24,12 @@ public class SlideshowFragment extends BaseFileBrowserFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         init(view);
+        // 空目录空态：沿用现有文件列表数据，不改变加载 / 排序逻辑。
+        View emptyView = view.findViewById(R.id.empty_view);
+        if (emptyView != null && viewModel != null) {
+            viewModel.getFiles().observe(getViewLifecycleOwner(), list ->
+                    emptyView.setVisibility(list == null || list.isEmpty() ? View.VISIBLE : View.GONE));
+        }
     }
 
     @Override

@@ -6,9 +6,20 @@ import android.view.WindowManager;
 
 public class ScriptContextWrapper extends ContextWrapper {
     private ScriptWindowManager spyWindowManager;
+    private final String taskId;
 
     public ScriptContextWrapper(Context base) {
+        this(base, null);
+    }
+
+    ScriptContextWrapper(Context base, String taskId) {
         super(base);
+        this.taskId = taskId;
+    }
+
+    /** Python 工作线程和回调线程共用同一个任务归属。 */
+    public String getScriptTaskId() {
+        return taskId;
     }
 
     @Override

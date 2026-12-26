@@ -31,6 +31,9 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
     private int currentCategory = 1;
     private int currentLevelFilter = 0;
     private List<LogEntry> latestFullLogs = null;
+    /** 上次渲染的完整来源列表与级别筛选，用于判断能否走增量追加。 */
+    private List<LogEntry> lastRenderedSource = null;
+    private int lastRenderedFilter = -1;
 
     // Tab 相关
     private TextView[] tabViews;
@@ -103,8 +106,8 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
         // 级别筛选
         Spinner spinnerLevel = findViewById(R.id.spinner_level_filter);
         ArrayAdapter<CharSequence> levelAdapter = ArrayAdapter.createFromResource(this,
-                R.array.code_log_level_filter_options, android.R.layout.simple_spinner_item);
-        levelAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                R.array.code_log_level_filter_options, com.wumin.core.ui.R.layout.view_theme_spinner_item);
+        levelAdapter.setDropDownViewResource(com.wumin.core.ui.R.layout.view_theme_spinner_dropdown);
         spinnerLevel.setAdapter(levelAdapter);
         spinnerLevel.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -135,6 +138,8 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
                 case 4: LogManager.getInstance().clearSystem(); break;
                 default: LogManager.getInstance().clearAll(); break;
             }
+            lastRenderedSource = null;
+            lastRenderedFilter = -1;
             logEditorView.setLogEntries(new ArrayList<>());
         });
 
@@ -266,6 +271,8 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
         logViewModel.getSystemLogs().removeObservers(this);
 
         latestFullLogs = null;
+        lastRenderedSource = null;
+        lastRenderedFilter = -1;
 
         LiveData<List<LogEntry>> source;
         switch (category) {
@@ -310,7 +317,7 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
 
     private void reloadWithFilter() {
         List<LogEntry> source = latestFullLogs;
-        if (source != null && source.size() > 1) {
+        if (source != null && source.size() > 1 && !isSortedByTimestamp(source)) {
             // 上游是多来源观察者合并进来的，顺序不保证按时间。
             // 界面这层按时间戳排一次，保证"越往下越新"，否则读日志会误判事件先后。
             source = new ArrayList<>(source);
@@ -318,8 +325,28 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
                     (a, b) -> Long.compare(a.getTimestamp(), b.getTimestamp()));
         }
         if (source == null || source.isEmpty()) {
+            lastRenderedSource = null;
+            lastRenderedFilter = -1;
             logEditorView.setLogEntries(new ArrayList<>());
             updateTabBadges();
+            return;
+        }
+
+        // 日志流每 100ms 刷新一次：同分类/同筛选且只在尾部追加时走增量渲染，
+        // 避免每次复制、排序并重建整张日志表。
+        if (lastRenderedSource != null && lastRenderedFilter == currentLevelFilter
+                && !logEditorView.isSelecting()
+                && source.size() > lastRenderedSource.size()
+                && isAppendExtension(lastRenderedSource, source)) {
+            List<LogEntry> appended = new ArrayList<>(source.size() - lastRenderedSource.size());
+            for (int i = lastRenderedSource.size(); i < source.size(); i++) {
+                LogEntry entry = source.get(i);
+                if (matchesLevelFilter(entry)) appended.add(entry);
+            }
+            lastRenderedSource = source;
+            if (!appended.isEmpty()) logEditorView.appendLogs(appended);
+            updateTabBadges();
+            logEditorView.scrollToBottom();
             return;
         }
 
@@ -332,12 +359,32 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
             }
             logEditorView.setLogEntries(filtered);
         }
+        lastRenderedSource = source;
+        lastRenderedFilter = currentLevelFilter;
 
         updateTabBadges();
 
         if (!logEditorView.isSelecting()) {
             logEditorView.scrollToBottom();
         }
+    }
+
+    private static boolean isSortedByTimestamp(List<LogEntry> source) {
+        long previous = source.get(0).getTimestamp();
+        for (int i = 1; i < source.size(); i++) {
+            long current = source.get(i).getTimestamp();
+            if (current < previous) return false;
+            previous = current;
+        }
+        return true;
+    }
+
+    private static boolean isAppendExtension(List<LogEntry> previous, List<LogEntry> current) {
+        int size = previous.size();
+        for (int i = 0; i < size; i++) {
+            if (previous.get(i) != current.get(i)) return false;
+        }
+        return true;
     }
 
     private boolean matchesLevelFilter(LogEntry entry) {

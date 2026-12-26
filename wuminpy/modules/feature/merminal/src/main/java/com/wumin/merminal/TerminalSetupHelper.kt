@@ -1,10 +1,12 @@
 package com.wumin.merminal
 
 import com.wumin.terminal.AbiDetector
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.AssetManager
 import com.wumin.logger.AppLog
+import android.os.Build
+import androidx.annotation.RequiresApi
+import java.nio.file.Files
 import com.wumin.core.util.ConfigManager
 import java.io.File
 import java.io.FileInputStream
@@ -80,12 +82,11 @@ object TerminalSetupHelper {
      */
     @JvmStatic
     fun buildEnvironmentMap(context: Context): Map<String, String> {
-        val filesDir = context.filesDir.absolutePath
-        val prefix = filesDir
+        val prefix = context.filesDir.absolutePath
+        val nativeLibrary = context.applicationInfo.nativeLibraryDir
         val homeDir = "$prefix/$DIR_HOME"
         val usrDir = "$prefix/$DIR_USR"
         val interceptorSo = "$usrDir/bin/exec_interceptor"
-        val nativeLibrary = context.applicationInfo.nativeLibraryDir
 
         val env = mutableMapOf(
             "HOME" to homeDir,
@@ -159,7 +160,7 @@ object TerminalSetupHelper {
      */
     private fun shouldSkipAsset(assetPath: String): Boolean {
         val name = assetPath.substringAfterLast('/')
-        // 注意：.pyc 不能跳过——Python 框架以字节码形式随包发布，跳过就等于框架没装。
+        // 保留包内直接发布的 .pyc，跳过开发环境缓存。
         return name == "__pycache__" || name.endsWith(".pyo")
     }
 
@@ -223,7 +224,9 @@ object TerminalSetupHelper {
         context: Context, assetName: String,           // 文件名，如 "bash"
         destName: String = assetName, // 目标文件名，默认相同
         abiSpecific: Boolean = true   // 是否从 ABI 子目录读取
-    ): Boolean {
+    ): Boolean = copyExecutable(context, assetName, destName, if (abiSpecific) AbiDetector.getCurrentAbi() else null)
+
+    private fun copyExecutable(context: Context, assetName: String, destName: String, abi: String?): Boolean {
         return try {
             val assetManager = context.assets
             val destDir = File(context.filesDir, DIR_USR_BIN)
@@ -232,19 +235,14 @@ object TerminalSetupHelper {
             val destFile = File(destDir, destName)
 
             // 确定源文件路径
-            val assetPath = if (abiSpecific) {
-                val abi = AbiDetector.getCurrentAbi()
-                "bin/$abi/$assetName"
-            } else {
-                "bin/$assetName"
-            }
+            val assetPath = if (abi != null) "bin/$abi/$assetName" else "bin/$assetName"
 
             // 检查 ABI 特定路径是否存在，不存在则尝试通用路径
             val inputStream = try {
                 assetManager.open(assetPath)
             } catch (e: IOException) {
                 // 尝试通用路径（不带 ABI）
-                if (abiSpecific) {
+                if (abi != null) {
                     val fallbackPath = "bin/$assetName"
                     assetManager.open(fallbackPath)
                 } else {
@@ -265,13 +263,13 @@ object TerminalSetupHelper {
                 try {
                     Runtime.getRuntime().exec(arrayOf("chmod", "755", destFile.absolutePath))
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    AppLog.e("wuminpy", "chmod failed for ${destFile.name}: ${e.message}", e)
                 }
             }
 
             true
         } catch (e: IOException) {
-            e.printStackTrace()
+            AppLog.e("wuminpy", "copy executable failed: ${e.message}", e)
             false
         }
     }
@@ -287,53 +285,29 @@ object TerminalSetupHelper {
     fun copyAllBinariesFromAssets(
         context: Context, abi: String? = null
     ): List<String> {
-        val assetManager = context.assets
         val targetAbi = abi ?: AbiDetector.getCurrentAbi()
-        val assetPath = "bin/$targetAbi"
-        val destDir = File(context.filesDir, DIR_USR_BIN)
-
-        val copiedFiles = mutableListOf<String>()
-
+        val useNativeBusybox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            File(context.applicationInfo.nativeLibraryDir, "libbusybox.so").isFile
+        val copied = linkedSetOf<String>()
         try {
-            // 列出 ABI 目录下的所有文件
-            val files = assetManager.list(assetPath) ?: return emptyList()
-
-            files.forEach { fileName ->
-                if (shouldSkipAsset(fileName)) return@forEach
-                val success = copyExecutableFromAssets(
-                    context = context, assetName = fileName, destName = fileName, abiSpecific = true
-                )
-                if (success) {
-                    copiedFiles.add(fileName)
-                }
+            val binaries = context.assets.list("bin/$targetAbi").orEmpty()
+            for (name in binaries) {
+                if (shouldSkipAsset(name) || (name == "busybox" && useNativeBusybox)) continue
+                if (copyExecutable(context, name, name, targetAbi)) copied.add(name)
             }
-
-            // 同时复制通用工具（不带 ABI 的）
-            try {
-                val commonFiles = assetManager.list("bin") ?: emptyArray()
-                commonFiles.forEach { fileName ->
-                    // 跳过 ABI 子目录
-                    if (!fileName.contains("-") && !shouldSkipAsset(fileName)) {
-                        val success = copyExecutableFromAssets(
-                            context = context,
-                            assetName = fileName,
-                            destName = fileName,
-                            abiSpecific = false
-                        )
-                        if (success && fileName !in copiedFiles) {
-                            copiedFiles.add(fileName)
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                // 忽略通用目录错误
-            }
-
-        } catch (e: IOException) {
-            e.printStackTrace()
+            copyCommonTools(context, copied, useNativeBusybox)
+        } catch (error: IOException) {
+            AppLog.e("wuminpy", "copy binary assets failed", error)
         }
+        return copied.toList()
+    }
 
-        return copiedFiles
+    private fun copyCommonTools(context: Context, copied: MutableSet<String>, useNativeBusybox: Boolean) {
+        for (name in context.assets.list("bin").orEmpty()) {
+            val reserved = name in copied || (name == "busybox" && useNativeBusybox)
+            if (reserved || name.contains('-') || shouldSkipAsset(name)) continue
+            if (copyExecutable(context, name, name, null)) copied.add(name)
+        }
     }
 
 
@@ -385,7 +359,7 @@ object TerminalSetupHelper {
             copyAssetsDirectory(context, "python/include", DIR_USR_INCLUDE)
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("wuminpy", "copy python libraries failed: ${e.message}", e)
             false
         }
     }
@@ -401,7 +375,8 @@ object TerminalSetupHelper {
         val destFile = File(context.filesDir, destDir)
         return try {
             if (!destFile.exists()) destFile.mkdirs()
-            val items = assetManager.list(assetDir) ?: return true
+            val items = assetManager.list(assetDir) ?: return false
+            var copied = true
             items.forEach { item ->
                 if (shouldSkipAsset(item)) return@forEach
                 val fullAssetPath = "$assetDir/$item"
@@ -412,22 +387,27 @@ object TerminalSetupHelper {
                     copyAssetFile(assetManager, fullAssetPath, itemDest)
                 } else {
                     // 是目录，递归
-                    copyAssetsDirectory(context, fullAssetPath, "$destDir/$item")
+                    copied = copyAssetsDirectory(context, fullAssetPath, "$destDir/$item") && copied
                 }
             }
-            true
+            copied
         } catch (e: IOException) {
-            e.printStackTrace()
+            AppLog.e("wuminpy", "copy assets directory failed: ${e.message}", e)
             false
         }
     }
 
     @JvmStatic
     fun syncAssetsDirectory(context: Context, assetDir: String, destDir: String): Boolean {
-        val copied = copyAssetsDirectory(context, assetDir, destDir)
-        val destFile = File(context.filesDir, destDir)
-        removeStaleAssetFiles(context.assets, assetDir, destFile)
-        return copied
+        return try {
+            if (context.assets.list(assetDir).isNullOrEmpty()) return false
+            if (!copyAssetsDirectory(context, assetDir, destDir)) return false
+            removeStaleAssetFiles(context.assets, assetDir, File(context.filesDir, destDir))
+            true
+        } catch (error: IOException) {
+            AppLog.e("wuminpy", "同步框架目录失败: $assetDir", error)
+            false
+        }
     }
 
     private fun removeStaleAssetFiles(
@@ -436,10 +416,10 @@ object TerminalSetupHelper {
         destFile: File
     ) {
         if (!destFile.exists() || !destFile.isDirectory) return
-        val assetNames = assetManager.list(assetPath)?.toSet() ?: emptySet()
+        val assetNames = assetManager.list(assetPath)?.toSet() ?: throw IOException(assetPath)
         destFile.listFiles()?.forEach { child ->
             if (child.name !in assetNames) {
-                child.deleteRecursively()
+                if (!child.deleteRecursively()) throw IOException("无法删除旧资源: ${child.name}")
                 return@forEach
             }
             val childAssetPath = "$assetPath/${child.name}"
@@ -452,33 +432,63 @@ object TerminalSetupHelper {
 
     @JvmStatic
     fun setupBusyboxLinks(context: Context) {
-        val binDir = File(context.filesDir, "usr/bin")
+        val binDir = File(context.filesDir, DIR_USR_BIN)
         val busybox = File(binDir, "busybox")
-
-        if (!busybox.exists()) return
-
-        // 1. 确保 busybox 有执行权限
-        busybox.setExecutable(true)
-
-        // 2. 在 usr/bin 目录下执行安装命令
-        // --install -s 表示创建符号链接（Symbolic Link）
-        // "." 表示安装到当前目录
         try {
-            val process = Runtime.getRuntime().exec(
-                arrayOf(busybox.absolutePath, "--install", "-s", binDir.absolutePath),
-                null,
-                binDir
-            )
-            process.waitFor()
-
-            if (process.exitValue() == 0) {
-                AppLog.d("wuminpy", "Busybox 软链接部署成功！")
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                if (busybox.exists()) installLegacyApplets(binDir, busybox)
+            } else {
+                installNativeApplets(context, binDir, busybox)
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (error: IOException) {
+            AppLog.e("wuminpy", "部署 busybox 链接失败", error)
+        } catch (error: SecurityException) {
+            AppLog.e("wuminpy", "没有权限部署 busybox 链接", error)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            AppLog.w("wuminpy", "busybox 部署被中断", interrupted)
         }
     }
 
+    private fun installLegacyApplets(binDir: File, busybox: File) {
+        busybox.setExecutable(true)
+        val process = ProcessBuilder(busybox.absolutePath, "--install", "-s", binDir.absolutePath)
+            .directory(binDir)
+            .redirectErrorStream(true)
+            .start()
+        process.inputStream.bufferedReader().use { it.forEachLine { line -> AppLog.d("wuminpy", line) } }
+        val exitCode = process.waitFor()
+        if (exitCode != 0) AppLog.w("wuminpy", "busybox --install 退出码 $exitCode")
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun installNativeApplets(context: Context, binDir: File, busybox: File) {
+        // APK 更新后 nativeLibraryDir 会变化。所有 applet 共用 usr/bin/busybox 这一跳。
+        val native = File(context.applicationInfo.nativeLibraryDir, "libbusybox.so")
+        if (native.isFile) {
+            val path = busybox.toPath()
+            if (!Files.isSymbolicLink(path) || Files.readSymbolicLink(path) != native.toPath()) {
+                Files.deleteIfExists(path)
+                Files.createSymbolicLink(path, native.toPath())
+            }
+        }
+        if (!busybox.isFile) return
+        val process = ProcessBuilder(busybox.absolutePath, "--list")
+            .redirectErrorStream(true)
+            .start()
+        val applets = process.inputStream.bufferedReader().use { it.readLines() }
+        val exitCode = process.waitFor()
+        if (exitCode != 0) throw IOException("busybox --list 退出码 $exitCode")
+        val created = applets.count { name ->
+            try {
+                BusyboxLinks.install(binDir, name.trim(), context.packageName)
+            } catch (error: IOException) {
+                AppLog.w("wuminpy", "无法安装 applet $name", error)
+                false
+            }
+        }
+        AppLog.d("wuminpy", "Busybox 软链接部署完成，新建 $created 个")
+    }
 
     /**
      * 创建类似 Termux 的目录结构
@@ -510,239 +520,13 @@ object TerminalSetupHelper {
         }
     }
 
-    /**
-     * 创建 Bash 配置文件（.bashrc 和 .profile）
-     * 包含所有必要的环境变量，并自动检测 LD_PRELOAD 文件是否存在
-     */
-    @SuppressLint("SuspiciousIndentation")
     @JvmStatic
     fun createBashConfig(context: Context) {
         val homeDir = File(context.filesDir, DIR_HOME)
-        val filesDir = context.filesDir.absolutePath
-        val prefix = filesDir
-        val usrBin = "$prefix/$DIR_USR_BIN"
-        val usrLib = "$prefix/$DIR_USR_LIB"
-        val nativeLibrary = context.applicationInfo.nativeLibraryDir
-
-        val interceptorPath = "$usrBin/exec_interceptor"
-
-        // ---------- .bashrc ----------
-        val bashrc = File(homeDir, FILE_BASHRC)
-        bashrc.writeText(
-            """
-            # ～/.bashrc – 类似 Termux 的 Bash 配置
-            # 由 TerminalSetupHelper 自动生成
-
-            # -------------------- 基础路径 --------------------
-            export PREFIX="$prefix"
-            export HOME="${'$'}PREFIX/$DIR_HOME"
-            export TMPDIR="${'$'}PREFIX/$DIR_USR_TMP"
-            export SHELL="${'$'}PREFIX/$DIR_USR_BIN/bash"
-            export PWD="${'$'}HOME"
-
-            # -------------------- C/C++ 编译通用环境 --------------------
-            # 锁定原生编译器，防止 NDK 交叉编译工具链乱入
-            export CC=clang
-            export CXX=clang++
-            
-            export CMAKE_GENERATOR="Ninja"
-            export CMAKE_MAKE_PROGRAM="ninja"
-
-            # 运行时探测当前 APK 的 native 库目录（App 更新后路径会变，写死会导致命令全部失效）
-            WUMIN_NATIVE_LIB=""
-            for _wumin_lib in /data/app/*/com.wumin.wuminpy-*/lib/arm64; do
-                if [ -f "${'$'}_wumin_lib/libpython3.14.so" ]; then
-                    WUMIN_NATIVE_LIB="${'$'}_wumin_lib"
-                    break
-                fi
-            done
-            unset _wumin_lib
-            if [ -z "${'$'}WUMIN_NATIVE_LIB" ]; then
-                # 回退：从继承的 LD_LIBRARY_PATH 里找
-                _wumin_prev="${'$'}LD_LIBRARY_PATH"
-                _wumin_ifs="${'$'}IFS"; IFS=:
-                for _wumin_dir in ${'$'}_wumin_prev; do
-                    if [ -f "${'$'}_wumin_dir/libpython3.14.so" ]; then
-                        WUMIN_NATIVE_LIB="${'$'}_wumin_dir"
-                        break
-                    fi
-                done
-                IFS="${'$'}_wumin_ifs"
-                unset _wumin_dir _wumin_prev _wumin_ifs
-            fi
-            if [ -z "${'$'}WUMIN_NATIVE_LIB" ]; then
-                WUMIN_NATIVE_LIB="$nativeLibrary"
-            fi
-            export WUMIN_NATIVE_LIB
-
-            export LDFLAGS="-L${'$'}WUMIN_NATIVE_LIB -Wl,--no-as-needed -lpython3.14 -lomp"
-
-            export COMMON_CMAKE_ARGS="-G Ninja -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DBUILD_ANDROID_PROJECTS=OFF -DBUILD_ANDROID_EXAMPLES=OFF -DBUILD_opencv_java=OFF -DENABLE_KLEIDICV=OFF -DBUILD_opencv_gapi=OFF -DWITH_ADE=OFF -DCPU_BASELINE=NEON -DCPU_DISPATCH= -DPYTHON3_EXECUTABLE=$usrBin/python3 -DPYTHON_EXECUTABLE=$usrBin/python3 -DPYTHON_INCLUDE_DIR=${'$'}PREFIX/usr/include/python3.14 -DPYTHON3_INCLUDE_PATH=${'$'}PREFIX/usr/include/python3.14 -DPYTHON_LIBRARY=${'$'}WUMIN_NATIVE_LIB/libpython3.14.so -DPYTHON3_LIBRARIES=${'$'}WUMIN_NATIVE_LIB/libpython3.14.so -DCMAKE_SHARED_LINKER_FLAGS=-L${'$'}WUMIN_NATIVE_LIB\ -L${'$'}PREFIX/usr/lib\ -Wl,--no-as-needed\ -lpython3.14 -DCMAKE_MODULE_LINKER_FLAGS=-L${'$'}WUMIN_NATIVE_LIB\ -L${'$'}PREFIX/usr/lib\ -Wl,--no-as-needed\ -lpython3.14"
-
-            export CMAKE_ARGS="${'$'}COMMON_CMAKE_ARGS"
-            export SKBUILD_CONFIGURE_OPTIONS="${'$'}COMMON_CMAKE_ARGS"
-            export SKBUILD_CMAKE_ARGS="${'$'}COMMON_CMAKE_ARGS"
-            
-            export CMAKE_TLS_VERIFY=0
-
-
-            # -------------------- 动态库路径 --------------------
-            export LD_LIBRARY_PATH="$usrLib:$usrLib/python3.14/site-packages/torch/lib:${'$'}WUMIN_NATIVE_LIB"
-
-            # -------------------- LD_PRELOAD 魔法链 (核心修复) --------------------
-            # 预加载 Python 核心库和系统日志库，防止 cv2 等 C++ 扩展报 symbol not found
-            export LD_PRELOAD="${'$'}WUMIN_NATIVE_LIB/libpython3.14.so:liblog.so"
-
-            # 如果系统拦截器文件存在，则将其追加到 LD_PRELOAD 的最前面
-            if [ -f "$interceptorPath" ]; then
-                export LD_PRELOAD="$interceptorPath:${'$'}LD_PRELOAD"
-            fi
-
-            # -------------------- 命令路径 --------------------
-            export PATH="$usrBin:${'$'}WUMIN_NATIVE_LIB"
-
-            # -------------------- NDK（可选：编译 C 扩展用） --------------------
-            # 自动探测 ~/ndk 下的 aarch64 工具链，找到就加进 PATH 与 CC/CXX
-            for _wumin_ndk in "${'$'}HOME"/ndk/*/toolchains/llvm/prebuilt/linux-arm64; do
-                if [ -e "${'$'}_wumin_ndk/bin/clang" ]; then
-                    export WUMIN_NDK_TOOLCHAIN="${'$'}_wumin_ndk"
-                    export PATH="${'$'}_wumin_ndk/bin:${'$'}PATH"
-                    export CC="${'$'}_wumin_ndk/bin/clang"
-                    export CXX="${'$'}_wumin_ndk/bin/clang++"
-                    export AR="${'$'}_wumin_ndk/bin/llvm-ar"
-                    export RANLIB="${'$'}_wumin_ndk/bin/llvm-ranlib"
-                    export STRIP="${'$'}_wumin_ndk/bin/llvm-strip"
-                    export SYSROOT="${'$'}_wumin_ndk/sysroot"
-                    # Pillow 等构建脚本靠 CPATH/LIBRARY_PATH 找 zlib，不认 CFLAGS 里的 -I
-                    export CPATH="${'$'}SYSROOT/usr/include"
-                    export LIBRARY_PATH="${'$'}SYSROOT/usr/lib/aarch64-linux-android/24"
-                    break
-                fi
-            done
-            unset _wumin_ndk
-
-            # -------------------- pip 国内镜像 --------------------
-            export PIP_INDEX_URL="${'$'}{PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
-            export PIP_TRUSTED_HOST="${'$'}{PIP_TRUSTED_HOST:-pypi.tuna.tsinghua.edu.cn}"
-
-            # -------------------- 终端与语言 --------------------
-            export TERM=xterm-256color
-            # terminfo 路径 — 让 bash/readline 找到终端能力（cursor_up），防止长命令显示 '<'
-            export TERMINFO="${'$'}PREFIX/usr/share/terminfo"
-            # TERMCAP 后备 — 如果 bash 是 termcap-based 编译，直接提供终端能力
-            export TERMCAP="xterm-256color|minimal term:am:co#80:li#24:up=\\E[A:do=^J:le=^H:nd=\\E[C:cm=\\E[%i%d;%dH:ce=\\E[K:cl=\\E[H\\E[J:ho=\\E[H:"
-            export LANG="C.UTF-8"
-            export LC_ALL="C.UTF-8"
-
-            # -------------------- 用户信息 --------------------
-            export USER="android"
-            export LOGNAME="android"
-            export HOSTNAME="localhost"
-
-            # -------------------- 编辑器 --------------------
-            export EDITOR="vim"
-            export VISUAL="vim"
-
-            # -------------------- 历史记录 --------------------
-            export HISTFILE="${'$'}HOME/.bash_history"
-            export INPUTRC="${'$'}HOME/.inputrc"
-            export HISTSIZE=10000
-            export HISTFILESIZE=20000
-            export HISTCONTROL=ignoreboth:erasedups
-            export HISTTIMEFORMAT="%F %T "
-            
-            # -------------------- PIP 与包管理 --------------------
-            # 强制 pip 把所有控制台命令脚本生成到我们的 bin 目录下
-            export PIP_PREFIX="${'$'}PREFIX/usr"
-            # 强制禁用 pip 检查系统包，避免在内嵌环境中报错
-            export PIP_DISABLE_PIP_VERSION_CHECK=1
-            export PIP_NO_CACHE_DIR=1  # 节省手机宝贵的存储空间
-            
-            # -------------------- 临时文件安全屋 --------------------
-            # 你原本写了 TMPDIR，建议把这三个通用的都带上，确保万无一失
-            export TMPDIR="${'$'}PREFIX/$DIR_USR_TMP"
-            export TEMP="${'$'}PREFIX/$DIR_USR_TMP"
-            export TMP="${'$'}PREFIX/$DIR_USR_TMP"
-                        
-            # -------------------- 屏蔽弃用警告 --------------------
-            export BASH_SILENCE_DEPRECATION_WARNING=1
-
-            # -------------------- Python 环境（如果存在）--------------------
-            export PYTHONHOME="${'$'}PREFIX/usr"
-            export PYTHONPATH="$usrLib/python3.14:$usrLib/python3.14/site-packages"
-            export PYTHONDONTWRITEBYTECODE=1
-            
-            # -------------------- HTTPS/SSL 信任链 --------------------
-            # 直接白嫖 Python certifi 库自带的根证书，省去额外存放的麻烦
-            export SSL_CERT_FILE="${'$'}PREFIX/usr/lib/python3.14/certifi/cacert.pem"
-            export CURL_CA_BUNDLE="${'$'}PREFIX/usr/lib/python3.14/certifi/cacert.pem"
-            
-            export SCRIPTDIR="$usrBin"
-            export LIBDIR="$usrBin"
-            
-            export LD_LIBRARY_PATH="${'$'}LD_LIBRARY_PATH:${'$'}WUMIN_NATIVE_LIB:$usrLib/python3.14:$usrLib/python3.14/lib-dynload"
-
-
-            # -------------------- XDG 标准路径 --------------------
-            # 防止各种 CLI 工具乱写配置文件，统一收容到 home 下
-            export XDG_CONFIG_HOME="${'$'}HOME/.config"
-            export XDG_DATA_HOME="${'$'}HOME/.local/share"
-            export XDG_CACHE_HOME="${'$'}HOME/.cache"
-            export XDG_STATE_HOME="${'$'}HOME/.local/state"
-
-            # -------------------- 终端尺寸自动检测 --------------------
-            # 让 bash 在每次命令后自动从终端 ioctl 同步 COLUMNS/LINES
-            # 不再硬编码导出，避免与真实终端尺寸不一致导致输入截断显示 '<'
-            shopt -s checkwinsize
-
-            # -------------------- Readline 设置 --------------------
-            # 强制重新加载 .inputrc 配置文件
-            if [ -f "${'$'}INPUTRC" ]; then
-                bind -f "${'$'}INPUTRC" 2>/dev/null
-            fi
-
-            # 禁用水平滚动模式，长命令自动换行而非显示 '<' 截断
-            bind 'set horizontal-scroll-mode Off' 2>/dev/null
-
-            # 额外的 readline 设置，确保正确处理宽字符
-            bind 'set input-meta On' 2>/dev/null
-            bind 'set output-meta On' 2>/dev/null
-            bind 'set convert-meta Off' 2>/dev/null
-
-            # -------------------- 提示符与颜色设定 --------------------
-            # 绿色路径 + 白色提示符（\[\] 包裹非打印字符，避免 readline 行长度计算错误）
-            export PS1='\[\033[1;32m\]\w\[\033[0m\] \$ '
-            export GREP_COLOR='3;31'
-
-            # -------------------- 常用别名 --------------------
-            alias ll='ls -la'
-            alias lh='ls -lh'
-            alias ls='ls --color=auto'
-            alias rm='rm -i'
-            alias cp='cp -i'
-            alias mv='mv -i'
-            alias ..='cd ..'
-            alias ...='cd ../../'
-            alias ~='cd ~'
-            alias df='df -h'
-            alias free='free -h'
-            alias top='htop'
-# 组件管理：wumin list / wumin install ndk-r29
-alias wumin='python3 -m wumin_components'
-
-            # [进阶] 一键挂载 Numpy 编译环境 (动态获取头文件，防止拖慢终端启动速度)
-            alias init_numpy_env='export NUMPY_INC=${'$'}(python3 -c "import numpy; print(numpy.get_include())" 2>/dev/null); export CMAKE_ARGS="${'$'}COMMON_CMAKE_ARGS -DPYTHON3_NUMPY_INCLUDE_DIRS=${'$'}NUMPY_INC"; export SKBUILD_CONFIGURE_OPTIONS="${'$'}CMAKE_ARGS"; export SKBUILD_CMAKE_ARGS="${'$'}CMAKE_ARGS"; echo "✅ Numpy 编译环境已附加！"'
-
-            # -------------------- 启动目录 --------------------
-            cd "${'$'}HOME" 2>/dev/null || cd /
-
-            # -------------------- 欢迎信息 --------------------
-            echo "Welcome to wuminpy!"
-            echo "Report issues at 1352183717@qq.com"
-            echo ""
-            echo "Type 'help' for available commands"
-        """.trimIndent()
-        )
+        val config = context.assets.open("terminal/bashrc").bufferedReader().use { it.readText() }
+            .replace("@PREFIX@", context.filesDir.absolutePath)
+            .replace("@NATIVE_LIB@", context.applicationInfo.nativeLibraryDir)
+        File(homeDir, FILE_BASHRC).writeText(config)
 
         // ---------- .profile ----------
         val profile = File(homeDir, FILE_PROFILE)
@@ -782,9 +566,10 @@ alias wumin='python3 -m wumin_components'
     @JvmStatic
     fun createInputConfig(context: Context) {
         val homeDir = File(context.filesDir, DIR_HOME)
-        val inputrc = File(homeDir, FILE_INPUTRC)
-        inputrc.writeText(
-            """
+        File(homeDir, FILE_INPUTRC).writeText(inputConfig())
+    }
+
+    private fun inputConfig(): String = """
             # Readline 配置 (auto-generated by TerminalSetupHelper)
 
             # 禁用水平滚动模式，确保长行自动换行而非显示 '<' 截断
@@ -814,8 +599,6 @@ alias wumin='python3 -m wumin_components'
             # 编辑模式
             set editing-mode emacs
         """.trimIndent()
-        )
-    }
 
     /**
      * 创建 Vim 配置

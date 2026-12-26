@@ -19,23 +19,23 @@ def check(name, fn):
 
 
 try:
-    import wumin_adapt as adapt
+    import wumin.util.adapt as adapt
     prof = adapt.device_profile(refresh=True)
     check("profile", lambda: prof)
     out["info"] = {"wide": adapt.is_wide(), "landscape": adapt.is_landscape(),
                    "resolution": "%sx%s" % (prof.get("width"), prof.get("height")),
                    "model": prof.get("model")}
-    import wumin_auto as auto
+    import wumin.auto as auto
     check("accessibility", lambda: auto.is_service_ready())
     check("nodes", lambda: len(auto.allNodes()))
     check("screenshot", lambda: bool(adapt.screenshot()))
-    import wumin_ocr
-    import wumin_images
-    shot = wumin_images.captureScreen()
-    check("ocr", lambda: len(wumin_ocr.recognizeText(shot)) > 0)
+    import wumin.ocr
+    import wumin.util.images
+    shot = wumin.util.images.captureScreen()
+    check("ocr", lambda: len(wumin.ocr.recognizeText(shot)) > 0)
     out["checks"]["ocr_ms"] = {"ok": True}
     t0 = time.time()
-    wumin_ocr.recognizeTextRegion(0, 0, 1080, 300, image=shot)
+    wumin.ocr.recognizeTextRegion(0, 0, 1080, 300, image=shot)
     out["checks"]["ocr_region_ms"] = {"ok": True, "value": round((time.time() - t0) * 1000, 1)}
     check("gesture", lambda: auto.swipe(540, 1400, 540, 1100, 150) is None or True)
 except Exception as e:

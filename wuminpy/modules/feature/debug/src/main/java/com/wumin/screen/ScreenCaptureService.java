@@ -7,7 +7,6 @@ import android.app.Service;
 import android.content.Intent;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
-import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
@@ -20,17 +19,17 @@ public class ScreenCaptureService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         // 1. 启动前台通知
-        createNotificationChannel();
-        Notification notification = new NotificationCompat.Builder(this, "wuminpy_service")
-                .setContentTitle("WuminPy")
-                .setContentText("正在向 VS Code 推送屏幕画面...")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setSilent(true)
-                .setOngoing(true)
+        // 屏幕录制是唯一必须"自己就是前台服务"的场景：MediaProjection 要求
+        // 一个 mediaProjection 类型的前台服务在录屏前 startForeground。
+        // 所以它保留独立通知，但走统一渠道/图标/主色，并进同一 group 让系统折叠。
+        com.wumin.core.NotificationChannels.ensureAll(this);
+        Notification notification = com.wumin.core.NotificationFacade
+                .ongoing(this, com.wumin.core.NotificationChannels.SCREEN_CAPTURE,
+                        "WuminPy 录屏中", "正在向 VS Code 推送屏幕画面...",
+                        com.wumin.core.NotificationFacade.openApp(this, null))
                 .build();
 
-        startForeground(1001, notification);
+        startForeground(1003, notification);
 
         int resultCode = intent.getIntExtra("resultCode", 0);
         Intent resultData = intent.getParcelableExtra("resultData");
@@ -103,11 +102,7 @@ public class ScreenCaptureService extends Service {
         }
 
         // 2. 彻底移除前台服务通知
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            stopForeground(STOP_FOREGROUND_REMOVE);
-        } else {
-            stopForeground(true);
-        }
+        stopForeground(STOP_FOREGROUND_REMOVE);
     }
 
     @Override
@@ -116,13 +111,11 @@ public class ScreenCaptureService extends Service {
     }
 
     private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel("wuminpy_service", "WuminPy 服务", NotificationManager.IMPORTANCE_LOW);
-            channel.setShowBadge(false);
-            channel.setSound(null, null);
-            channel.enableLights(false);
-            channel.enableVibration(false);
-            getSystemService(NotificationManager.class).createNotificationChannel(channel);
-        }
+        NotificationChannel channel = new NotificationChannel("wuminpy_service", "WuminPy 服务", NotificationManager.IMPORTANCE_LOW);
+        channel.setShowBadge(false);
+        channel.setSound(null, null);
+        channel.enableLights(false);
+        channel.enableVibration(false);
+        getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 }

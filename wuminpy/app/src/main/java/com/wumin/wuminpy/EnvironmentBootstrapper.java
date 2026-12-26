@@ -46,17 +46,13 @@ public final class EnvironmentBootstrapper {
                 .edit().clear().apply();
     }
 
-    /** 需要在安装时整体换成 .pyc 的框架包（顺序无意义）。 */
-    private static final String[] FRAMEWORK_PACKAGES = {
-            "wumin", "wumin_ai", "wumin_auto", "wumin_auto_inspector", "wumin_plugin",
-            "wumin_ui", "wumin_ui2", "wumin_vision", "wumin_ml", "wumin_components",
-            "wumin_agent", "wumin_ocr", "wumin_cv"
-    };
+    /** 安装时要同步到 usr/lib/python3.14 的 wumin_* 包（顺序无意义）。 */
+    private static final String[] FRAMEWORK_PACKAGES = {"wumin"};
 
     /**
      * 同步框架包到 usr/lib/python3.14。
      * 用 sync 版本（拷完删掉 assets 里已经不存在的旧文件），否则从旧版本升级时，
-     * 上一版留下的 .py 会一直留在设备上——既可能盖住新的 .pyc，也等于把源码留给了用户。
+     * 已删除或改名的模块仍可能通过旧源码或字节码导入。
      */
     private boolean syncFramework(Activity activity) {
         boolean ok = true;
@@ -74,9 +70,12 @@ public final class EnvironmentBootstrapper {
         File homeDir = new File(activity.getFilesDir(), "home");
         boolean missingRuntime = !homeDir.exists() || !isRuntimeReady();
         boolean refreshRuntime = missingRuntime || isRuntimeBundleChanged();
-        // 开发包只在"重新安装后第一次启动"强制刷新，否则每次冷启动都要重解压 4000+ 文件
-        boolean debugRefresh = BuildConfig.DEBUG && isNewInstallSinceLastRun();
-        boolean refreshAssets = refreshRuntime || isAssetBundleChanged() || debugRefresh;
+        // 同版本覆盖安装也可能更换框架内容和 nativeLibraryDir。只在同步成功后记录安装时间。
+        long installed = installTime();
+        long synced = activity.getSharedPreferences(PREF_ENVIRONMENT_STATE, Context.MODE_PRIVATE)
+                .getLong(PREF_LAST_INSTALL_TIME, 0);
+        boolean newInstall = installed > 0 && installed != synced;
+        boolean refreshAssets = refreshRuntime || isAssetBundleChanged() || newInstall;
 
         if (!refreshAssets) {
             callback.onReady();
@@ -87,7 +86,7 @@ public final class EnvironmentBootstrapper {
         dialog.setCancelable(false);
         if (refreshRuntime) {
             dialog.setMessage("正在初始化运行环境，请稍候...");
-        } else if (debugRefresh) {
+        } else if (BuildConfig.DEBUG && newInstall) {
             dialog.setMessage("正在刷新调试资源...");
         } else {
             dialog.setMessage("正在更新内置资源...");
@@ -111,8 +110,12 @@ public final class EnvironmentBootstrapper {
                 if (!TerminalSetupHelper.copyAssetsDirectory(activity, "share", "usr/share")) setupOk = false;
             }
 
-            String abi = AbiDetector.getCurrentAbi();
-            TerminalSetupHelper.copyAllBinariesFromAssets(activity, abi);
+            if (newInstall && !refreshRuntime) {
+                String abi = AbiDetector.getCurrentAbi();
+                TerminalSetupHelper.copyAllBinariesFromAssets(activity, abi);
+                // 应用更新后 nativeLibraryDir 会变，刷新 usr/bin/busybox 链接
+                TerminalSetupHelper.setupBusyboxLinks(activity);
+            }
             if (!TerminalSetupHelper.copyAssetsDirectory(activity, "cacert", "usr/cacert")) setupOk = false;
             if (!TerminalSetupHelper.syncAssetsDirectory(activity, "example", "usr/example")) setupOk = false;
             if (!syncFramework(activity)) setupOk = false;
@@ -136,7 +139,7 @@ public final class EnvironmentBootstrapper {
             setupOk = ensureCriticalPaths(activity) && setupOk;
 
             if (setupOk) {
-                markEnvironmentReady();
+                markEnvironmentReady(installed);
             }
 
             final boolean setupSucceeded = setupOk;
@@ -152,20 +155,13 @@ public final class EnvironmentBootstrapper {
         }).start();
     }
 
-    /** 这次启动前是否刚装过新包（按 lastUpdateTime 判断）。 */
-    private boolean isNewInstallSinceLastRun() {
+    private long installTime() {
         try {
-            long installed = activity.getPackageManager()
+            return activity.getPackageManager()
                     .getPackageInfo(activity.getPackageName(), 0).lastUpdateTime;
-            SharedPreferences prefs = activity.getSharedPreferences(PREF_ENVIRONMENT_STATE, Context.MODE_PRIVATE);
-            long last = prefs.getLong(PREF_LAST_INSTALL_TIME, 0);
-            if (installed != last) {
-                prefs.edit().putLong(PREF_LAST_INSTALL_TIME, installed).apply();
-                return true;
-            }
-        } catch (Exception ignored) {
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            return 0;
         }
-        return false;
     }
 
     private boolean isRuntimeReady() {
@@ -191,9 +187,10 @@ public final class EnvironmentBootstrapper {
         return prefs.getLong(PREF_LAST_UPDATE_TIME, 0) > 0;
     }
 
-    private void markEnvironmentReady() {
+    private void markEnvironmentReady(long installed) {
         SharedPreferences prefs = activity.getSharedPreferences(PREF_ENVIRONMENT_STATE, Context.MODE_PRIVATE);
         prefs.edit()
+                .putLong(PREF_LAST_INSTALL_TIME, installed)
                 .putBoolean(PREF_RUNTIME_READY, true)
                 .putInt(PREF_RUNTIME_BUNDLE_VERSION, BuildConfig.RUNTIME_BUNDLE_VERSION)
                 .putInt(PREF_ASSET_BUNDLE_VERSION, BuildConfig.ASSET_BUNDLE_VERSION)
@@ -276,8 +273,7 @@ public final class EnvironmentBootstrapper {
             try {
                 if (!TerminalSetupHelper.copyPythonLibraries(activity)) ok = false;
                 String base = "python/lib/python3.14/";
-                for (String pkg : new String[]{"wumin", "wumin_auto", "wumin_ai", "wumin_plugin",
-                        "wumin_ui", "wumin_ui2", "wumin_ml", "wumin_vision", "wumin_components"}) {
+                for (String pkg : FRAMEWORK_PACKAGES) {
                     if (!TerminalSetupHelper.copyAssetsDirectory(activity, base + pkg, "usr/lib/python3.14/" + pkg)) {
                         ok = false;
                     }

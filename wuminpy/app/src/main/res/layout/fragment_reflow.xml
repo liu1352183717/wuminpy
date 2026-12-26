@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="?attr/colorSurfaceContainerLow"
     tools:context=".ui.reflow.ReflowFragment"
     tools:ignore="ResourceName">
 
@@ -13,26 +13,31 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!-- 顶部路径栏：与首页/例子共用 24dp ThemeCard 语言；页面身份仍由 MainActivity 顶栏承担。 -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Wuminpy.ThemeCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="10dp"
-            app:cardBackgroundColor="@android:color/transparent"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="@dimen/space_12"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="@dimen/space_8">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="52dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp">
+                android:paddingStart="@dimen/space_12"
+                android:paddingEnd="@dimen/space_8">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="@dimen/space_8"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_folder"
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:id="@+id/textViewCurrentPath"
@@ -41,19 +46,19 @@
                     android:layout_weight="1"
                     android:ellipsize="start"
                     android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp"
                     tools:text="/storage/emulated/0/PYScripts" />
 
                 <ImageButton
                     android:id="@+id/buttonSort"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="排序"
-                    android:padding="10dp"
+                    android:padding="@dimen/space_12"
                     android:src="@drawable/ic_sort"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    app:tint="?attr/colorPrimary" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -63,16 +68,42 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerview_transform"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="96dp"
-                app:layoutManager="LinearLayoutManager"
-                tools:listitem="@layout/item_file_row" />
+                android:layout_height="match_parent">
+
+                <!-- 密集列表：底部 96dp 让最后一行能滚到 FAB 上方 -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recyclerview_transform"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingStart="20dp"
+                    android:paddingTop="@dimen/space_4"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="96dp"
+                    app:layoutManager="LinearLayoutManager"
+                    tools:listitem="@layout/item_file_row" />
+
+                <LinearLayout
+                    android:id="@+id/empty_view"
+                    style="@style/Widget.Wuminpy.EmptyState"
+                    android:layout_gravity="center"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        style="@style/Widget.Wuminpy.EmptyStateIcon"
+                        android:src="@drawable/ic_file" />
+
+                    <TextView
+                        style="@style/Widget.Wuminpy.EmptyStateTitle"
+                        android:text="暂无文件" />
+
+                    <TextView
+                        style="@style/Widget.Wuminpy.EmptyStateDesc"
+                        android:text="当前目录没有可展示的文件" />
+                </LinearLayout>
+            </FrameLayout>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
     </LinearLayout>
 
@@ -82,55 +113,77 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="20dp"
-        android:contentDescription="新建"
+        android:contentDescription="展开新建菜单"
         android:src="@drawable/ai_ic_add"
         app:backgroundTint="?attr/colorPrimary"
         app:fabSize="normal"
         app:tint="?attr/colorOnPrimary" />
 
+    <!-- 新建速度拨号：带文字标签的迷你 FAB，标签与按钮一起淡入，FAB 中心与主按钮对齐。 -->
     <LinearLayout
         android:id="@+id/layout_sub_fabs"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="88dp"
+        android:layout_marginEnd="28dp"
+        android:layout_marginBottom="84dp"
+        android:gravity="end"
         android:orientation="vertical"
         android:visibility="gone">
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/fab_new_project"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:contentDescription="新建项目"
-            android:src="@drawable/nav_script"
-            android:visibility="gone"
-            app:backgroundTint="?attr/colorPrimaryContainer"
-            app:fabSize="mini"
-            app:tint="?attr/colorOnPrimaryContainer" />
+        <LinearLayout style="@style/Widget.Wuminpy.FabMenuRow">
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/fab_new_folder"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:contentDescription="新建文件夹"
-            android:src="@drawable/ic_folder"
-            android:visibility="gone"
-            app:backgroundTint="?attr/colorPrimaryContainer"
-            app:fabSize="mini"
-            app:tint="?attr/colorOnPrimaryContainer" />
+            <TextView
+                style="@style/Widget.Wuminpy.FabMenuLabel"
+                android:text="新建项目" />
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/fab_new_file"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="新建文件"
-            android:src="@drawable/ic_file"
-            android:visibility="gone"
-            app:backgroundTint="?attr/colorPrimaryContainer"
-            app:fabSize="mini"
-            app:tint="?attr/colorOnPrimaryContainer" />
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fab_new_project"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="新建项目"
+                android:src="@drawable/nav_script"
+                android:visibility="gone"
+                app:backgroundTint="?attr/colorPrimaryContainer"
+                app:fabSize="mini"
+                app:tint="?attr/colorOnPrimaryContainer" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.Wuminpy.FabMenuRow">
+
+            <TextView
+                style="@style/Widget.Wuminpy.FabMenuLabel"
+                android:text="新建文件夹" />
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fab_new_folder"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="新建文件夹"
+                android:src="@drawable/ic_folder"
+                android:visibility="gone"
+                app:backgroundTint="?attr/colorPrimaryContainer"
+                app:fabSize="mini"
+                app:tint="?attr/colorOnPrimaryContainer" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.Wuminpy.FabMenuRow">
+
+            <TextView
+                style="@style/Widget.Wuminpy.FabMenuLabel"
+                android:text="新建文件" />
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fab_new_file"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="新建文件"
+                android:src="@drawable/ic_file"
+                android:visibility="gone"
+                app:backgroundTint="?attr/colorPrimaryContainer"
+                app:fabSize="mini"
+                app:tint="?attr/colorOnPrimaryContainer" />
+        </LinearLayout>
+
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -34,6 +34,13 @@
     "04_plugins/33_plugin_template.py": "copyable template, not a runnable example",
     "05_ai/43_mcp_stdio_server.py": "stdio MCP server example, not an Android one-shot script",
     "06_packaging/example_project/main.py": "WuminPy project template entry",
+    "09_float/01_float_window.py": "悬浮窗例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
+    "09_float/02_float_on_page.ui.py": "界面 + 悬浮窗例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
+    "09_float/03_float_counter.py": "悬浮窗计数器例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
+    "09_float/04_float_clock.py": "悬浮窗定时器例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
+    "09_float/05_float_notes.py": "悬浮窗便签例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
+    "09_float/06_float_multi_on_page.ui.py": "多悬浮窗例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
+    "09_float/07_float_todo.py": "悬浮窗动态列表例子，需要 SYSTEM_ALERT_WINDOW，手动运行",
     "00_docs/run_tests.py": "local example test runner"
   },
   "groups": {

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Wuminpy.ThemeCard"
+    android:layout_marginBottom="@dimen/space_12">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/space_16">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_component_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.Wuminpy.ItemTitle"
+                android:textColor="?attr/colorOnSurface"
+                tools:text="Pillow 13.0.0（图片解码加速）" />
+
+            <TextView
+                android:id="@+id/tv_component_state"
+                style="@style/Widget.Wuminpy.StatusChip"
+                android:layout_marginStart="@dimen/space_8"
+                tools:text="未安装" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_component_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="wumin.ml 推理依赖；手机端源码编译约 10 分钟，装这个可跳过" />
+
+        <TextView
+            android:id="@+id/tv_component_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.Wuminpy.Label"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="10.5 MB" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_component_action"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/space_4"
+            android:minHeight="@dimen/touch_min"
+            android:text="@string/component_action_install" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

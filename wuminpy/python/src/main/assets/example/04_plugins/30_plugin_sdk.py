@@ -1,10 +1,10 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Plugin lifecycle, event bus, exported RPC and tick callbacks."""
 
 import json
 import time
 
-from wumin_plugin import (
+from wumin.plugin import (
     PluginBridge,
     call_plugin,
     export,

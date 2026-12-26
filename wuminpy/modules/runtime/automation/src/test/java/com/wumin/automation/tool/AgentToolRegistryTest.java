@@ -63,8 +63,21 @@ public class AgentToolRegistryTest {
     }
 
     @Test
+    public void runtimeToolsAreRegistered() {
+        String[] names = {"runtime_list_tasks", "runtime_list_processes",
+                "runtime_get_memory", "runtime_cancel", "runtime_get_diagnostics", "runtime_get_resources"};
+        for (String name : names) assertEquals(name, AgentToolRegistry.get(name).name());
+    }
+
+    @Test
     public void unknownToolReturnsNull() {
         assertNull(AgentToolRegistry.get("tool_that_does_not_exist"));
+    }
+
+    @Test
+    public void debugToolsAreRegistered() {
+        String[] names = {"debug_session", "debug_breakpoints", "debug_control", "debug_state"};
+        for (String name : names) assertEquals(name, AgentToolRegistry.get(name).name());
     }
 
     @Test

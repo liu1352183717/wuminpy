@@ -78,7 +78,7 @@ object AppConfig {
         get() = prefs.getInt(KEY_THEME_MODE, DEFAULT_THEME_MODE)
         set(value) = prefs.edit { putInt(KEY_THEME_MODE, value) }
 
-    // 界面效果（玻璃等），见 docs/effect-system-plan.md。
+    // 界面效果（玻璃等），见 docs/archive/effect-system-plan.md。
     // 效果与日夜正交：日夜走资源限定符，效果走 ThemeOverlay。
     private const val KEY_EFFECT_ID = "effect_id"
     private const val DEFAULT_EFFECT_ID = "default"

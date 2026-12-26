@@ -10,9 +10,8 @@ android {
     defaultConfig {
         applicationId = "com.wumin.script"
         minSdk = 26
-        // Keep standalone script runtime behavior aligned with the host app.
-        @Suppress("ExpiredTargetSdkVersion")
-        targetSdk = 28
+        // Aligned with the host app; tested on Android 16 (API 36).
+        targetSdk = 36
         versionCode = (System.currentTimeMillis() / 1000 / 60).toInt()
         versionName = "1.0"
 
@@ -59,4 +58,5 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.recyclerview)
     implementation(libs.material)
+    implementation(libs.androidx.swiperefreshlayout)
 }

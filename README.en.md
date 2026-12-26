@@ -3,14 +3,14 @@
 Write Python directly on Android.
 
 Bundled CPython 3.14 runtime, a terminal emulator, a code editor, and a declarative
-Python UI toolkit (`wumin_ui` / `wumin_ui2`) — a few lines of Python give you a real UI
+Python UI toolkit (`wumin.ui` / `wumin_ui2`) — a few lines of Python give you a real UI
 on the phone, and scripts can be packaged into standalone APKs.
 
-- **Current version**: 2.6.5　·　**Package**: `com.wumin.wuminpy`
+- Source version [2.6.6](wuminpy/app/build.gradle.kts) · Package `com.wumin.wuminpy`
 - **Requirements**: Android 8.0 (API 26)+, **arm64-v8a only**
 - **License**: [MIT](LICENSE)
 
-**English** | [简体中文](README.md)
+**English** | [简体中文](README.md) · [User guide (Chinese)](wuminpy/docs/使用手册.md) · [Developer docs (Chinese)](wuminpy/docs/README.md)
 
 ## Download
 
@@ -28,7 +28,7 @@ Every release ships two assets:
 
 - **Run Python directly**: interactive interpreter, script files, full standard library,
   `pip` works for pure-Python packages.
-- **Build UIs**: `wumin_ui` / `wumin_ui2` are declarative — `Button`, `VStack`, `Slider`
+- **Build UIs**: `wumin.ui` / `wumin_ui2` are declarative — `Button`, `VStack`, `Slider`
   and friends are described in Python, one edit and the screen updates.
 - **Terminal and editor**: merminal (a real PTY with coreutils) and a code editor with
   syntax highlighting.
@@ -64,7 +64,7 @@ it is not a full source drop:
 | Part | Form | Location |
 | --- | --- | --- |
 | Application layer: host, editor, terminal, AI, automation, plugin SDK, examples | **source** | `wuminpy/app`, `wuminpy/modules`, `wuminpy/plugins`, … |
-| Python framework packages (`wumin`, `wumin_ui`, `wumin_ui2`, `wumin_auto`, …) | **bytecode** (`.pyc`) | `wuminpy/python/prebuilt/framework/` |
+| Python framework packages (`wumin`, `wumin.ui`, `wumin_ui2`, `wumin.auto`, …) | **bytecode** (`.pyc`) | `wuminpy/python/prebuilt/framework/` |
 | Bridge layer (`libwuminpy.so`, `libmerminal.so`, `assets/bin/*`) | **prebuilt binaries** | `wuminpy/python/src/main/jniLibs/`, `wuminpy/modules/feature/merminal/prebuilt/assets/` |
 | CPython runtime (~108 MB / 6400+ files) | **release asset** | fetched into `prefix/` by `wuminpy/tools/fetch_prefix.py` |
 

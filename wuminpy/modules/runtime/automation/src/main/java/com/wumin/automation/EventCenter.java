@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * 轻量事件总线：把系统事件（亮屏/充电/网络/通知/前台应用）收进进程内环形缓冲，
- * 供脚本（wumin.events）与 MCP 工具等待/查询，也是定时触发器的触发源之一。
+ * 供脚本（wumin.util.events）与 MCP 工具等待/查询，也是定时触发器的触发源之一。
  *
  * <p>所有事件都是 JSON：{"seq":1,"type":"charging","ts":...,"data":{...}}。</p>
  */

@@ -4,7 +4,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-/** 把录制的步骤生成 wumin_auto 脚本。 */
+/** 把录制的步骤生成 wumin.auto 脚本。 */
 final class ScriptGenerator {
 
     private ScriptGenerator() {}
@@ -16,7 +16,7 @@ final class ScriptGenerator {
                 .append(steps.size()).append(" 步。\n\n");
         sb.append("运行：先确认无障碍已开启，再执行本脚本。\"\"\"\n");
         sb.append("import time\n\n");
-        sb.append("import wumin_auto as auto\n\n\n");
+        sb.append("import wumin.auto as auto\n\n\n");
         sb.append("def main():\n");
         sb.append("    auto.require_service()\n");
         if (steps.isEmpty()) {

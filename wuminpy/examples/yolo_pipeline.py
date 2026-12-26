@@ -76,9 +76,9 @@ def export(pt_path, imgsz):
 
 
 def detect(onnx_path, image, imgsz):
-    import wumin_ml
+    import wumin.ml
     t = time.time()
-    r = wumin_ml.detect_file(image, onnx_path, conf=0.25)
+    r = wumin.ml.detect_file(image, onnx_path, conf=0.25)
     print("推理：%.0f ms，检出 %d 个" % ((time.time() - t) * 1000, r.get("count", 0)))
     for b in (r.get("boxes") or [])[:5]:
         print("  %-10s %.2f" % (b["label"], b["score"]))

@@ -1,0 +1,6 @@
+# 分层依赖方向的既有例外（只减不增；新增必须写明理由并在 PR 说明）。
+# 格式：<源模块> -> <目标模块>
+# runtime 层的 :automation 需要 Python 运行时（PythonUIActivity / PythonRunner）才能跑自动化任务。
+automation -> python
+# :automation 的终端能力复用 feature 层的 :terminal 实现（见 docs/module-map.md）。
+automation -> terminal

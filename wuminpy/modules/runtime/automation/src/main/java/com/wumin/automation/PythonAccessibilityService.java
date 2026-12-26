@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.provider.Settings;
 import android.accessibilityservice.AccessibilityService;
 import android.view.KeyEvent;
@@ -181,10 +180,7 @@ public class PythonAccessibilityService extends AccessibilityService implements 
                     NotificationManager.IMPORTANCE_DEFAULT);
             Intent open = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
-            }
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pending = PendingIntent.getActivity(this, 0, open, flags);
             Notification.Builder builder = NotificationFacade.builder(this, channelId);
             builder.setSmallIcon(android.R.drawable.ic_dialog_alert)

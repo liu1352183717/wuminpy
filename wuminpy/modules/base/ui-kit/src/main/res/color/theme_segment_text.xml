@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 胶囊分段切换文字色：选中用主色上的前景，未选中用次级文字色。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="?attr/colorOnPrimary" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

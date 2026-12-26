@@ -184,7 +184,7 @@ ai_tools/
 }
 ```
 
-模块路径相对于 `wumin_ai` 包。
+模块路径相对于 `wumin.ai` 包。
 
 ## 现有工具一览
 
@@ -195,7 +195,7 @@ ai_tools/
 | `check_accessibility` | 检查无障碍服务状态 | `tools.auto_helpers` |
 | `open_accessibility_settings` | 打开无障碍设置页面 | `tools.auto_helpers` |
 
-### 手机自动化（wumin_auto，11个）
+### 手机自动化（wumin.auto，11个）
 
 | 工具名 | 功能 | 模块 |
 |--------|------|------|

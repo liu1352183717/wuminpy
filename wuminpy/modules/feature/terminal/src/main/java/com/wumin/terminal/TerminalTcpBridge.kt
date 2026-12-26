@@ -1,6 +1,5 @@
 package com.wumin.terminal
 
-import com.wumin.terminal.TerminalByteSink
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList

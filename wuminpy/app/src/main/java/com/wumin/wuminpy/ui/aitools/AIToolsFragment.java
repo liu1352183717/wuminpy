@@ -1,5 +1,6 @@
 package com.wumin.wuminpy.ui.aitools;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -38,6 +39,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -73,7 +75,7 @@ public class AIToolsFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_ai_tools, container, false);
+        return inflater.inflate(R.layout.fragment_ai_tools_list, container, false);
     }
 
     @Override
@@ -97,7 +99,7 @@ public class AIToolsFragment extends Fragment {
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
-                currentFilter = s.toString().trim().toLowerCase();
+                currentFilter = s.toString().trim().toLowerCase(Locale.ROOT);
                 refreshList();
             }
             @Override public void afterTextChanged(Editable s) {}
@@ -274,6 +276,8 @@ public class AIToolsFragment extends Fragment {
             this.fragment = fragment;
         }
 
+        // 搜索/增删后整表替换，行类型与分组头都会变化，逐项 diff 收益有限
+        @SuppressLint("NotifyDataSetChanged")
         void setItems(List<Object> items) {
             this.items = items;
             notifyDataSetChanged();

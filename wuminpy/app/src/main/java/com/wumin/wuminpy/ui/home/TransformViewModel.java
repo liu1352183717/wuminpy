@@ -17,8 +17,6 @@ public class TransformViewModel extends BaseFileBrowserViewModel {
 
     @Override
     protected File getRootDirectory(Application application) {
-        File rootDir = AppConfig.ensureScriptDir();
-        if (!rootDir.exists()) rootDir = application.getFilesDir();
-        return rootDir;
+        return AppConfig.ensureScriptDir();
     }
 }

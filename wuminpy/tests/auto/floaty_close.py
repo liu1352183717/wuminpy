@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """悬浮窗测试第二步：关闭所有悬浮窗并记录。"""
 import json
-import wumin_ui.floaty as floaty
+import wumin.ui.floaty as floaty
 
 res = {}
 try:

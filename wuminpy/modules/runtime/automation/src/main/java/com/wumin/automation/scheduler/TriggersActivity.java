@@ -7,9 +7,9 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputEditText;
 import com.wumin.automation.EventCenter;
 import com.wumin.automation.events.NotificationWatcher;
 import com.wumin.automation.R;
@@ -18,10 +18,8 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.view.View;
 import android.widget.ArrayAdapter;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -44,8 +42,10 @@ public class TriggersActivity extends com.wumin.core.ui.BaseHostActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setPageLayout(R.layout.activity_triggers);
-        MaterialToolbar bar = findViewById(R.id.toolbar);
-        bar.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("定时任务");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("定时与事件触发器");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
         status = findViewById(R.id.status);
         list = findViewById(R.id.list);
         eventsView = findViewById(R.id.events);
@@ -178,39 +178,18 @@ public class TriggersActivity extends com.wumin.core.ui.BaseHostActivity {
     }
 
     private void showAddDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        box.setPadding(pad, dp(8), pad, 0);
-
-        EditText script = new EditText(this);
-        script.setHint("/sdcard/PYScripts/脚本.py");
-        script.setText("/sdcard/PYScripts/");
-        script.setInputType(InputType.TYPE_CLASS_TEXT);
-        box.addView(label("脚本路径"));
-        box.addView(script);
-
-        Spinner type = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item,
+        View content = getLayoutInflater().inflate(R.layout.dialog_trigger_add, null);
+        TextInputEditText script = content.findViewById(R.id.et_trigger_script);
+        Spinner type = content.findViewById(R.id.sp_trigger_type);
+        ArrayAdapter<String> adapter = com.wumin.core.ui.ThemeSpinner.createAdapter(this,
                 new String[]{"interval（每隔 N 秒）", "daily（每天 HH:MM）", "event（事件触发）"});
         type.setAdapter(adapter);
-        box.addView(label("类型"));
-        box.addView(type);
-
-        EditText value = new EditText(this);
-        value.setHint("3600 / 08:00,18:30 / charging");
-        box.addView(label("参数"));
-        box.addView(value);
-
-        EditText id = new EditText(this);
-        id.setHint("可留空");
-        box.addView(label("ID（可选）"));
-        box.addView(id);
+        TextInputEditText value = content.findViewById(R.id.et_trigger_value);
+        TextInputEditText id = content.findViewById(R.id.et_trigger_id);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("新增触发器")
-                .setView(box)
+                .setView(content)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("保存", null)
                 .create();
@@ -254,17 +233,5 @@ public class TriggersActivity extends com.wumin.core.ui.BaseHostActivity {
     private String formatTime(long ts) {
         if (ts <= 0) return "—";
         return timeFormat.format(new Date(ts));
-    }
-
-    private TextView label(String text) {
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        tv.setPadding(0, dp(10), 0, 0);
-        return tv;
-    }
-
-    private int dp(int value) {
-        return Math.round(getResources().getDisplayMetrics().density * value);
     }
 }

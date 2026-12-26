@@ -108,6 +108,7 @@ relocated("terminal",         "modules/feature/terminal")
 relocated("apk-builder-core", "modules/feature/apk-builder-core")
 relocated("git",              "modules/feature/git")
 relocated("debug",            "modules/feature/debug")
+relocated("shizuku",          "modules/feature/shizuku")
 
 // ---- 根目录模块 ----
 include(":app")

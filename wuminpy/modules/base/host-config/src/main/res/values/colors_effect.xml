@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    玻璃效果的颜色 token（日间）。见 docs/effect-system-plan.md §4.1a / §4.1b。
+    玻璃效果的颜色 token（日间）。见 docs/archive/effect-system-plan.md §4.1a / §4.1b。
     两套配方不要混用：
       effect_glass_surface / _container / _container_high  用于页内卡片（配方 A，白 62–82%）
       effect_glass_panel_tint                              用于抓帧磨砂叠白（配方 B，白 10–20%）

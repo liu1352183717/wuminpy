@@ -1,6 +1,6 @@
 # WuminPy v2.6.5
 
-修复 2.6.4 的一个严重问题：在 Android 上跑 Python UI（`wumin_ui` / `wumin_ui2`）会直接失败，报
+修复 2.6.4 的一个严重问题：在 Android 上跑 Python UI（`wumin.ui` / `wumin_ui2`）会直接失败，报
 
 ```
 ImportError: Java Class not found: androidx.lifecycle.DefaultLifecycleObserver

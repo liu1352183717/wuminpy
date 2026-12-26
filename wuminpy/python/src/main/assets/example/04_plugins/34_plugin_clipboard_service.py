@@ -1,8 +1,8 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Clipboard plugin service with read/write/clear exports."""
 
-from wumin import clipboard
-from wumin_plugin import PluginBridge, export, on_activate, update_status
+from wumin.util import clipboard
+from wumin.plugin import PluginBridge, export, on_activate, update_status
 
 
 @on_activate

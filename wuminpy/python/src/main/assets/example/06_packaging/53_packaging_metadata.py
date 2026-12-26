@@ -9,7 +9,7 @@ def main():
         "script": "53_packaging_metadata.py",
         "python_version": sys.version.split()[0],
         "requires": ["wumin"],
-        "optional": ["wumin_ui", "wumin_auto", "wumin_plugin"],
+        "optional": ["wumin.ui", "wumin.auto", "wumin.plugin"],
         "permissions": [],
     }
     print(json.dumps(manifest, ensure_ascii=False, indent=2), flush=True)

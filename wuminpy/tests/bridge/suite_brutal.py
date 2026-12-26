@@ -128,6 +128,71 @@ def after_callback():
     return JavaClass("java.lang.Math").max(1, 2)
 t("bridge_after_callback", after_callback, 2)
 
+def object_argument_site():
+    Point = JavaClass("android.graphics.Point")
+    table = JavaClass("java.util.IdentityHashMap")()
+    a, b = Point(3, 4), Point(3, 4)
+    table.put(a, "first")
+    contains = table.containsKey
+    equals = JavaClass("java.util.Objects").equals
+    for _ in range(30):
+        if not (contains(a) and not contains(b) and equals(a, b) and not equals(a, table)):
+            return False
+    # 切换 StringBuilder 的 append(StringBuffer) / append(Object) 重载。
+    builder = JavaClass("java.lang.StringBuilder")()
+    buf = JavaClass("java.lang.StringBuffer")("x")
+    for item in (buf, buf, a, a, buf):
+        builder.append(item)
+    if builder.toString() != "xx" + a.toString() * 2 + "x":
+        return False
+    javabridge.release_object(a.ref)
+    try:
+        contains(a)
+        return False
+    except LookupError:
+        return not contains(b)
+
+t("object_argument_site", object_argument_site, True)
+
+def callback_sites():
+    Runnable = JavaClass("java.lang.Runnable")
+    Thread = JavaClass("java.lang.Thread")
+    seen = []
+    class Listener(Runnable, metaclass=JavaProxyMeta):
+        def run(self):
+            seen.append(self.name)
+    x, y = Listener(), Listener()
+    x.name, y.name = "a", "b"
+    left, right = Thread(x), Thread(y)
+    for _ in range(100):
+        left.run()
+        right.run()
+    return seen == ["a", "b"] * 100
+
+t("callback_alternating_instances", callback_sites, True)
+
+def local_proxy_reentry():
+    Unary = JavaClass("java.util.function.IntUnaryOperator")
+    class Reentrant(Unary, metaclass=JavaProxyMeta):
+        def applyAsInt(self, value):
+            if value == 1:
+                return self.__proxy__.applyAsInt(1000) + 1
+            return value + 1
+    obj = Reentrant()
+    invoke = obj.__proxy__.applyAsInt
+    first = invoke(1)
+    if hasattr(javabridge, "diag_cache_reset"):
+        javabridge.diag_cache_reset()
+    results = (first, invoke(1000), invoke(1))
+    javabridge.release_object(obj.__proxy__.ref)
+    try:
+        invoke(1)
+    except LookupError:
+        return results
+    return "released proxy remained callable"
+
+t("local_proxy_reentry", local_proxy_reentry, (1002, 1001, 1002))
+
 def proxy_gc():
     Runnable = JavaClass("java.lang.Runnable")
     class Noop(Runnable, metaclass=JavaProxyMeta):

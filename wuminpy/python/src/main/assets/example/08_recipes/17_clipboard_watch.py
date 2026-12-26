@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""配方：盯剪贴板，变了就落盘并通知（复制即备份）。"""
+"""配方：盯剪贴板，变了就落盘并提示（复制即备份）。"""
 import time
 from datetime import datetime
 
-from wumin import clipboard, notify
+from wumin.util import android, clipboard
 
 LOG = "/sdcard/PYScripts/clipboard_log.txt"
 INTERVAL = 1.0
@@ -30,7 +30,7 @@ def main():
         last = text
         got += 1
         append(text)
-        notify.post("已保存剪贴板", text[:40])
+        android.toast("已保存剪贴板: %s" % text[:40])
         print("第 %d 条: %s" % (got, text[:40]))
     print("结束，共 %d 条 -> %s" % (got, LOG))
 

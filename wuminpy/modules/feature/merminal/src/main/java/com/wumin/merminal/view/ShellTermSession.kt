@@ -2,7 +2,7 @@ package com.wumin.merminal.view
 
 import com.wumin.merminal.core.TerminalSession
 
-class ShellTermSession(
+open class ShellTermSession(
   shellPath: String,
   cwd: String,
   args: Array<String>,

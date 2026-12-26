@@ -6,6 +6,7 @@ import com.wumin.logger.AppLog;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
@@ -42,7 +43,7 @@ public class ToolExtractTask extends AsyncTask<Void, String, Boolean> {
 
     @Override
     protected Boolean doInBackground(Void... params) {
-        String lower = archiveFile.getName().toLowerCase();
+        String lower = archiveFile.getName().toLowerCase(Locale.ROOT);
         String[] command;
 
         if (lower.endsWith(".zip")) {

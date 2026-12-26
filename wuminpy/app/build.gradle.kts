@@ -12,8 +12,7 @@ android {
     defaultConfig {
         applicationId = "com.wumin.wuminpy"
         minSdk = 26
-        //noinspection ExpiredTargetSdkVersion
-        targetSdk = 28
+        targetSdk = 36
         // auto-increment per build；本地验证更新链路时可用 -PtestVersionCode=xxx 压到更低
         versionCode = (project.findProperty("testVersionCode") as String?)?.toInt()
             ?: (System.currentTimeMillis() / 1000 / 60).toInt()
@@ -23,7 +22,7 @@ android {
         // RUNTIME_BUNDLE_VERSION: Python stdlib, headers, coreutils, shell runtime.
         // ASSET_BUNDLE_VERSION: wumin packages, examples, certs, AI tools, skills.
         buildConfigField("int", "RUNTIME_BUNDLE_VERSION", "1")
-        buildConfigField("int", "ASSET_BUNDLE_VERSION", "150")
+        buildConfigField("int", "ASSET_BUNDLE_VERSION", "247")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -51,10 +50,12 @@ android {
     signingConfigs {
         // debug 配置默认已存在，使用 getByName 获取并覆盖配置
         getByName("debug") {
-            storeFile = rootProject.file(propKeystoreFilePath)
-            storePassword = propKeystorePassword
-            keyAlias = propKeyAlias
-            keyPassword = propKeyPassword
+            if (localProperties.containsKey("KEYSTORE_FILE_PATH") || rootProject.file(propKeystoreFilePath).isFile) {
+                storeFile = rootProject.file(propKeystoreFilePath)
+                storePassword = propKeystorePassword
+                keyAlias = propKeyAlias
+                keyPassword = propKeyPassword
+            }
             enableV1Signing = true
             enableV2Signing = true
         }
@@ -76,10 +77,21 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
         }
+        // 基准/性能验证专用：release 的优化口径 + debug 签名（可覆盖安装），
+        // 但 debuggable=false —— ART 对 debuggable 进程默认开 CheckJNI，
+        // 实测会让 JNI 往返多出 15~20%，用它测桥接会得到偏慢的假数据。
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            matchingFallbacks += listOf("release")
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
             // 关闭 R8：Python 通过反射按类名调用 Java/AndroidX，裁剪会把
-            // 没有被静态引用的类剥掉（2.6.4 的 wumin_ui 就是这样挂掉的）。
+            // 没有被静态引用的类剥掉（2.6.4 的 wumin.ui 就是这样挂掉的）。
             // proguard-rules.pro 里的 keep 规则留作以后重新开启时的底稿。
             isMinifyEnabled = false
             isShrinkResources = false
@@ -98,10 +110,6 @@ android {
 
     kotlinOptions {
         jvmTarget = "1.8"
-    }
-
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.1"
     }
 
     compileOptions {
@@ -146,6 +154,7 @@ dependencies {
     
     implementation(project(":git"))
     implementation(project(":debug"))
+    implementation(project(":shizuku"))
     implementation(project(":ai"))
     implementation(project(":plugin-sdk"))
     implementation(project(":plugin-api"))

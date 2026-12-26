@@ -42,7 +42,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.os.Build;
 import android.os.Bundle;
 import com.wumin.logger.AppLog;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -149,13 +148,10 @@ final class AgentTasksIo {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) throw new IllegalStateException("通知服务不可用");
         String channelId = "wumin_mcp";
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    channelId, "MCP 提醒", NotificationManager.IMPORTANCE_DEFAULT);
-            nm.createNotificationChannel(channel);
-        }
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        NotificationChannel channel = new NotificationChannel(
+                channelId, "MCP 提醒", NotificationManager.IMPORTANCE_DEFAULT);
+        nm.createNotificationChannel(channel);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pending = null;
         try {
             Intent launch = context.getPackageManager()
@@ -166,9 +162,7 @@ final class AgentTasksIo {
             }
         } catch (Exception ignored) {
         }
-        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(context, channelId)
-                : new Notification.Builder(context);
+        Notification.Builder builder = new Notification.Builder(context, channelId);
         builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(requireString(a, "title"))
                 .setContentText(requireString(a, "text"))

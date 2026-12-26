@@ -5,6 +5,8 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.wumin.core.WebViewProcess;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -29,6 +31,12 @@ public class ApkOwnApp extends Application {
     /** 强制类加载器在 native 库加载之前解析 PythonRunner */
     @SuppressWarnings("unused")
     private static final Class<?> PRIME_RUNNER = com.wumin.python.PythonRunner.class;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        WebViewProcess.configure(base);
+    }
 
     @Override
     public void onCreate() {

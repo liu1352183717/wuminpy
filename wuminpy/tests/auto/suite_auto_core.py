@@ -17,7 +17,7 @@ def check(name, fn):
 
 out = {"passed": passed, "failed": failed}
 try:
-    import wumin_auto as auto
+    import wumin.auto as auto
 
     check("service.ready", lambda: auto.is_service_ready())
     check("selector.text_exists", lambda: auto.text("AUTO_TARGET").exists())

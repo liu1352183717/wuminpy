@@ -8,7 +8,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
-import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
 import android.view.WindowManager;
@@ -37,33 +36,8 @@ public class AIFloatingService extends Service {
     public void onCreate() {
         super.onCreate();
 
-        // ── 前台服务通知，防止被 LMK 杀掉 ──
-        String channelId = "ai_floating_channel";
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    channelId, "AI Floating Window", NotificationManager.IMPORTANCE_LOW);
-            channel.setShowBadge(false);
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) nm.createNotificationChannel(channel);
-        }
-        Intent mainIntent = getPackageManager()
-                .getLaunchIntentForPackage(getPackageName());
-        PendingIntent pi = PendingIntent.getActivity(
-                this, 0, mainIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new NotificationCompat.Builder(this, channelId)
-                .setContentTitle("🤖 AI 悬浮窗")
-                .setContentText("AI 助手正在运行")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentIntent(pi)
-                .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setLocalOnly(true)
-                .setOnlyAlertOnce(true)
-                .setShowWhen(false)
-                .setOngoing(true)
-                .build();
-        startForeground(1002, notification);
+        // 状态并入全 App 唯一的前台通知，不再自己 startForeground（通知栏只留一条）
+        com.wumin.core.ServiceNotificationCenter.attach(this, "ai", "AI 悬浮窗运行中");
 
         windowManager = (WindowManager) getApplicationContext()
                 .getSystemService(Context.WINDOW_SERVICE);
@@ -109,9 +83,7 @@ public class AIFloatingService extends Service {
     }
 
     private void setupWindowParams() {
-        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
+        int type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
         layoutParams = new WindowManager.LayoutParams();
         int screenW = getResources().getDisplayMetrics().widthPixels;
@@ -134,6 +106,7 @@ public class AIFloatingService extends Service {
 
     @Override
     public void onDestroy() {
+        com.wumin.core.ServiceNotificationCenter.detach(this, "ai");
         if (floatingView != null) {
             floatingView.destroy();
             if (isViewAdded && floatingView.getParent() != null) {

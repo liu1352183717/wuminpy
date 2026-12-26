@@ -12,7 +12,7 @@ import com.wumin.core.effect.EffectRegistry;
 import com.wumin.core.effect.EffectSpec;
 
 /**
- * 抽屉抓帧磨砂的接线。见 docs/effect-system-plan.md §4.1b。
+ * 抽屉抓帧磨砂的接线。见 docs/archive/effect-system-plan.md §4.1b。
  *
  * <p>任何页面只要有一块 {@link DrawerLayout} 和一块"要被磨砂的面板"，
  * 调一次 {@link #bind(DrawerLayout, View)} 就有磨砂效果，不需要知道是哪个效果：

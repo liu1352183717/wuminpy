@@ -103,12 +103,7 @@ public class TerminalSession extends TerminalOutput implements com.wumin.termina
             if (msg.what == MSG_NEW_INPUT && session.isRunning()) {
                 int bytesRead = session.mProcessToTerminalIOQueue.read(mReceiveBuffer, false);
                 if (bytesRead > 0) {
-                    session.mEmulator.append(mReceiveBuffer, bytesRead);
-                    session.notifyScreenUpdate();
-
-                    for (SessionChangedCallback cb : session.mChangeCallbacks) {
-                        cb.onRawOutput(session, mReceiveBuffer, 0, bytesRead);
-                    }
+                    session.deliverOutput(mReceiveBuffer, bytesRead);
                 }
             } else if (msg.what == MSG_PROCESS_EXITED) {
                 AppLog.d("TerminalSession", "Process exited with code " + msg.obj);
@@ -126,6 +121,14 @@ public class TerminalSession extends TerminalOutput implements com.wumin.termina
     }
 
     private final MainThreadHandler mMainThreadHandler = new MainThreadHandler(this);
+
+    private void deliverOutput(byte[] data, int length) {
+        mEmulator.append(data, length);
+        notifyScreenUpdate();
+        for (SessionChangedCallback cb : mChangeCallbacks) {
+            cb.onRawOutput(this, data, 0, length);
+        }
+    }
 
     private final String mShellPath;
     private final String mCwd;
@@ -287,7 +290,7 @@ public class TerminalSession extends TerminalOutput implements com.wumin.termina
             try {
                 Os.kill(mShellPid, OsConstants.SIGKILL);
             } catch (ErrnoException e) {
-
+                AppLog.w(EmulatorDebug.LOG_TAG, "Error killing process " + mShellPid, e);
             }
         }
     }

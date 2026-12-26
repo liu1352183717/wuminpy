@@ -1,19 +1,48 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- 圆形图片 -->
-    <style name="circleImageStyle" parent="Theme.Material3.Dark.NoActionBar" tools:ignore="ResourceName">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
-    </style>
     <!-- 别名：指向设计规范 v0.1 的字号阶梯（docs/design-system.md §2.2）。
          新代码请直接引用 TextAppearance.Wuminpy.*，这两个名字只为兼容存量布局保留。 -->
     <style name="AppToolbarTitle" parent="TextAppearance.Wuminpy.Title" tools:ignore="ResourceName" />
 
     <style name="AppNavLabel" parent="TextAppearance.Wuminpy.Label" tools:ignore="ResourceName">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="AppNavLabelActive" parent="AppNavLabel" tools:ignore="ResourceName">
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="AppNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator" tools:ignore="ResourceName">
         <item name="android:color">?attr/colorPrimaryContainer</item>
+        <item name="android:width">56dp</item>
+        <item name="android:height">30dp</item>
+    </style>
+
+    <style name="Widget.Wuminpy.FabMenuRow" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">end</item>
+        <item name="android:layout_marginBottom">@dimen/space_8</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.Wuminpy.FabMenuLabel" parent="" tools:ignore="ResourceName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginEnd">10dp</item>
+        <item name="android:background">@drawable/bg_fab_label</item>
+        <item name="android:elevation">2dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <!--
@@ -79,14 +108,17 @@
         规范禁止把统计数字染成绿/橙去讲"正常/警告"：数字本身是中性信息，一律 onSurface；
         真要表达状态，交给旁边的 StatusChip。改造前三块分别是紫/绿/橙，
         其中绿色和橙色没有任何语义依据，只是"三个块要有点颜色"。
+
+        2026-12-25 阶段 C：统一到 ThemeCard 的新卡片语言——24dp 圆角、?attr/colorSurface 底、
+        1dp outlineVariant 描边、无阴影；仅引擎页使用（已确认无其它引用）。
     -->
     <style name="Widget.Wuminpy.StatTile" parent="" tools:ignore="ResourceName">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">86dp</item>
+        <item name="android:layout_height">92dp</item>
         <item name="android:layout_margin">@dimen/space_4</item>
         <item name="android:layout_weight">1</item>
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
-        <item name="cardCornerRadius">@dimen/radius_16</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="cardCornerRadius">24dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeColor">?attr/colorOutlineVariant</item>
         <item name="strokeWidth">1dp</item>
@@ -104,7 +136,6 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textAppearance">@style/TextAppearance.Wuminpy.Title</item>
-        <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
@@ -279,12 +310,38 @@
     <!--
         SectionInput（设计规范 §3.4）—— 设置页的输入框。
 
-        为什么要显式指定 boxStrokeColor：M2 的 OutlinedBox 默认描边是从
-        colorOnSurface 派生并压过 alpha 的，压在 app_surface_container 上实测只有
-        2.31:1（截图采样），低于 WCAG 1.4.11 对 UI 组件边界要求的 3:1。
-        改成 theme_outline(#7C7A80) 后为 3.84:1。
+        M2 的 OutlinedBox 默认描边是从 colorOnSurface 派生并压过 alpha 的，压在
+        app_surface_container 上实测只有 2.31:1，低于 WCAG 1.4.11 对 UI 组件边界的 3:1。
+        描边还必须跟随背景/效果/主色 overlay：静态 @color/theme_outline 在夜间墨黑下
+        会取到近黑描边，输入框直接消失。布局统一使用 ThemeInputLayout 在运行时按
+        colorOnSurfaceVariant / colorPrimary 设置描边和文字色；这里保留主题属性作兜底。
     -->
     <style name="Widget.Wuminpy.SectionInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox" tools:ignore="ResourceName">
-        <item name="boxStrokeColor">@color/theme_outline</item>
+        <item name="boxStrokeColor">?attr/colorOnSurfaceVariant</item>
     </style>
+    <!--
+        虚拟屏 Presentation 的主题：必须是 App 主题（Material3）才能承载 wumin.ui 的
+        Material 控件；windowIsFloating=false 让窗口铺满 1080x1920 虚拟屏。
+    -->
+    <style name="Theme.Wuminpy.VirtualUi" parent="Theme.Wuminpy.NoActionBar" tools:ignore="ResourceName">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@color/theme_background</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!-- 悬浮 Activity 宿主：对话框主题（windowIsFloating=true）→ 真 Activity token，弹窗/输入法可用 -->
+    <style name="Theme.Wuminpy.FloatingUi" parent="Theme.Material3.DayNight.Dialog" tools:ignore="ResourceName">
+        <item name="android:windowNoTitle">true</item>
+        <!-- AppCompat 也要显式 NoActionBar：否则 Activity.setTitle 会画一条 ActionBar，
+             和 wumin.ui 的 App(title=...) 顶栏叠成两条标题栏 -->
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <!-- 让任务栈下面的编辑器保持可见（否则 Activity below 会被 STOPPED、背景变白） -->
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowCloseOnTouchOutside">false</item>
+        <item name="android:colorBackground">@color/theme_background</item>
+    </style>
+
 </resources>

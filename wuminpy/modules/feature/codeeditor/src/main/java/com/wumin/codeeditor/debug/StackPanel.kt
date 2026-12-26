@@ -1,6 +1,8 @@
 // StackPanel.kt — displays call stack during debug pause
 package com.wumin.codeeditor.debug
 
+import com.wumin.core.debug.StackFrame
+
 import android.content.Context
 import android.graphics.Typeface
 import android.util.AttributeSet

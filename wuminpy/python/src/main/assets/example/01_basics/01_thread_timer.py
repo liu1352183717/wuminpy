@@ -10,7 +10,7 @@ events = queue.Queue()
 
 def post_to_ui(message):
     try:
-        from wumin.context import run_on_ui_thread, show_toast
+        from wumin.util.context import run_on_ui_thread, show_toast
 
         run_on_ui_thread(lambda: show_toast(message))
     except Exception as exc:

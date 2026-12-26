@@ -3,4 +3,13 @@
     <color name="code_button_icon_color_normal">#FFFFFFFF</color>
     <color name="code_tree_guide">#4B4652</color>
     <color name="code_button_icon_color_disabled">#61FFFFFF</color>
+    <color name="code_log_surface">#1C1C1C</color>
+    <color name="code_log_normal">#EEEEEE</color>
+    <color name="code_log_error">#FF7B72</color>
+    <color name="code_log_script">#7FA8D9</color>
+    <color name="code_log_ai">#6FBF8F</color>
+    <color name="code_log_plugin">#B79BE0</color>
+    <color name="code_log_system">#9A9AA2</color>
+    <color name="code_log_separator">#18FFFFFF</color>
+    <color name="code_log_empty">#666666</color>
 </resources>

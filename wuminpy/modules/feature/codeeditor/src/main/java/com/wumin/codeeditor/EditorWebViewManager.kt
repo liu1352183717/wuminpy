@@ -2,7 +2,6 @@
 package com.wumin.codeeditor
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.os.Build
 import com.wumin.logger.AppLog
 import android.webkit.ConsoleMessage
@@ -12,9 +11,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewRenderProcess
 import android.webkit.WebViewRenderProcessClient
+import org.json.JSONException
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 
 class EditorWebViewManager(
@@ -23,14 +26,16 @@ class EditorWebViewManager(
     private val onCursorChangedCallback: (line: Int, column: Int) -> Unit,
     private val onDocChangedCallback: () -> Unit,
     private val onUndoRedoStateChangedCallback: (canUndo: Boolean, canRedo: Boolean) -> Unit
-) {
+) : DocumentView {
 
-    private var isLoadingContent = false
+    @Volatile private var isLoadingContent = false
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var rendererCrashed = false
     private val rendererExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var isDestroyed = false
     private var readOnly = false
+    private var nextDocumentId = 0L
+    private var activeDocumentId = 0L
 
     /** 编辑器 JS 是否已经回调过 onEditorReady。WebView 渲染进程起不来时永远为 false。 */
     @Volatile private var editorReady = false
@@ -55,7 +60,7 @@ class EditorWebViewManager(
                 reloadEditor()
                 mainHandler.postDelayed({
                     if (!editorReady && !isDestroyed) onUnavailable()
-                }, 5000L)
+                }, RELOAD_TIMEOUT_MS)
             } else {
                 onUnavailable()
             }
@@ -106,14 +111,15 @@ class EditorWebViewManager(
         // Handle WebView renderer crashes gracefully — on Android Q+ the app
         // crashes fatally if a renderer dies without a registered client.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            webView.setWebViewRenderProcessClient(rendererExecutor, object : WebViewRenderProcessClient() {
+            val client = object : WebViewRenderProcessClient() {
                 override fun onRenderProcessUnresponsive(view: WebView, renderer: WebViewRenderProcess?) {
                     AppLog.w("EditorWebView", "Renderer unresponsive, attempting to recover...")
                 }
                 override fun onRenderProcessResponsive(view: WebView, renderer: WebViewRenderProcess?) {
                     AppLog.i("EditorWebView", "Renderer became responsive again")
                 }
-            })
+            }
+            webView.setWebViewRenderProcessClient(rendererExecutor, client)
             // onRenderProcessTerminated isn't in this compile SDK — use
             // WebViewClient.onRenderProcessGone (API 26) to detect renderer death.
             webView.webViewClient = object : android.webkit.WebViewClient() {
@@ -139,34 +145,94 @@ class EditorWebViewManager(
         webView.loadUrl("file:///android_asset/editor/index.html")
     }
 
-    fun setEditorContent(content: String, onComplete: () -> Unit = {}) {
-        isLoadingContent = true
-        val safeSize = 1024 * 1024
-        if (content.length <= safeSize) {
-            val jsonEscaped = JSONObject.quote(content)
-            webView.evaluateJavascript("window.setContent($jsonEscaped)") {
-                isLoadingContent = false
-                onComplete()
-            }
-        } else {
-            val tempFile = saveContentToTempFile(content)
-            if (tempFile != null) {
-                loadFileFromPath(tempFile.absolutePath)
-                mainHandler.postDelayed({
-                    isLoadingContent = false
-                    onComplete()
-                    tempFile.delete()
-                }, 500)
-            } else {
-                isLoadingContent = false
-                onComplete()
+    private suspend fun evaluate(script: String): String? {
+        if (!editorReady || isDestroyed) return null
+        return withTimeoutOrNull(EVALUATION_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                webView.evaluateJavascript(script) { value ->
+                    if (continuation.isActive) continuation.resume(value)
+                }
             }
         }
     }
 
+    override suspend fun modified(): Boolean =
+        when (evaluate("window.wuminDocument.dirty()")) {
+            "true" -> true
+            "false" -> false
+            else -> throw IOException("无法读取编辑状态")
+        }
+
+    // JS null/undefined signals failure. Only a quoted JSON string, including
+    // an actual empty string, can ever be used as file contents.
+    private fun documentText(raw: String?): String? {
+        if (raw == null || !raw.startsWith('"') || !raw.endsWith('"')) return null
+        return try {
+            JSONArray("[$raw]").getString(0)
+        } catch (error: JSONException) {
+            // JSONException 的 message 可能包含用户文档内容。
+            AppLog.w(TAG, "编辑器返回的文档文本无法解析 (${error.javaClass.simpleName})")
+            null
+        }
+    }
+
+    override suspend fun capture(): String =
+        documentText(evaluate("window.wuminDocument.capture($activeDocumentId)"))
+            ?: throw IOException("无法确认当前文档，未写入文件，请重新打开文件")
+
+    override suspend fun finishSave(success: Boolean) =
+        evaluate("window.wuminDocument.finishSave($success)") == "true"
+
+    suspend fun draftContent(): String? =
+        documentText(evaluate("window.wuminDocument.draft($activeDocumentId)"))
+
+    data class DocumentStats(val chars: Int, val lines: Int, val words: Int)
+
+    suspend fun documentStats(): DocumentStats? {
+        val raw = evaluate("window.wuminDocument.stats()") ?: return null
+        return try {
+            val counts = JSONArray(raw)
+            DocumentStats(counts.getInt(0), counts.getInt(1), counts.getInt(2))
+        } catch (error: JSONException) {
+            AppLog.w(TAG, "编辑器返回的文档统计无法解析 (${error.javaClass.simpleName})")
+            null
+        }
+    }
+
+    override suspend fun replace(text: String, force: Boolean, draft: Boolean): Boolean {
+        // A delayed file:// request must never overwrite the next document.
+        val argument = if (text.length <= CHUNK_CHARS) {
+            JSONObject.quote(text)
+        } else {
+            var start = 0
+            while (start < text.length) {
+                var end = minOf(start + CHUNK_CHARS, text.length)
+                if (end < text.length && text[end - 1].isHighSurrogate()) end--
+                val part = JSONObject.quote(text.substring(start, end))
+                val first = start == 0
+                if (evaluate("window.wuminDocument.append($part, $first)") != "true") return false
+                start = end
+            }
+            "null"
+        }
+        val id = ++nextDocumentId
+        isLoadingContent = true
+        return try {
+            val result = evaluate("window.wuminDocument.replace($argument, $force, $draft, $id)")
+            // A WebView timeout cancels our wait, not the JavaScript operation.
+            val accepted = result == "true" || (result == null &&
+                evaluate("window.wuminDocument.isCurrent($id)") == "true")
+            if (accepted) activeDocumentId = id
+            accepted
+        } finally {
+            isLoadingContent = false
+        }
+    }
+
     fun getEditorContent(callback: (String) -> Unit) {
-        webView.evaluateJavascript("window.getContent()") { value ->
-            callback(parseJsonString(value))
+        if (!editorReady || isDestroyed) return
+        webView.evaluateJavascript("window.getContent()") { raw ->
+            if (!isDestroyed) documentText(raw)?.let(callback)
         }
     }
 
@@ -203,35 +269,6 @@ class EditorWebViewManager(
     fun setFontSize(size: Int) = webView.evaluateJavascript("window.setFontSize($size)") {}
 
     // ── Debugger bridge ──
-    fun loadDebugFile(filePath: String, line: Int, breakpoints: List<Int> = emptyList()) {
-        if (isDestroyed) return
-        Thread {
-            try {
-                val file = java.io.File(filePath)
-                if (!file.exists()) {
-                    AppLog.w(TAG, "Debug file not found: $filePath")
-                    return@Thread
-                }
-                val content = file.readText()
-                if (content.length > 1024 * 1024) {
-                    AppLog.w(TAG, "Debug file too large: $filePath (${content.length} bytes)")
-                    return@Thread
-                }
-                val escaped = JSONObject.quote(content)
-                val bpsJson = JSONArray(breakpoints).toString()
-                mainHandler.post {
-                    if (!isDestroyed) {
-                        webView.evaluateJavascript(
-                            "window.setContent($escaped);window.setBreakpoints('$bpsJson');window.gotoLine($line);", null
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                AppLog.e(TAG, "Failed to load debug file $filePath: ${e.message}")
-            }
-        }.start()
-    }
-
     fun setReadOnly(readOnly: Boolean) {
         if (isDestroyed) return
         this.readOnly = readOnly
@@ -297,6 +334,12 @@ class EditorWebViewManager(
         webView.evaluateJavascript("window.setTheme($escaped)") {}
     }
 
+    /** 用当前 App 配色动态生成 CodeMirror 主题（「跟随应用主题」）。 */
+    fun setAppTheme(palette: JSONObject) {
+        if (isDestroyed || !editorReady) return
+        webView.evaluateJavascript("window.setAppTheme && window.setAppTheme($palette)") {}
+    }
+
     fun getThemeNames(callback: (List<String>) -> Unit) {
         webView.evaluateJavascript("window.getThemeNames()") { json ->
             val raw = parseJsonString(json)
@@ -317,19 +360,6 @@ class EditorWebViewManager(
         webView.evaluateJavascript("window.getAllText()") { callback(parseJsonString(it)) }
     }
 
-    private fun loadFileFromPath(path: String) {
-        val escapedPath = JSONObject.quote(path)
-        webView.evaluateJavascript("window.loadFile($escapedPath)") {}
-    }
-
-    private fun saveContentToTempFile(content: String): File? = try {
-        File.createTempFile("editor_content_", ".py", webView.context.cacheDir).also {
-            it.writeText(content, Charsets.UTF_8)
-        }
-    } catch (e: Exception) {
-        null
-    }
-
     private fun parseJsonString(jsonString: String?): String {
         if (jsonString.isNullOrEmpty() || jsonString == "null" || jsonString == "undefined") return ""
         return try {
@@ -341,6 +371,9 @@ class EditorWebViewManager(
 
     fun onDestroy() {
         isDestroyed = true
+        editorReady = false
+        mainHandler.removeCallbacksAndMessages(null)
+        rendererExecutor.shutdownNow()
         try {
             webView.apply {
                 loadDataWithBaseURL(null, "", "text/html", "utf-8", null)
@@ -353,9 +386,10 @@ class EditorWebViewManager(
     inner class AndroidBridge {
         @JavascriptInterface
         fun onEditorReady() {
+            if (editorReady || isDestroyed) return
             editorReady = true
             readyTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
-            mainHandler.post { onEditorReadyCallback() }
+            mainHandler.post { if (!isDestroyed) onEditorReadyCallback() }
         }
 
         @JavascriptInterface
@@ -365,8 +399,9 @@ class EditorWebViewManager(
 
         @JavascriptInterface
         fun onDocChanged() {
+            if (isLoadingContent || isDestroyed) return
             mainHandler.post {
-                if (!isLoadingContent) onDocChangedCallback()
+                if (!isDestroyed && !isLoadingContent && !readOnly) onDocChangedCallback()
             }
         }
 
@@ -399,5 +434,8 @@ class EditorWebViewManager(
 
     companion object {
         private const val TAG = "EditorWebViewManager"
+        private const val RELOAD_TIMEOUT_MS = 5000L
+        private const val EVALUATION_TIMEOUT_MS = 15_000L
+        private const val CHUNK_CHARS = 128 * 1024
     }
 }

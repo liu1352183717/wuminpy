@@ -75,13 +75,8 @@ public class PythonEnv {
         }
     }
 
-    public static int runFile(Context context, String filePath, String[] args) {
+    public static int runFile(Context context, String filePath, String... args) {
         ensureInitialized(context);
-        return PythonRunner.runFileNative(
-                new File(context.getFilesDir(), "usr").getAbsolutePath(),
-                args != null ? args : new String[]{filePath},
-                context,
-                false
-        );
+        return PythonRunner.execute(context, PythonRunner.Request.file(filePath, null, false, args)).exitCode;
     }
 }

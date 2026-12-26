@@ -1,7 +1,7 @@
 """Legacy inspector compatibility check."""
 
 try:
-    import wumin_auto.inspector as inspector
+    import wumin.auto.inspector as inspector
 
     print("unexpected legacy route resolved to:", inspector.__file__, flush=True)
     print("AUTO_LEGACY_INSPECTOR_FAILED", flush=True)

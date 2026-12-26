@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
-import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -718,7 +717,7 @@ public final class TerminalView extends View {
                             mSelY2 = tmpY1;
                         }
                     }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && mActionMode != null)
+                    if (mActionMode != null)
                         mActionMode.invalidateContentRect();
                     invalidate();
                     break;

@@ -10,9 +10,9 @@ wuminpy 是 Android 上的 Python 自动化 App，内置 MCP 服务，把整台�
 | 项 | 值 |
 |---|---|
 | 本机端点 | `http://127.0.0.1:8099/mcp` |
-| 局域网端点 | App「更多设置 → 允许局域网访问」开启后：`http://<手机IP>:8099/mcp` |
+| 局域网端点 | App「AI工具 → MCP → 允许局域网访问」开启后：`http://<手机IP>:8099/mcp` |
 | 鉴权 | `?token=<token>` 或请求头 `X-Agent-Token: <token>` |
-| token 获取 | App 设置页显示，或读 `/sdcard/Download/DSH-Go/.agent-token` |
+| token 获取 | App「AI工具 → MCP」页显示，或读 `/sdcard/Download/DSH-Go/.agent-token` |
 | 传输 | JSON-RPC 2.0 over HTTP POST；支持 SSE 与批量 |
 
 协议版本：`2025-06-18` / `2025-03-26` / `2024-11-05` / `2024-10-07`（服务端自动协商）。

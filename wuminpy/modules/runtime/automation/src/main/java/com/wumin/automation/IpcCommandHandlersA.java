@@ -345,11 +345,7 @@ final class IpcCommandHandlersA {
             if (service != null) {
             android.os.Vibrator vibrator = (android.os.Vibrator) service.context().getSystemService(android.content.Context.VIBRATOR_SERVICE);
             if (vibrator != null && vibrator.hasVibrator()) {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             vibrator.vibrate(android.os.VibrationEffect.createOneShot(duration, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-            } else {
-            vibrator.vibrate(duration);
-            }
             }
             }
             writer.println("{\"status\": \"ok\"}");

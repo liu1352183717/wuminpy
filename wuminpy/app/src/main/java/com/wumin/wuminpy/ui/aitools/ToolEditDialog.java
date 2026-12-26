@@ -61,9 +61,9 @@ class ToolEditDialog {
         Button btnAddParam = root.findViewById(R.id.btn_add_param);
 
         ArrayAdapter<String> execAdapter = new ArrayAdapter<>(ctx,
-                android.R.layout.simple_spinner_item,
+                com.wumin.core.ui.R.layout.view_theme_spinner_item,
                 new String[]{"python", "java_bridge", "java_static"});
-        execAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        execAdapter.setDropDownViewResource(com.wumin.core.ui.R.layout.view_theme_spinner_dropdown);
         spExecType.setAdapter(execAdapter);
 
         spExecType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -151,9 +151,9 @@ class ToolEditDialog {
         EditText etParamDesc = row.findViewById(R.id.et_param_desc);
 
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(ctx,
-                android.R.layout.simple_spinner_item,
+                com.wumin.core.ui.R.layout.view_theme_spinner_item,
                 new String[]{"string", "integer", "boolean"});
-        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        typeAdapter.setDropDownViewResource(com.wumin.core.ui.R.layout.view_theme_spinner_dropdown);
         spType.setAdapter(typeAdapter);
 
         etParamName.setText(name);

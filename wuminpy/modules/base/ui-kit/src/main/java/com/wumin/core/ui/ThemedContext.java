@@ -1,9 +1,10 @@
 package com.wumin.core.ui;
 
-import com.wumin.core.effect.EffectManager;
+import com.wumin.core.AppConfig;
 import com.wumin.core.effect.EffectRegistry;
 import com.wumin.core.effect.EffectSpec;
 import com.wumin.core.ui.accent.AccentStore;
+import com.wumin.core.ui.accent.ThemeRuntime;
 
 import android.content.Context;
 import android.view.ContextThemeWrapper;
@@ -27,7 +28,7 @@ public final class ThemedContext {
     /** 基础主题 + 效果 overlay + 背景预设 + 主色预设，全部按当前日/夜取值。 */
     public static Context wrap(Context base) {
         ContextThemeWrapper wrapper = new ContextThemeWrapper(base, com.wumin.core.R.style.Theme_Wuminpy);
-        boolean night = EffectManager.isNight(wrapper);
+        boolean night = ThemeRuntime.nightPalette(AppConfig.INSTANCE.getThemeMode());
 
         EffectSpec spec = EffectRegistry.current();
         if (spec != null && spec.overlay != 0) {

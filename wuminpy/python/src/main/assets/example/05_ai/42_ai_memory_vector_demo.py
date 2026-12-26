@@ -1,7 +1,7 @@
-# @require: wumin_ai
+# @require: wumin.ai
 """Local vector utility pattern for lightweight semantic memory demos."""
 
-from wumin_ai.tools.vector_utils import get_local_embedding
+from wumin.ai.tools.vector_utils import get_local_embedding
 
 
 def cosine(a, b):

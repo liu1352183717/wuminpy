@@ -42,7 +42,7 @@
 <main>
   <div class="top"><a class="back" href="python_docs.html#wumin-ui">← 返回主文档</a><span style="color:var(--muted);font-size:14px">UI 专题</span></div>
   <section class="hero">
-    <h1>wumin_ui UI 开发指南</h1>
+    <h1>wumin.ui UI 开发指南</h1>
     <p>用 Python 创建 Android 控件、弹窗、悬浮窗和完整页面。</p>
   </section>
   <section class="content">
@@ -65,8 +65,8 @@
 
     <h2 id="editor">编辑器提示</h2>
     <ul>
-      <li>推荐从顶层 <code>wumin_ui</code> 导入，例如 <code>from wumin_ui import App, Button, Text, VStack</code>。</li>
-      <li><code>wumin_ui</code> 自带类型声明，编辑器可补全链式样式方法和事件参数。</li>
+      <li>推荐从顶层 <code>wumin.ui</code> 导入，例如 <code>from wumin.ui import App, Button, Text, VStack</code>。</li>
+      <li><code>wumin.ui</code> 自带类型声明，编辑器可补全链式样式方法和事件参数。</li>
       <li><code>size()</code>、<code>padding()</code>、卡片圆角和布局高度使用 dp，<code>text_size()</code> 使用 sp。</li>
       <li>手机编辑器的“插入 UI 代码”提供当前 API 的可复制模板。</li>
       <li>VS Code 可输入 <code>wumin-ui-app</code>、<code>wumin-state</code>、<code>wumin-card</code> 等前缀。</li>
@@ -75,7 +75,7 @@
     <h2 id="simple-layout">简单布局</h2>
     <div class="code-block">
       <div class="code-bar"><span>simple_layout.py</span><button class="copy-btn">复制</button></div>
-      <pre><code>from wumin_ui import App, Button, Text, VStack
+      <pre><code>from wumin.ui import App, Button, Text, VStack
 
 app = App()
 
@@ -93,7 +93,7 @@ app.run()</code></pre>
     <h2 id="dialog">弹窗</h2>
     <div class="code-block">
       <div class="code-bar"><span>dialog_demo.py</span><button class="copy-btn">复制</button></div>
-      <pre><code>from wumin_ui import App, Button, show_alert
+      <pre><code>from wumin.ui import App, Button, show_alert
 
 app = App()
 
@@ -115,7 +115,7 @@ app.run()</code></pre>
     <h2 id="floating">悬浮窗</h2>
     <div class="code-block">
       <div class="code-bar"><span>floating_demo.py</span><button class="copy-btn">复制</button></div>
-      <pre><code>from wumin_ui import Button, FloatingWindow, Text, VStack
+      <pre><code>from wumin.ui import Button, FloatingWindow, Text, VStack
 
 window = FloatingWindow()
 
@@ -137,7 +137,7 @@ window.show(build, x=80, y=180)</code></pre>
     <h2 id="full-page">完整页面</h2>
     <div class="code-block">
       <div class="code-bar"><span>app_demo.py</span><button class="copy-btn">复制</button></div>
-      <pre><code>from wumin_ui import App, Button, State, Text, VStack
+      <pre><code>from wumin.ui import App, Button, State, Text, VStack
 
 app = App()
 
@@ -176,7 +176,7 @@ app.run()</code></pre>
     </ul>
     <div class="code-block">
       <div class="code-bar"><span>complex_screen.py</span><button class="copy-btn">复制</button></div>
-      <pre><code>from wumin_ui import App, For, Input, State, Text, VStack, derived
+      <pre><code>from wumin.ui import App, For, Input, State, Text, VStack, derived
 
 app = App()
 
@@ -205,7 +205,7 @@ app.run()</code></pre>
     </div>
     <div class="code-block">
       <div class="code-bar"><span>fast_list.py</span><button class="copy-btn">复制</button></div>
-      <pre><code>from wumin_ui import LazyTextList
+      <pre><code>from wumin.ui import LazyTextList
 
 LazyTextList(
     messages,
@@ -290,7 +290,7 @@ run_on_ui_thread(update_label)</code></pre>
 
     <h2 id="resources">相关资源</h2>
     <ul>
-      <li><a href="python_docs.html#wumin-ui">主文档 - wumin_ui 章节</a></li>
+      <li><a href="python_docs.html#wumin-ui">主文档 - wumin.ui 章节</a></li>
       <li><a href="apk_build_guide.html">打包 APK 指南</a></li>
       <li><a href="troubleshooting.html">故障排查指南</a></li>
     </ul>

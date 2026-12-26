@@ -6,10 +6,10 @@ import json
 
 PACKAGES = [
     "wumin",
-    "wumin_ui",
-    "wumin_auto",
-    "wumin_plugin",
-    "wumin_ai",
+    "wumin.ui",
+    "wumin.auto",
+    "wumin.plugin",
+    "wumin.ai",
 ]
 
 

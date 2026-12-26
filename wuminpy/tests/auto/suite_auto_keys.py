@@ -17,8 +17,8 @@ def check(name, fn):
 
 
 try:
-    import wumin_auto as auto
-    from wumin_auto import events
+    import wumin.auto as auto
+    from wumin.auto import events
 
     check("service.ready", lambda: auto.is_service_ready())
     check("waitFor", lambda: auto.waitFor(2000) is True)

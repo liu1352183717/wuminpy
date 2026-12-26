@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Locale;
 
 /**
  * Web 搜索与抓取桥接
@@ -94,7 +95,7 @@ public class WebSearchBridge {
             // 检查内容类型，跳过非文本/HTML内容
             String contentType = conn.getContentType();
             if (contentType != null) {
-                String lower = contentType.toLowerCase();
+                String lower = contentType.toLowerCase(Locale.ROOT);
                 if (lower.contains("image/") || lower.contains("video/") ||
                         lower.contains("audio/") || lower.contains("application/")) {
                     return "ERROR: 不支持的内容类型: " + contentType;

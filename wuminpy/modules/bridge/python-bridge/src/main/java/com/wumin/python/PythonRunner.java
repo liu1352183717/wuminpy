@@ -1,15 +1,14 @@
 package com.wumin.python;
 
+import java.io.*;
+import java.util.Objects;
+
+import com.wumin.core.AppConfig;
+import com.wumin.core.AppContext;
+import com.wumin.logger.AppLog;
 
 import android.content.Context;
 import android.system.Os;
-import com.wumin.logger.AppLog;
-
-import com.wumin.core.AppContext;
-import com.wumin.core.AppConfig;
-
-import java.io.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PythonRunner {
 
@@ -17,69 +16,105 @@ public class PythonRunner {
     public static final String ACTION_SCRIPT_FINISHED = "com.wumin.SCRIPT_FINISHED";
     public static final String EXTRA_SCRIPT_ID = "script_id";
     public static final String EXTRA_ERROR = "error";
+    /** 槽位归属令牌：每次分配/释放递增，用于忽略旧进程的迟到回调。 */
+    public static final String EXTRA_RUN_GENERATION = "run_generation";
+    /** 任务类型（user / mcp / ai / trigger / batch / session），只用于调度与诊断。 */
+    public static final String EXTRA_TASK_TYPE = "task_type";
     private static Context appContext;
     private static volatile boolean initialized = false;
-    private static AtomicBoolean running = new AtomicBoolean(false);
+    private static boolean executing;
+    private static boolean cleanupPending;
 
     /** Exposed for cross-process plugin communication via broadcasts. */
     public static Context getAppContext() {
         return appContext;
     }
 
-    public static void runCode(Context context, String pythonCode) {
-        File tempFile = new File(context.getCacheDir(), "temp_code_" + System.currentTimeMillis() + ".py");
-        try (FileOutputStream fos = new FileOutputStream(tempFile)) {
-            fos.write(pythonCode.getBytes());
-            runFile(context, tempFile.getAbsolutePath());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+    public enum Entry { FILE, MODULE, CODE }
+
+    /** A UI task retains callbacks until Activity destruction. All other
+     * tasks release them on return. argv contains only user arguments. */
+    public static final class Request {
+        private final String taskId;
+        private final Entry kind;
+        private final String entry;
+        private final String[] arguments;
+        private final boolean debug, ui;
+
+        private Request(Entry kind, String entry, String id, boolean debug, boolean ui, String[] args) {
+            this.kind = kind;
+            this.entry = Objects.requireNonNull(entry);
+            if (kind != Entry.CODE && entry.isEmpty()) throw new IllegalArgumentException("empty entry");
+            if (id != null && !id.matches("[a-zA-Z0-9_.:-]{1,127}"))
+                throw new IllegalArgumentException("invalid script task ID");
+            this.taskId = id;
+            this.debug = debug;
+            this.ui = ui;
+            this.arguments = args.clone();
+            for (String arg : arguments) Objects.requireNonNull(arg, "null script argument");
+        }
+
+        public static Request file(String path, String id, boolean debug, String... args) {
+            return new Request(Entry.FILE, path, id, debug, false, args);
+        }
+
+        public static Request ui(String path, String id, boolean debug, String... args) {
+            return new Request(Entry.FILE, path, Objects.requireNonNull(id), debug, true, args);
+        }
+
+        public static Request module(String name, String id, boolean debug, String... args) {
+            return new Request(Entry.MODULE, name, id, debug, false, args);
+        }
+
+        public static Request code(String code, String... args) {
+            return new Request(Entry.CODE, code, null, false, false, args);
+        }
+    }
+
+    public static final class Result {
+        public final int exitCode;
+        public final String stage;
+        public final String detail;
+
+        // JNI constructor. Only a bounded diagnostic travels through Binder.
+        private Result(int exitCode, String stage, String detail) {
+            this.exitCode = exitCode;
+            this.stage = stage;
+            this.detail = detail;
+        }
+
+        public boolean succeeded() { return exitCode == 0; }
+
+        public String error() {
+            return succeeded() ? null : "Python " + stage + " (exit " + exitCode + ") " + detail;
+        }
+    }
+
+    private static synchronized void enter() {
+        if (executing) throw new IllegalStateException("Python execution already active in this process");
+        executing = true;
+    }
+
+    private static synchronized void leave() {
+        executing = false;
+        if (cleanupPending) cleanup();
+    }
+
+    private static void prepare(Context context, boolean warmup) {
+        ensureInitialized(context);
+        prepareInterpreter(context, new File(context.getFilesDir(), "usr").getAbsolutePath(), warmup);
+    }
+
+    public static Result execute(Context context, Request request) {
+        Objects.requireNonNull(request);
+        enter();
+        try {
+            prepare(context, false);
+            return executeNative(context, request.taskId, request.kind.name(), request.entry,
+                    request.arguments, AppConfig.getScriptDirPath(), request.debug, request.ui);
         } finally {
-            tempFile.delete();
+            leave();
         }
-    }
-
-    public static void runFile(Context context, String filePath) {
-        File pythonHome = new File(context.getFilesDir(), "usr");
-        String[] args = new String[]{filePath};
-        runFileNative(pythonHome.getAbsolutePath(), args, context,false);
-    }
-
-    public static int runFileNative(String pythonHome, String[] args, Context context, boolean isDebug) {
-        return runFileNative(pythonHome, args, context, isDebug, false);
-    }
-
-    public static int runFileNative(String pythonHome, String[] args, Context context, boolean isDebug, boolean keepScriptObjects) {
-        return runFileNativeInternal(pythonHome, args, context, isDebug, keepScriptObjects);
-    }
-
-    public static int runModuleNative(String pythonHome, String moduleName, String[] args, Context context, boolean isDebug) {
-        String[] moduleArgs = new String[(args != null ? args.length : 0) + 2];
-        moduleArgs[0] = "--module";
-        moduleArgs[1] = moduleName;
-        if (args != null && args.length > 0) {
-            System.arraycopy(args, 0, moduleArgs, 2, args.length);
-        }
-        return runFileNativeInternal(pythonHome, moduleArgs, context, isDebug, false);
-    }
-
-    private static int runFileNativeInternal(String pythonHome, String[] args, Context context, boolean isDebug, boolean keepScriptObjects) {
-        String externalScriptDir = AppConfig.getScriptDirPath();
-        int extraCount = 2 + (isDebug ? 1 : 0) + (keepScriptObjects ? 1 : 0);
-        String[] newArgs = new String[args.length + extraCount];
-        System.arraycopy(args, 0, newArgs, 0, args.length);
-
-        int index = args.length;
-        newArgs[index++] = "--external-dir";
-        newArgs[index++] = externalScriptDir;
-
-        if (isDebug) {
-            newArgs[index++] = "--debug";
-        }
-        if (keepScriptObjects) {
-            newArgs[index] = "--keep-script-objects";
-        }
-
-        return runPython(pythonHome, newArgs, context);
     }
 
     public static void ensureInitialized(Context context) {
@@ -108,8 +143,9 @@ public class PythonRunner {
         }
     }
 
-    public static void cleanup() {
-        running.set(false);
+    public static synchronized void cleanup() {
+        cleanupPending = executing;
+        if (executing) return;
         if (initialized) {
             cleanupNative();
             initialized = false;
@@ -143,7 +179,12 @@ public class PythonRunner {
             String newLd = nativeLib + ":" + usrLib + (currentLd != null ? ":" + currentLd : "");
             Os.setenv("LD_LIBRARY_PATH", newLd, true);
 
-            Os.setenv("LD_PRELOAD", nativeLib + "/libpython3.14.so:liblog.so", true);
+            // LD_PRELOAD 只影响子进程的 linker（当前进程早已启动），独立打包 APK 若未
+            // 解压 native 库，该路径不存在，子进程会因 preload 失败而无法启动。
+            String preloadLib = nativeLib + "/libpython3.14.so";
+            if (new File(preloadLib).exists()) {
+                Os.setenv("LD_PRELOAD", preloadLib + ":liblog.so", true);
+            }
 
             AppLog.i("PythonRunner", "env injected");
         } catch (Exception e) {
@@ -152,7 +193,6 @@ public class PythonRunner {
     }
 
     public static void stopNativeScript(String scriptId) {
-        running.set(false);
         // 原生中断方法可能没有注册到当前类加载器拿到的 PythonRunner 上
         // （脚本进程里同一个类可能由插件类加载器再加载一份）。这里必须吞掉
         // UnsatisfiedLinkError：否则 onDeactivate 的 Binder 事务会整体失败，
@@ -179,6 +219,8 @@ public class PythonRunner {
 
     private static native void stopPythonNativeExecution(String scriptId);
 
+    static native int[] resourceCounts(String taskId, boolean finished);
+
     private static native void clearNativeScriptObjects(String scriptId);
 
     private static native void redirectStdioToLogcat();
@@ -191,7 +233,19 @@ public class PythonRunner {
 
     private static native void verifyAndroidRuntime(Context context);
 
-    private static native int runPython(String home, String[] args, Context context);
+    // Only the dedicated UI warmup worker may initialize a VM before START.
+    static void prepareUiInterpreter(Context context) {
+        enter();
+        try {
+            prepare(context, true);
+        } finally {
+            leave();
+        }
+    }
+
+    private static native void prepareInterpreter(Context context, String home, boolean warmup);
+    private static native Result executeNative(Context context, String taskId, String kind,
+            String entry, String[] arguments, String externalDir, boolean debug, boolean retain);
 
     private static native void cleanupNative();
 }

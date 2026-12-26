@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.wumin.scriptapp.R;
@@ -29,6 +30,7 @@ public class CrashLogActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -95,6 +97,7 @@ public class CrashLogActivity extends AppCompatActivity {
         root.addView(hint);
 
         setContentView(root);
+        StandaloneInsets.applySystemBarPadding(root);
         loadLog();
     }
 

@@ -5,7 +5,6 @@
 
     <application>
         <activity android:name="com.wumin.ai.AIConfigActivity" />
-        <activity android:name="com.wumin.ai.MCPConfigActivity" />
 
         <service
             android:name="com.wumin.ai.AIFloatingService"

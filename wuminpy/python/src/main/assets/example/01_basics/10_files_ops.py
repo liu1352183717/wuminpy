@@ -1,6 +1,6 @@
-"""File operations using the wumin.files helper API."""
+"""File operations using the wumin.util.files helper API."""
 
-from wumin import files
+from wumin.util import files
 
 
 def main():

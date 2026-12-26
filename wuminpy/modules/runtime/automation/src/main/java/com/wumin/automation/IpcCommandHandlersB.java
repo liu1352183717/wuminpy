@@ -11,6 +11,7 @@ import org.json.JSONObject;
 
 import java.io.PrintWriter;
 import java.util.List;
+import java.util.Locale;
 
 /** IPC 命令处理器：IpcCommandHandlersB（由注册表按 action 分发）。 */
 final class IpcCommandHandlersB {
@@ -172,14 +173,12 @@ final class IpcCommandHandlersB {
             try {
             android.os.PowerManager pm = (android.os.PowerManager) service.context().getSystemService(android.content.Context.POWER_SERVICE);
             if (pm != null) {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             android.os.PowerManager.WakeLock wl = pm.newWakeLock(
             android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
             | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
-            "wumin_auto:wake_up");
+            "wumin.auto:wake_up");
             wl.acquire(1000);
             wl.release();
-            }
             }
             writer.println("{\"status\": \"ok\"}");
             } catch (Exception e) {
@@ -255,7 +254,7 @@ final class IpcCommandHandlersB {
             String enabledServices = android.provider.Settings.Secure.getString(
             service.context().getContentResolver(),
             android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            if (enabledServices != null && enabledServices.toLowerCase()
+            if (enabledServices != null && enabledServices.toLowerCase(Locale.ROOT)
             .contains("pythonaccessibilityservice")) {
             enabled = true;
             }

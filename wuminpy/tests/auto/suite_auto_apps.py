@@ -3,9 +3,9 @@
 import json
 import time
 
-import wumin_auto as auto
-import wumin_images as images
-import wumin_ocr
+import wumin.auto as auto
+import wumin.util.images as images
+import wumin.ocr
 
 RESULT = "/sdcard/PYScripts/auto_suite_apps.json"
 APPS = [
@@ -63,7 +63,7 @@ for app in APPS:
         item["scroll_events"] = scroll["n"] - bl
         # OCR 顶部区域
         shot = images.captureScreen()
-        item["ocr"] = wumin_ocr.recognizeTextRegion(0, 0, 1080, 360, image=shot)[:120]
+        item["ocr"] = wumin.ocr.recognizeTextRegion(0, 0, 1080, 360, image=shot)[:120]
         item["ok"] = item["nodes"] > 0 and bool(item["texts"] or item["tabs_found"])
     except Exception as e:
         item["error"] = "%s: %s" % (type(e).__name__, str(e)[:150])

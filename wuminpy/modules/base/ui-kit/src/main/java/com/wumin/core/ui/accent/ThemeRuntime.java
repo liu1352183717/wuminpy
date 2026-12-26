@@ -2,6 +2,7 @@ package com.wumin.core.ui.accent;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 
@@ -25,16 +26,34 @@ public final class ThemeRuntime {
     private ThemeRuntime() {
     }
 
-    /** 实际绘制该用深色资源吗。 */
-    public static boolean darkSurfaces(@NonNull Context context, int themeMode) {
+    /**
+     * 配色档位取日间还是夜间（决定用 AccentPreset / BgPreset 的哪一侧）。
+     *
+     * <p>只看用户的主题模式和真实的系统夜间状态；不能用 Activity 的
+     * {@code resources.uiMode}——深色背景档会把资源强制切到夜间，那时它已经
+     * 不代表用户选的是日间还是夜间档了。</p>
+     */
+    public static boolean nightPalette(int themeMode) {
         if (themeMode == MODE_DARK) {
             return true;
         }
         if (themeMode == MODE_LIGHT) {
-            return AccentStore.getBg(context, false).isDark();
+            return false;
         }
-        return (context.getResources().getConfiguration().uiMode
+        return (Resources.getSystem().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /**
+     * 实际绘制该用深色资源吗。
+     *
+     * <p>先按主题模式确定取日间还是夜间背景档（跟随系统时取系统当前那档），
+     * 再看这一档背景本身是不是深色。不能只看系统 uiMode：日间 + 墨黑/深蓝
+     * 时系统仍是浅色，框架的弹出菜单/Spinner/对话框会拿到浅色资源里的深字，
+     * 落在深色背景上就是「深底深字」；反过来夜间选了浅色背景档也一样。</p>
+     */
+    public static boolean darkSurfaces(@NonNull Context context, int themeMode) {
+        return AccentStore.getBg(context, nightPalette(themeMode)).isDark();
     }
 
     /**

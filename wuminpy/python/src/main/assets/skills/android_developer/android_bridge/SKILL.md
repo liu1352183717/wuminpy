@@ -140,7 +140,7 @@ show_toast("Hello World")
 | 函数                                                                             | 	说明                                                                             |
 |--------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
 | `call_static(class, method, args_list)`                                        | 调用静态方法，`args_list` 是已转换好的 Python 列表                                             |
-| `call_instance(ref, method, args_list)`                                        | 调用实例方法，`ref` 为 `"OBJREF:..."` 字符串                                               |
+| `call_instance(ref, method, args_list)`                                        | 调用实例方法，`ref` 为 `obj.ref` 原生句柄                                               |
 | `call_super(ref, method, args_list)`                                           | 在代理子类中调用父类原始方法                                                                  |
 | `new_instance(class, args_list)`                                               | 创建新实例，返回 `JavaObject`                                                           |
 | `get_field(obj_ref, class, field_name)`                                        | 获取字段值（静态或实例）                                                                    |
@@ -150,7 +150,7 @@ show_toast("Hello World")
 | `create_subclass(super_class_name,interface_names,py_ref,values,methods_list)` | 内部使用，创建 Java 代理子类                                                               |
 | `get_static_members(class_name)`                                               | 获取静态字段和方法名列表 `{ "fields": ["fieldName1", ...],"methods": ["methodName1", ...]}` |                                 
 | `get_instance_members(class_name)`                                             | 获取静态字段和方法名列表 `{ "fields": ["fieldName1", ...],"methods": ["methodName1", ...]}` |                                 
-| `release_object(ref_str)`                                                      | 通知 C++ 底层销毁 JNI GlobalRef                                                       |
+| `release_object(ref)`                                                      | 通知 C++ 底层销毁 JNI GlobalRef                                                       |
 
 ### 示例：直接调用 `javabridge.call_static`
 
@@ -220,15 +220,14 @@ if isinstance(some_obj, String):
 
 ## 四、JavaObject 详解
 
-所有 Java 对象在 Python 端都被包装为 `JavaObject` 实例，它内部持有对象引用字符串 `ref`（格式 `"OBJREF:
-className@hash"`）。
+`JavaObject.ref` 保存原生 JNI 句柄。保留对象或句柄本身，打印文本只用于诊断。字符串参数始终是文本，Java 空值用 `None` 表示。
 
-### 获取引用字符串
+### 获取原生句柄
 
 ```python
 obj = ArrayList()
-ref_str = obj.ref
-print(ref_str)  # "OBJREF:java.util.ArrayList@12345678"
+ref = obj.ref
+print(javabridge.call_instance(ref, "size", []))
 ```
 
 ### 手动传递引用

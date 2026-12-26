@@ -6,7 +6,7 @@ url/sha256 写进 tools/prefix.lock，克隆者用 tools/fetch_prefix.py 取回�
 
 用法：
     python wuminpy/tools/pack_prefix.py            # 输出到 dist/
-    python wuminpy/tools/pack_prefix.py --out D:/x
+    python wuminpy/tools/pack_prefix.py --out dist/prefix
 """
 
 from __future__ import annotations

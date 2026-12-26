@@ -9,33 +9,78 @@ import androidx.lifecycle.MutableLiveData;
 import java.io.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class LogManager {
     private static volatile LogManager instance;
-    private final CopyOnWriteArrayList<LogEntry> logs = new CopyOnWriteArrayList<>();
+
+    /** 有界环形日志缓冲：追加与淘汰均为 O(1)，快照时一次拷贝。 */
+    private static final class LogRing {
+        private final int capacity;
+        private final ArrayDeque<LogEntry> entries;
+
+        LogRing(int capacity) {
+            this.capacity = capacity;
+            this.entries = new ArrayDeque<>(Math.min(capacity, 256));
+        }
+
+        synchronized void add(LogEntry entry) {
+            if (entries.size() >= capacity) entries.pollFirst();
+            entries.addLast(entry);
+        }
+
+        synchronized void replaceAll(List<LogEntry> history) {
+            entries.clear();
+            for (LogEntry entry : history) {
+                if (entries.size() >= capacity) entries.pollFirst();
+                entries.addLast(entry);
+            }
+        }
+
+        synchronized void clear() {
+            entries.clear();
+        }
+
+        synchronized boolean isEmpty() {
+            return entries.isEmpty();
+        }
+
+        synchronized List<LogEntry> snapshot() {
+            return new ArrayList<>(entries);
+        }
+    }
+
+    private final LogRing logs = new LogRing(5000);
     private final MutableLiveData<List<LogEntry>> liveLogs = new MutableLiveData<>();
 
     // 崩溃日志独立存储（不随clearAll清空）
-    private final CopyOnWriteArrayList<LogEntry> crashLogs = new CopyOnWriteArrayList<>();
+    private final LogRing crashLogs = new LogRing(5000);
     private final MutableLiveData<List<LogEntry>> liveCrashLogs = new MutableLiveData<>();
 
     // 分类日志独立存储 —— 普通脚本 / AI脚本 / 插件进程
-    private final CopyOnWriteArrayList<LogEntry> scriptLogs = new CopyOnWriteArrayList<>();
+    private final LogRing scriptLogs = new LogRing(5000);
     private final MutableLiveData<List<LogEntry>> liveScriptLogs = new MutableLiveData<>(new ArrayList<>());
 
-    private final CopyOnWriteArrayList<LogEntry> aiLogs = new CopyOnWriteArrayList<>();
+    private final LogRing aiLogs = new LogRing(5000);
     private final MutableLiveData<List<LogEntry>> liveAILogs = new MutableLiveData<>(new ArrayList<>());
 
-    private final CopyOnWriteArrayList<LogEntry> pluginLogs = new CopyOnWriteArrayList<>();
+    private final LogRing pluginLogs = new LogRing(5000);
     private final MutableLiveData<List<LogEntry>> livePluginLogs = new MutableLiveData<>(new ArrayList<>());
 
-    private final CopyOnWriteArrayList<LogEntry> systemLogs = new CopyOnWriteArrayList<>();
+    private final LogRing systemLogs = new LogRing(5000);
     private final MutableLiveData<List<LogEntry>> liveSystemLogs = new MutableLiveData<>(new ArrayList<>());
 
     // UI 刷新防抖控制
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private boolean isUpdateScheduled = false;
+    private final Object updateLock = new Object();
+    private boolean updateScheduled;
+    private boolean logsDirty;
+    private boolean scriptDirty;
+    private boolean aiDirty;
+    private boolean pluginDirty;
+    private boolean systemDirty;
+    private boolean crashDirty;
+
+    private static volatile String sProcessName;
 
     private Messenger mServiceMessenger;
     private Context appContext;
@@ -127,9 +172,8 @@ public class LogManager {
             // 加载主日志（全部）
             List<LogEntry> history = loadLogFile(logDir, "app_logs.txt", MAX_MEMORY_LOGS);
             if (!history.isEmpty()) {
-                logs.clear();
-                logs.addAll(history);
-                liveLogs.postValue(new ArrayList<>(logs));
+                logs.replaceAll(history);
+                liveLogs.postValue(logs.snapshot());
             }
 
             // 加载分类日志
@@ -154,9 +198,8 @@ public class LogManager {
 
     private void refreshCrashLogsFromDiskInternal() {
         List<LogEntry> crashHistory = loadCrashLogsFromDisk();
-        crashLogs.clear();
-        crashLogs.addAll(crashHistory);
-        liveCrashLogs.postValue(new ArrayList<>(crashLogs));
+        crashLogs.replaceAll(crashHistory);
+        liveCrashLogs.postValue(crashLogs.snapshot());
     }
 
     private List<LogEntry> loadCrashLogsFromDisk() {
@@ -236,13 +279,12 @@ public class LogManager {
     }
 
     private void loadCategoryFromFile(File dir, String fileName,
-                                       CopyOnWriteArrayList<LogEntry> targetList,
+                                       LogRing targetList,
                                        MutableLiveData<List<LogEntry>> targetLive) {
         List<LogEntry> history = loadLogFile(dir, fileName, MAX_MEMORY_LOGS);
         if (!history.isEmpty()) {
-            targetList.clear();
-            targetList.addAll(history);
-            targetLive.postValue(new ArrayList<>(targetList));
+            targetList.replaceAll(history);
+            targetLive.postValue(targetList.snapshot());
         }
     }
 
@@ -253,30 +295,30 @@ public class LogManager {
     }
 
     private List<LogEntry> loadLogFile(File file, int maxLines) {
-        List<LogEntry> entries = new ArrayList<>();
-        if (!file.exists()) return entries;
+        if (!file.exists()) return new ArrayList<>();
+        ArrayDeque<LogEntry> entries = new ArrayDeque<>(Math.min(maxLines, 256));
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 LogEntry entry = LogEntry.fromFileLine(line);
                 if (entry != null) {
-                    entries.add(entry);
-                    if (entries.size() > maxLines) entries.remove(0);
+                    if (entries.size() >= maxLines) entries.pollFirst();
+                    entries.addLast(entry);
                 }
             }
         } catch (IOException e) {
             e.printStackTrace();
         }
-        return entries;
+        return new ArrayList<>(entries);
     }
 
     public List<LogEntry> getLogsSnapshot() {
         if (appContext == null) return new ArrayList<>();
-        return new ArrayList<>(logs);
+        return logs.snapshot();
     }
 
     public List<LogEntry> getCrashLogsSnapshot() {
-        return new ArrayList<>(crashLogs);
+        return crashLogs.snapshot();
     }
 
     public MutableLiveData<List<LogEntry>> getLiveCrashLogs() {
@@ -285,15 +327,15 @@ public class LogManager {
 
     /** 获取分类日志快照 */
     public List<LogEntry> getScriptLogsSnapshot() {
-        return new ArrayList<>(scriptLogs);
+        return scriptLogs.snapshot();
     }
 
     public List<LogEntry> getAILogsSnapshot() {
-        return new ArrayList<>(aiLogs);
+        return aiLogs.snapshot();
     }
 
     public List<LogEntry> getPluginLogsSnapshot() {
-        return new ArrayList<>(pluginLogs);
+        return pluginLogs.snapshot();
     }
 
     /** 获取分类日志 LiveData */
@@ -310,7 +352,7 @@ public class LogManager {
     }
 
     public List<LogEntry> getSystemLogsSnapshot() {
-        return new ArrayList<>(systemLogs);
+        return systemLogs.snapshot();
     }
 
     public MutableLiveData<List<LogEntry>> getLiveSystemLogs() {
@@ -372,12 +414,24 @@ public class LogManager {
         addLog(text, isError, source, null);
     }
 
+    /** 进程名在进程生命周期内不变，缓存一次，避免每条日志都做 binder 查询。 */
+    private static String cachedProcessName(Context context) {
+        String name = sProcessName;
+        if (name == null) {
+            name = getCurrentProcessName(context);
+            // A transient binder failure returns ""; retry later instead of pinning
+            // an empty process name for the rest of the process lifetime.
+            if (!name.isEmpty()) sProcessName = name;
+        }
+        return name;
+    }
+
     /** 完整方法：支持崩溃堆栈 */
     public void addLog(String text, boolean isError, LogSource source, String crashStack) {
         if (text == null) return;
         String procName = "";
         if (appContext != null) {
-            procName = getCurrentProcessName(appContext);
+            procName = cachedProcessName(appContext);
             // 简化进程名显示
             int colonIdx = procName.lastIndexOf(':');
             if (colonIdx >= 0) procName = procName.substring(colonIdx);
@@ -442,45 +496,64 @@ public class LogManager {
         // 按来源存储到不同列表
         if (entry.isCrash()) {
             crashLogs.add(entry);
-            if (crashLogs.size() > MAX_MEMORY_LOGS) crashLogs.remove(0);
         }
 
         // 路由到分类列表
-        CopyOnWriteArrayList<LogEntry> catList = getCategoryList(entry.getSource());
+        LogRing catList = getCategoryList(entry.getSource());
         if (catList != null) {
             catList.add(entry);
-            if (catList.size() > MAX_MEMORY_LOGS) catList.remove(0);
         }
 
         // 全部日志
         logs.add(entry);
-        if (logs.size() > MAX_MEMORY_LOGS) {
-            logs.remove(0);
-        }
 
         // 实时推流给外部（VS Code等）
         if (forwarder != null) forwarder.sendLog(entry);
         if (entry.isCrash() && forwarder != null) forwarder.sendCrashLog(entry);
 
-        // 防抖刷新 UI
-        if (!isUpdateScheduled) {
-            isUpdateScheduled = true;
-            mainHandler.postDelayed(() -> {
-                liveLogs.setValue(new ArrayList<>(logs));
-                if (!scriptLogs.isEmpty()) liveScriptLogs.postValue(new ArrayList<>(scriptLogs));
-                if (!aiLogs.isEmpty()) liveAILogs.postValue(new ArrayList<>(aiLogs));
-                if (!pluginLogs.isEmpty()) livePluginLogs.postValue(new ArrayList<>(pluginLogs));
-                if (!systemLogs.isEmpty()) liveSystemLogs.postValue(new ArrayList<>(systemLogs));
-                if (!crashLogs.isEmpty()) {
-                    liveCrashLogs.postValue(new ArrayList<>(crashLogs));
-                }
-                isUpdateScheduled = false;
-            }, 100);
+        // 防抖刷新 UI：只推送本轮变化过的列表
+        boolean schedule = false;
+        synchronized (updateLock) {
+            logsDirty = true;
+            if (entry.isCrash()) crashDirty = true;
+            switch (entry.getSource()) {
+                case SCRIPT: scriptDirty = true; break;
+                case AI_AGENT: aiDirty = true; break;
+                case PLUGIN: pluginDirty = true; break;
+                case SYSTEM:
+                case NATIVE: systemDirty = true; break;
+                default: break;
+            }
+            if (!updateScheduled) {
+                updateScheduled = true;
+                schedule = true;
+            }
         }
+        if (schedule) mainHandler.postDelayed(this::flushLiveLogs, 100);
+    }
+
+    private void flushLiveLogs() {
+        boolean l, s, a, p, sy, c;
+        synchronized (updateLock) {
+            l = logsDirty;
+            s = scriptDirty;
+            a = aiDirty;
+            p = pluginDirty;
+            sy = systemDirty;
+            c = crashDirty;
+            logsDirty = scriptDirty = aiDirty = pluginDirty = systemDirty = crashDirty = false;
+            updateScheduled = false;
+        }
+        if (l) liveLogs.setValue(logs.snapshot());
+        if (s && !scriptLogs.isEmpty()) liveScriptLogs.postValue(scriptLogs.snapshot());
+        if (a && !aiLogs.isEmpty()) liveAILogs.postValue(aiLogs.snapshot());
+        if (p && !pluginLogs.isEmpty()) livePluginLogs.postValue(pluginLogs.snapshot());
+        if (sy && !systemLogs.isEmpty()) liveSystemLogs.postValue(systemLogs.snapshot());
+        if (c && !crashLogs.isEmpty()) liveCrashLogs.postValue(crashLogs.snapshot());
     }
 
     /** 根据 LogSource 返回对应的分类列表 */
-    private CopyOnWriteArrayList<LogEntry> getCategoryList(LogSource source) {
+    private LogRing getCategoryList(LogSource source) {
         switch (source) {
             case SCRIPT: return scriptLogs;
             case AI_AGENT: return aiLogs;
@@ -500,6 +573,9 @@ public class LogManager {
         aiLogs.clear();
         pluginLogs.clear();
         systemLogs.clear();
+        synchronized (updateLock) {
+            logsDirty = scriptDirty = aiDirty = pluginDirty = systemDirty = crashDirty = false;
+        }
         liveLogs.postValue(new ArrayList<>());
         liveScriptLogs.postValue(new ArrayList<>());
         liveAILogs.postValue(new ArrayList<>());
@@ -589,29 +665,23 @@ public class LogManager {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault());
 
         sb.append("=== 运行日志（全部） ===\n");
-        for (LogEntry e : logs) {
-            sb.append(sdf.format(new Date(e.getTimestamp())))
-                    .append(" [").append(e.getSource().getDisplayName()).append("]")
-                    .append(" [").append(e.getProcessName()).append("] ")
-                    .append(e.isError() ? "[ERROR] " : "[INFO]  ")
-                    .append(e.getText()).append("\n");
-        }
+        appendEntries(sb, sdf, logs.snapshot());
 
         if (!scriptLogs.isEmpty()) {
             sb.append("\n=== 普通脚本日志 ===\n");
-            appendEntries(sb, sdf, scriptLogs);
+            appendEntries(sb, sdf, scriptLogs.snapshot());
         }
         if (!aiLogs.isEmpty()) {
             sb.append("\n=== AI脚本日志 ===\n");
-            appendEntries(sb, sdf, aiLogs);
+            appendEntries(sb, sdf, aiLogs.snapshot());
         }
         if (!pluginLogs.isEmpty()) {
             sb.append("\n=== 插件进程日志 ===\n");
-            appendEntries(sb, sdf, pluginLogs);
+            appendEntries(sb, sdf, pluginLogs.snapshot());
         }
 
         sb.append("\n=== 崩溃日志 ===\n");
-        for (LogEntry e : crashLogs) {
+        for (LogEntry e : crashLogs.snapshot()) {
             sb.append(sdf.format(new Date(e.getTimestamp())))
                     .append(" [CRASH] ").append(e.getText()).append("\n");
             if (e.getCrashStack() != null) {

@@ -19,8 +19,8 @@ def check(name, fn):
 
 out = {}
 try:
-    import wumin_adapt as adapt
-    import wumin_auto as auto
+    import wumin.util.adapt as adapt
+    import wumin.auto as auto
 
     prof = adapt.device_profile(refresh=True)
     out["profile"] = prof

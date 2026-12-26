@@ -6,7 +6,7 @@
             android:name="com.wumin.codeeditor.EditorActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
-            android:theme="@style/Theme.Wuminpy.Editor"
+            android:theme="@style/CodeTheme.Wuminpy.Editor"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="com.wumin.codeeditor.LogActivity"

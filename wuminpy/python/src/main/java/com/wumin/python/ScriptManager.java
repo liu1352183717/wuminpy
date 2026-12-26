@@ -75,7 +75,7 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
 
     private Context mAppContext;
     private boolean mInitialized = false;
-    private String mAIAgentScriptId = null;
+    private volatile String mAIAgentScriptId = null;
 
     // ── Initialization ───────────────────────────────────────────────────────
 
@@ -259,42 +259,87 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
     // ── Script execution ─────────────────────────────────────────────────────
 
     @Override
+    public void hintUiWarmup(android.content.Context context) {
+        com.wumin.python.runtime.PythonRuntimeManager.getInstance().hintUiWarmup(context);
+    }
+
+    @Override
     public String runScript(String filePath, boolean isDebug) {
+        return runScript(filePath, isDebug, PythonExec.TYPE_USER);
+    }
+
+    @Override
+    public String runScript(String filePath, boolean isDebug, String taskType) {
         PythonNavigation nav = ServiceRegistry.INSTANCE.get(PythonNavigation.class);
-        return runScript(nav, filePath, isDebug);
+        return runScript(nav, filePath, isDebug, taskType);
     }
 
     public String runScript(PythonNavigation nav, String filePath, boolean isDebug) {
+        return runScript(nav, filePath, isDebug, PythonExec.TYPE_USER);
+    }
+
+    public String runScript(PythonNavigation nav, String filePath, boolean isDebug, String taskType) {
         ensureInit();
-        boolean isUI2 = filePath.endsWith(".ui2.py");
-        boolean isUI = isUI2 || filePath.endsWith(".ui.py");
-        stopConflictingScripts(filePath, isUI);
+        final String type = taskType != null ? taskType : PythonExec.TYPE_USER;
+        boolean isUI = filePath.endsWith(".ui.py");
+        // UI 脚本不进进程池，不存在「池满被拒」，沿用旧行为：先停上一个 UI 脚本再开。
+        // 非 UI 脚本反过来：先把新任务交给运行时，被受理后才停同路径的旧任务。
+        // 旧写法先 stopConflictingScripts 再提交，池满被拒时会把正在跑的任务一起停掉。
+        if (isUI) stopConflictingScripts(filePath, true);
+        List<String> conflicts = isUI ? null : conflictingScriptIds(filePath);
         String id = UUID.randomUUID().toString();
         ScriptInfo info = new ScriptInfo(id, filePath, isUI);
         mScripts.put(id, info);
         LogManager.getInstance().addLog(
-                "▶ 开始运行: " + info.displayName + " (" + info.filePath + ")",
+                "▶ 开始运行: " + info.displayName + " (" + info.filePath + ") [" + type + "]",
                 false,
                 LogSource.SCRIPT
         );
         notifyListChanged();
 
         if (isUI) {
-            if (isUI2 && nav instanceof PythonNavigationImpl) {
-                ((PythonNavigationImpl) nav).startPythonUI2Activity(
-                        mAppContext, filePath, id, isDebug);
-            } else {
-                nav.startPythonUIActivity(mAppContext, filePath, id, isDebug);
-            }
+            nav.startPythonUIActivity(mAppContext, filePath, id, isDebug);
+            return id;
+        }
+
+        String reject = null;
+        if (nav instanceof PythonNavigationImpl) {
+            reject = ((PythonNavigationImpl) nav).startPythonScriptServiceTyped(
+                    mAppContext, filePath, id, isDebug, createScriptCallback(id), type);
         } else {
-            if (nav instanceof PythonNavigationImpl) {
-                ((PythonNavigationImpl) nav).startPythonScriptService(
-                        mAppContext, filePath, id, isDebug, createScriptCallback(id));
-            } else {
-                nav.startPythonScriptService(mAppContext, filePath, id, isDebug);
+            nav.startPythonScriptService(mAppContext, filePath, id, isDebug);
+        }
+        if (reject != null) {
+            // 任务被调度器拒绝：回滚账目并通知 UI，不留半截任务。
+            mScripts.remove(id);
+            Log.w(TAG, "脚本任务被拒绝 id=" + id + " type=" + type + " reason=" + reject);
+            LogManager.getInstance().addLog(
+                    "✕ 无法运行: " + info.displayName + "（" + reject + "）",
+                    true,
+                    LogSource.SCRIPT
+            );
+            notifyListChanged();
+            return null;
+        }
+        // 新任务已被受理，才停同路径的旧任务（被拒时旧任务保持运行）。
+        for (String oldId : conflicts) {
+            ScriptInfo old = mScripts.get(oldId);
+            if (old != null && old.state == ScriptInfo.State.RUNNING) {
+                Log.i(TAG, "Stop existing script before rerun: " + old.displayName);
+                stopScript(oldId);
             }
         }
         return id;
+    }
+
+    /** 收集会被本次提交顶掉的旧任务 id（只收集，不停止）。停不停要等新任务被受理之后。 */
+    private List<String> conflictingScriptIds(String filePath) {
+        List<String> ids = new ArrayList<>();
+        for (ScriptInfo info : new ArrayList<>(mScripts.values())) {
+            if (info.state != ScriptInfo.State.RUNNING) continue;
+            if (info.filePath.equals(filePath)) ids.add(info.id);
+        }
+        return ids;
     }
 
     private void stopConflictingScripts(String filePath, boolean isUI) {
@@ -390,7 +435,12 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
         info.state = ScriptInfo.State.STOPPING;
         notifyListChanged();
 
-        // Try AIDL stop first
+        // 运行时统一处理脚本池和专用进程。
+        if (com.wumin.python.runtime.PythonRuntimeManager.getInstance().requestStop(id)) {
+            return;
+        }
+
+        // 兼容未接入运行时的旧启动入口。
         IPluginHost host = ScriptProcessPool.getHost(id);
         if (host != null) {
             try {
@@ -398,7 +448,6 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
             } catch (RemoteException ignored) {}
         }
 
-        // Fallback: broadcast stop
         Intent intent = new Intent(ACTION_STOP_SCRIPT);
         intent.putExtra(EXTRA_SCRIPT_ID, id);
         intent.setPackage(mAppContext.getPackageName());
@@ -447,7 +496,7 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
 
         java.io.File testScript = new java.io.File(testDir, "test_plugin_host.py");
         if (!testScript.exists()) {
-            // Copy from assets/wumin_plugin/test_plugin_host.py
+            // Copy from assets/wumin/plugin/test_plugin_host.py
             try {
                 String assetPath = "example/test_plugin_host.py";
                 java.io.InputStream in = mAppContext.getAssets().open(assetPath);
@@ -475,7 +524,7 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
     // ── AI Agent ─────────────────────────────────────────────────────────────
 
     @Override
-    public String ensureAIAgent(PythonNavigation nav, String agentScriptPath) {
+    public synchronized String ensureAIAgent(PythonNavigation nav, String agentScriptPath) {
         ensureInit();
         if (mAIAgentScriptId != null) {
             ScriptInfo current = mScripts.get(mAIAgentScriptId);
@@ -537,7 +586,7 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
 
     // ── Internal ─────────────────────────────────────────────────────────────
 
-    private void onScriptFinished(String id, String error) {
+    private synchronized void onScriptFinished(String id, String error) {
         ScriptInfo info = mScripts.remove(id);
         if (info != null) {
             info.state = ScriptInfo.State.FINISHED;
@@ -565,14 +614,18 @@ public class ScriptManager implements ScriptRuntime, AIAgentRuntime, PythonExec 
         mScriptListLive.postValue(Collections.unmodifiableList(s));
     }
 
-    private void cleanupStaleScripts() {
+    private synchronized void cleanupStaleScripts() {
         long now = System.currentTimeMillis();
         for (ScriptInfo info : new ArrayList<>(mScripts.values())) {
-            if (info.isUI || info.state == ScriptInfo.State.FINISHED) continue;
+            if (info.state == ScriptInfo.State.FINISHED) continue;
 
             long ageMs = now - info.startTimeMs;
             if (ageMs < 5000) continue;
 
+            // 排队中 / 启动中 / 停止中的任务由 PythonRuntimeManager 管理，不能被这里误杀。
+            if (com.wumin.python.runtime.PythonRuntimeManager.getInstance().isTrackedActive(info.id)) {
+                continue;
+            }
             boolean stillBound = ScriptProcessPool.getHost(info.id) != null;
             if (stillBound) continue;
 

@@ -1,23 +1,30 @@
 # ============================================================
-#  本项目同时存在 UTF-8 / GBK 混编码，以及 LF / CRLF 混行尾。
-#  这里关闭一切自动换行转换：git 中保存的就是磁盘上的原始字节。
-#  编码与行尾的统一将作为独立的、可审计的提交来做，而不是靠
-#  checkout 时隐式转换。
+#  行尾策略：仓库内一律 LF，Windows 原生脚本（bat/cmd/ps1）例外用 CRLF。
+#  这样跨平台 diff 不再被行尾污染，同时 .bat 在 cmd.exe 里仍然正常。
 # ============================================================
-* -text
+* text=auto eol=lf
 
-# 明确标记为二进制的类型（避免 diff 卡顿与误判）
-*.so   binary
-*.a    binary
-*.o    binary
-*.jar  binary
-*.apk  binary
-*.jks  binary
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制：不做任何转换，也不要尝试 diff
+*.so    binary
+*.a     binary
+*.o     binary
+*.jar   binary
+*.apk   binary
+*.aar   binary
+*.jks   binary
 *.keystore binary
-*.png  binary
-*.jpg  binary
-*.jpeg binary
-*.webp binary
-*.gif  binary
-*.ttf  binary
-*.pyc  binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary
+*.ttf   binary
+*.otf   binary
+*.zip   binary
+*.pyc   binary
+*.mp4   binary
+*.wav   binary

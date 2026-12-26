@@ -44,14 +44,15 @@ class IndentGuideView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (depth <= 0 || stepPx <= 0) return
         val h = height.toFloat()
+        val halfStep = stepPx / 2f
         // 每一层祖先一条竖线，连出父子关系
         for (level in 1..depth) {
-            val cx = (level - 0.5f) * stepPx
+            val cx = level * stepPx - halfStep
             canvas.drawRect(cx - lineWidth / 2f, 0f, cx + lineWidth / 2f, h, paint)
         }
         // 再给本行补一段横线，从最后一条竖线接到缩进区右缘，
         // 形成 ├─ 那种连接感——只有竖线时，最内层那一行像是"飘"在右边。
-        val cx = (depth - 0.5f) * stepPx
+        val cx = depth * stepPx - halfStep
         val cy = h / 2f
         canvas.drawRect(cx, cy - lineWidth / 2f, width.toFloat(), cy + lineWidth / 2f, paint)
     }

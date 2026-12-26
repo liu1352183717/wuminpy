@@ -15,15 +15,16 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application>
+        <service
+            android:name="com.wumin.python.UiWarmupService"
+            android:exported="false"
+            android:process=":ui_script" />
+
         <activity
             android:name="com.wumin.ui.PythonUIActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|density"
             android:exported="false"
             android:process=":ui_script"
-            android:theme="@style/Theme.Wuminpy.NoActionBar" />
-        <activity
-            android:name="com.wumin.ui2.PythonUI2Activity"
-            android:exported="false"
-            android:process=":ui2_script"
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
 
         <!-- 后台脚本独立进程 -->
@@ -52,6 +53,11 @@
             android:name="com.wumin.python.pool.ScriptService5"
             android:exported="false"
             android:process=":script_5" />
+        <!-- 保留槽：MCP 常驻会话（inline python session）专用 -->
+        <service
+            android:name="com.wumin.python.pool.ScriptService6"
+            android:exported="false"
+            android:process=":script_6" />
         <!-- AI Agent 专用独立进程 -->
         <service
             android:name="com.wumin.python.PythonAIAgentService"

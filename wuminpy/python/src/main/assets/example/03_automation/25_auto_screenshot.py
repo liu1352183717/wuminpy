@@ -1,10 +1,10 @@
-# @require: wumin_auto
+# @require: wumin.auto
 """Take an accessibility-backed screenshot and verify the returned path."""
 
 import os
 
-import wumin_auto as auto
-from wumin_auto import AccessibilityUnavailable
+import wumin.auto as auto
+from wumin.auto import AccessibilityUnavailable
 
 
 def main():

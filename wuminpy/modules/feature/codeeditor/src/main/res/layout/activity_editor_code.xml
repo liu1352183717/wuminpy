@@ -22,7 +22,7 @@
                 android:id="@+id/topToolbar"
             android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:background="@color/effect_glass_solid"
+                android:background="?attr/colorSurface"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="0dp"

@@ -24,6 +24,12 @@ public class ReflowFragment extends BaseFileBrowserFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         init(view);
+        // 空目录空态：只根据现有文件列表切换显示，不改变加载/点击/排序逻辑。
+        View emptyView = view.findViewById(R.id.empty_view);
+        if (emptyView != null && viewModel != null) {
+            viewModel.getFiles().observe(getViewLifecycleOwner(), list ->
+                    emptyView.setVisibility(list == null || list.isEmpty() ? View.VISIBLE : View.GONE));
+        }
     }
 
     @Override

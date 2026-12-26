@@ -10,7 +10,7 @@
 
 正向调用（Python → Java）从发布版 5.4~12 µs 降到 **0.84~3.9 µs**；Java → Python 回调从
 8.87 µs 降到 **5.7~6.0 µs**。完整基线、测量方法与逐组件分析见
-[`docs/bridge-architecture-report.md`](docs/bridge-architecture-report.md)。
+`docs/archive/bridge-architecture-report.md`。
 
 | 用例 | 发布版 2.6.4 | 现在 |
 |---|---|---|
@@ -49,12 +49,12 @@
   标题、没有任何按钮的空卡。原因是只隐藏了卡片里的 7 个文字/按钮，没隐藏卡片本身，于是卡片
   保留 padding 继续占位，白占抽屉约 128dp（文件树少 1.7 行）。现在改为整卡隐藏，
   「工作区」标题上移 48dp、文件树多出约 94dp。方案与测量见
-  `docs/editor-drawer-bottomsheet-plan.md` Step 0。
+  `docs/archive/editor-drawer-bottomsheet-plan.md` Step 0。
 
 - 编辑器白屏兜底：部分设备（MIUI + 旧 WebView）上 WebView 沙箱渲染进程启动失败时，页面不会报错、只会一直白屏，
   且 WebView 自身不会重试。现在 4s 未就绪先自动重载一次（偶发失败可自愈），再等 5s 仍未就绪才显示
   「编辑器引擎未启动」，提供重试与**纯文本查看**降级（等宽、只读、可复制），并立即显示文件名。
-  根因与验证见 `docs/design-system.md` Wave 1 实施记录。
+  根因与验证见 `docs/archive/design-system-history.md` 的 Wave 1 实施记录。
 
 - 修掉两处「把 global ref 当 local ref 删除」导致的进程 abort。
 - 代理回调异常按进程分流：脚本进程直接退出，主进程降级处理（此前被误判为引擎死锁）。
@@ -76,9 +76,9 @@
 
 - 修正 `docs/` 下四个文件的乱码文件名（`使用手册.md`、`版本历史.md`、`性能基线.md`、
   `操作录制.md`），此前 `docs/README.md` 与 `tools/build_docs.py` 的链接与排序全部失配。
-- 新增 [`docs/bridge-architecture-report.md`](docs/bridge-architecture-report.md)：桥接框架地图、逐组件成本、优化空间与改动影响面。
+- 新增 `docs/archive/bridge-architecture-report.md`：桥接框架地图、逐组件成本、优化空间与改动影响面。
 - 新增 `tests/bridge/verify.py` 统一验证入口（`--mode fast|full|bench`，替代 `tests/bridge/run_all.py`；全量测试总入口仍是 `tests/run_all.py`）。
-- 新增 [`docs/effect-system-plan.md`](docs/effect-system-plan.md)：界面效果系统（玻璃 / 一键切换 / 可扩展抽象）设计方案，
+- 新增 `docs/archive/effect-system-plan.md`：界面效果系统（玻璃 / 一键切换 / 可扩展抽象）设计方案，
   含真机实测数据与两套磨砂配方。
 
 ### 修复
@@ -138,8 +138,8 @@
 
 ## v2.0.0（2026-11-20）
 
-- 新增操作录制：无障碍事件采集点击/长按/输入/滚动，去重后生成 `wumin_auto` 脚本（文字/描述/id 优先、坐标兜底、自动 sleep）。
-- 入口：侧边栏「操作录制」；MCP `record_start/record_stop/record_status`；Python `wumin.record`。
+- 新增操作录制：无障碍事件采集点击/长按/输入/滚动，去重后生成 `wumin.auto` 脚本（文字/描述/id 优先、坐标兜底、自动 sleep）。
+- 入口：侧边栏「操作录制」；MCP `record_start/record_stop/record_status`；Python `wumin.util.record`。
 - 真机验证：录 3 步 → 生成脚本 → 语法校验 → 回放成功进入目标页面；全量 8 组回归通过。
 
 ## v1.9.4（2026-11-20）
@@ -154,13 +154,13 @@
 
 ## v1.9.0（2026-11-20）
 
-- 新增事件总线：屏幕/充电/网络/通知/前台应用/触发器事件，支持 `wumin.events` 与 MCP `events_*`。
-- 新增定时触发器：interval / daily / event 三种，AlarmManager 调度 + 开机恢复 + 前台服务保活，MCP `trigger_*` 与 `wumin.schedule` 管理。
+- 新增事件总线：屏幕/充电/网络/通知/前台应用/触发器事件，支持 `wumin.util.events` 与 MCP `events_*`。
+- 新增定时触发器：interval / daily / event 三种，AlarmManager 调度 + 开机恢复 + 前台服务保活，MCP `trigger_*` 与 `wumin.util.schedule` 管理。
 - 新增自动化测试 `trigger_test.py`，桥接测试覆盖 8 个新工具。
 
 ## v1.8.2（2026-11-20）
 
-- 性能：`wumin_images` 延迟加载 OpenCV 栈，只截图时导入从 ~49ms 降到 ~3.5ms。
+- 性能：`wumin.util.images` 延迟加载 OpenCV 栈，只截图时导入从 ~49ms 降到 ~3.5ms。
 - 性能可观测：App 启动耗时、UI 脚本首帧耗时写入 App 日志（可用 logs_read 查看）。
 
 ## v1.8.1（2026-11-20）
@@ -171,7 +171,7 @@
 ## v1.8.0（2026-11-20）
 
 - MCP 新增 4 个工具：`download`（二进制下载到手机）、`clipboard`（读写剪贴板）、`notify`（系统通知）、`apps_list`（可启动应用列表）。
-- 新增 `wumin.notify` Python API（post/cancel），脚本一行即可发通知。
+- 新增 `wumin.util.notify` Python API（post/cancel），脚本一行即可发通知。
 - 配方扩充到 10 个：剪贴板监听、屏幕 OCR 盯关键词、批量应用截图归档。
 - 桥接测试覆盖上述 4 个新工具。
 
@@ -210,13 +210,13 @@
 
 ## v1.5.0（2026-11-20）
 
-- 新增悬浮窗模块 wumin_ui.floaty（类 AutoJS floaty）：check_permission / request_permission / show / panel / close_all。
+- 新增悬浮窗模块 wumin.ui.floaty（类 AutoJS floaty）：check_permission / request_permission / show / panel / close_all。
 - Java 侧 FloatyWindow：TYPE_APPLICATION_OVERLAY 添加/移除/移动，标题栏拖动、贴边、跨脚本 close_all。
 - 新增示例 61_floaty_demo.py：可拖动悬浮面板 + 计数按钮。
 
 ## v1.4.7（2026-11-20）
 
-- 新增多设备适配层 wumin_adapt：device_profile（分辨率/密度/厂商/SDK/宽屏）、set_design + scale/region 坐标缩放、find_any 多候选、tap_text/tap_any 控件→OCR 兜底点击。
+- 新增多设备适配层 wumin.util.adapt：device_profile（分辨率/密度/厂商/SDK/宽屏）、set_design + scale/region 坐标缩放、find_any 多候选、tap_text/tap_any 控件→OCR 兜底点击。
 - 设备自检脚本 device_check.py：无障碍/节点/截图/OCR/手势一次检查。
 - 适配层测试 11/11 通过（缩放、区域、多候选、点击回调、OCR 兜底）。
 - 新增示例 60_adapt_demo.py。
@@ -242,7 +242,7 @@
 ## v1.4.4（2026-11-20）
 
 - OCR 区域识别：recognizeTextRegion / recognizeTextItemsRegion / findText / findAllText，区域识别约快 3.5 倍，支持方向矫正与模糊匹配。
-- 修复 wumin_cv.find_image 的 scales 崩溃。
+- 修复 wumin.cv.find_image 的 scales 崩溃。
 - keyCode 修复：常见键映射到全局动作，失败不再假报成功；onKeyEvent 加日志便于排查物理按键。
 - 通知事件、全量无障碍事件实测通过。
 
@@ -250,8 +250,8 @@
 
 ## v1.4.3（2026-11-19）
 
-- 新增 AutoJS 风格视觉接口：`wumin_images`（captureScreen/readImage/findImage/findImageAll/findColor/findColorAny/pixel/findShape/findFeature）与 `wumin_ocr.recognizeText/recognizeTextItems`。
-- 修复 `wumin_cv.find_image` 的 `scales` 未定义崩溃。
+- 新增 AutoJS 风格视觉接口：`wumin.util.images`（captureScreen/readImage/findImage/findImageAll/findColor/findColorAny/pixel/findShape/findFeature）与 `wumin.ocr.recognizeText/recognizeTextItems`。
+- 修复 `wumin.cv.find_image` 的 `scales` 未定义崩溃。
 - OCR 默认 max_side 提到 1600，全屏识别准确率提升（AUTO_TARGET 可正确识别）。
 - 真实 App 实测：抖音截图 OCR 成功识别中文界面文字。
 
@@ -392,13 +392,13 @@
 ### 图片解码提速（Pillow）
 
 - 在设备上从源码编译 Pillow 13.0.0 成功：`Image.open` 解码 1080×2376 PNG 约 **80 ms**（内置纯 Python 解码约 2600 ms）。
-- 四个坑与解法（详见 `docs/pillow-build.md`）：
+- 四个坑与解法（详见 `docs/archive/pillow-build.md`）：
   1. zlib 探测只认 `CPATH`/`LIBRARY_PATH`，不认 `CFLAGS -I`；
   2. jpeg 是源码编译硬依赖，需先编 libjpeg-turbo；
   3. 链接 `-lpython3.14` 需把 APK native 库目录加进 `LDFLAGS`；
   4. 嵌入式 Python 缺 `_multiprocessing`，需 `MAX_CONCURRENCY=1`。
 - `.bashrc` 现在自动导出 `CPATH`/`LIBRARY_PATH`（指向 NDK sysroot），别人不再卡 zlib。
-- `wumin_ml.read_image()` 优先用 Pillow，缺失时回退内置解码。
+- `wumin.ml.read_image()` 优先用 Pillow，缺失时回退内置解码。
 - 端到端：`detect_screen` 由 3.3 s 降到 **0.5 s**。
 
 ### App 内 MCP 开关（v23）
@@ -418,7 +418,7 @@
 
 ### UI：布局 lint + 示例界面（v47）
 
-- 新增 `wumin_ui.lint`：遍历 View 树检查重叠/溢出/截断/零尺寸。
+- 新增 `wumin.ui.lint`：遍历 View 树检查重叠/溢出/截断/零尺寸。
 - `ProgressBar` 支持 `horizontal=True`（横向进度条）。
 - 布局修复：权重子控件宽度为 0、HStack 需 fill_width 才能分配权重。
 - 新增示例 `54_ui_profile_dashboard.ui.py`（个人主页 + 看板），lint 0 问题。
@@ -554,13 +554,13 @@
 
 ### 找图找色（v26）
 
-- 新增 `wumin_cv` 模块（OpenCV）：`find_image` 模板匹配、`find_color` 找色、`find_multi_color` 多点找色。
+- 新增 `wumin.cv` 模块（OpenCV）：`find_image` 模板匹配、`find_color` 找色、`find_multi_color` 多点找色。
 - 新增 MCP 工具：`image_find`、`color_find`、`color_find_multi`（`image` 省略时自动截屏）。
 - 实心模板自动改为颜色连通块匹配；纹理模板走 `TM_CCOEFF_NORMED`，带阈值/区域/多结果/多尺度。
 - 实测：真实截图模板命中 score 1.0；找色返回点数与 bbox；多点找色可用。
 - 性能优化：大图改「半分辨率粗搜 + 全分辨率精修」，多尺度搜索 2141ms → 699ms；单次 find_image 441→295ms。
 - MCP 实测（一次性进程）：image_find 511ms、截屏+找图 395ms、color_find 207ms。
-- 新增**常驻 CV worker**（`wumin_cv/worker.py`）：缓存解码图像，暖机后 find_image **125ms**、find_color **51ms**（含 IPC）。
+- 新增**常驻 CV worker**（`wumin/cv/worker.py`）：缓存解码图像，暖机后 find_image **125ms**、find_color **51ms**（含 IPC）。
 - 粗搜候选 30→10→4；粗搜分数 ≥0.95 时跳过精修（位置误差 ±2px，点击足够）。
 - 最终实测（MCP 往返）：**find_image 126ms**、**find_color 46ms**、截屏+找图约 300ms。
 
@@ -599,18 +599,18 @@
 - 来源 Termux 的 bionic deb（清华镜像完整包），补 `_multiprocessing`/`_posixshmem` shim、`libandroid-support`、`libz.so.1`。
 - 修了 4 处 ultralytics 兼容问题：cv2.imshow、Android 平台判断、ThreadPool(sem_open)、polars 依赖。
 - 实测：150 张 64px 图 2 轮 10.6 秒，mAP50 0.393；完整 30 轮（128px）**367 秒**，best mAP50 **0.594**（epoch 19）。
-- `LD_LIBRARY_PATH` 已固化到 App 和终端环境；文档 `docs/yolo-in-app.md`。
+- `LD_LIBRARY_PATH` 已固化到 App 和终端环境；文档 `docs/archive/yolo-in-app.md`。
 
 ### matplotlib（v19）
 
 - 在 App 的 bionic Python 3.14 里**源码编译成功 matplotlib 3.11.2**（9.0MB wheel），Agg 后端出图正常。
 - 关键修复：GNU patch（不覆盖 busybox）、预置 5 个 meson 子项目、pkg-config 替身、批量修 shebang、cppy 构建依赖。
 - 依赖 contourpy 1.4.0 / kiwisolver 1.5.1 同样源码编译。
-- 过程记录：`docs/matplotlib-build.md`；示例：`/sdcard/PYScripts/示例/mpl_test.py`。
+- 过程记录：`docs/archive/matplotlib-build.md`；示例：`/sdcard/PYScripts/示例/mpl_test.py`。
 
 ### OCR 常驻进程与批量识别（v18）
 
-- 新增 `wumin_ocr/worker.py`：stdin/stdout JSON 行协议的常驻进程，模型只加载一次。
+- 新增 `wumin/ocr/worker.py`：stdin/stdout JSON 行协议的常驻进程，模型只加载一次。
 - Java 侧管理 worker（超时/崩溃自动重启，失败回退一次性进程）。
 - 识别改为**批量推理**（按宽度分桶 padding，batch=8 最优）。
 - 实测：worker 暖机后 3 行 **167ms**（原先 ~900ms）；`ocr_screen` 端到端 ~627ms（34 行）。
@@ -626,7 +626,7 @@
 
 ### OCR（v16）
 
-- 新增 `wumin_ocr`：纯 Python OCR（onnxruntime + OpenCV，无 torch/paddle）。
+- 新增 `wumin.ocr`：纯 Python OCR（onnxruntime + OpenCV，无 torch/paddle）。
   - 复用 `/sdcard/脚本_/OCR/assets/` 的 dbnet / crnn_lite_lstm / angle_net / keys.txt。
   - 检测：DBNet 概率图 → 轮廓 → minAreaRect → unclip 扩展 → 透视裁剪。
   - 识别：CRNN + CTC；方向用"正立/180° 各识别一次取高分"，避免方向分类器误判。
@@ -646,7 +646,7 @@
 - 用 CMake + NDK 在 App 的 bionic Python 3.14 里**成功编译 OpenCV 5.0.0**（core/imgproc/imgcodecs/flann/geometry + python3 绑定）。
 - `import cv2` 可用，imread/resize/cvtColor/Canny/threshold/绘图/imwrite 实测通过；resize 10 次 17ms。
 - 移除上一版纯 Python 的 `cv2` 兼容层（它会遮蔽真 cv2）。
-- 完整构建方法与踩坑记录见 `docs/yolo-training.md`。
+- 完整构建方法与踩坑记录见 `docs/archive/yolo-training.md`。
 
 ### cv2 兼容层（v13）
 
@@ -711,7 +711,7 @@
 
 ### 免重装的工具扩展（v5）
 
-- 新增 `wumin_agent` Python 包：`runner.py` 按 `module.function` 调用用户工具，参数/结果走 JSON。
+- 新增 `wumin.agent` Python 包：`runner.py` 按 `module.function` 调用用户工具，参数/结果走 JSON。
 - `AgentTools` 支持读取 `/sdcard/PYLibs/wumin_tools.json` 注册表，把自定义工具合并进 `tools/list` 并直接分发。
 - **新增工具不再需要重编安装包**：放 `.py` + 写一行注册表即可，热加载（按文件修改时间缓存）。
 - 自定义工具目录改为 App 内部 `files/home/tools`（不再用 /sdcard/PYLibs，旧路径保留兼容）。
@@ -760,7 +760,7 @@
 
 - 组件清单现有：`ndk-r29`（NDK 工具链）、`cmake-ninja`（构建工具）、`onnxruntime`（推理引擎）、`numpy-cp314`（免编译 numpy）。
 - APK：77MB → **57.7MB**（移出 cmake 30MB + ninja 1.7MB + cmake share 24MB + onnxruntime .so）。
-- 实测：`/component/install` 端点触发 Java 下载安装，numpy 组件 **5 秒完成**；安装后 `import numpy` 正常、`wumin_ml` 推理正常。
+- 实测：`/component/install` 端点触发 Java 下载安装，numpy 组件 **5 秒完成**；安装后 `import numpy` 正常、`wumin.ml` 推理正常。
 - 新增 `/component/install?id=` 端点（后台线程 + 状态回传），便于脚本化安装与自动化验证。
 - 下载策略：直连优先，失败转 ghfast/ghproxy；连接 15s、读 30s 超时。
 - 实战经验：手机端编译大包（如 numpy，约 10 分钟）必须用 `setsid` 起独立进程，否则 App 进程变动会中断构建。
@@ -768,7 +768,7 @@
 
 - 新增 `ComponentManager`（Java）：清单三层合并（内置 `assets/components.json` → 远程 URL → 本地 `~/.wumin/components.json`），支持下载（GitHub 走 ghproxy/ghfast 加速）、大小与 sha256 校验、tar.gz/tar.xz（调用自带 tar）/zip 解压、安装/删除。
 - 新增 `组件管理` 界面（抽屉入口）：列出组件、大小、安装状态、下载进度、安装/删除、远程清单 URL。
-- 新增纯 Python 版 `wumin_components`（`python3 -m wumin_components list|install|remove`），供终端与脚本使用。
+- 新增纯 Python 版 `wumin.components`（`python3 -m wumin.components list|install|remove`），供终端与脚本使用。
 - CMake + Ninja + cmake share 目录改为组件（`cmake-ninja`，11MB tar.gz），**APK 77MB → 64.6MB**。
 - 安全修复：共享目录（`files/usr`、`files/home`）禁止整目录删除，只按清单 `files` 清理——此前删除该类组件会毁掉整个运行环境。
 - 修复：组件解压后按 `exec` 字段补执行位（打包时丢失 `+x` 会导致 `Permission denied`）。
@@ -783,7 +783,7 @@
 - 实测（别人装上后同样适用）：
   - `pip install markupsafe` → 直接命中 Android 轮子 `cp314-cp314-android_24_arm64_v8a`；
   - `pip install msgpack` → 无轮子时自动用 NDK clang 从源码编译成功；
-  - `import wumin_ml` → 纯 Python ONNX/YOLO 可用。
+  - `import wumin.ml` → 纯 Python ONNX/YOLO 可用。
 
 ### 设备端 Python 原生扩展
 
@@ -791,9 +791,9 @@
 - 实测：`pip install numpy --no-binary numpy --no-build-isolation --config-settings=setup-args=-Dallow-noblas=true` 在手机上完成 902 个构建目标，成功安装 **numpy 2.5.4**（1M 元素运算约 5ms）。
 - 结论：此前"手机上不能 pip 装二进制包"的判断不成立——缺的不是编译器，而是把 numpy 指向源码构建（PyPI 无 Android 轮子）。
 
-### 纯 Python 视觉推理（wumin_ml）
+### 纯 Python 视觉推理（wumin.ml）
 
-- 新增 `wumin_ml` 包：`ctypes` 直连 `libonnxruntime.so` + `numpy`，**不经过 Java**。
+- 新增 `wumin.ml` 包：`ctypes` 直连 `libonnxruntime.so` + `numpy`，**不经过 Java**。
   - `ml.Session(model)`：`run({输入名: ndarray})`，接口对齐 `onnxruntime.InferenceSession`。
   - `ml.detect_image/detect_file/detect_screen`：YOLOv8/v11 前后处理（letterbox + NMS）全在 numpy 里完成。
   - `ml.click(box)` / `ml.click_label(result, label)`：检测结果直接点坐标。
@@ -805,7 +805,7 @@
 
 - 新增 `vision` 模块：ONNX Runtime 1.20.0 Android 版，`OnnxDetector` 支持 YOLOv8/v11 输出（[1,84,8400] 与 [1,8400,84] 两种）+ letterbox + 按类 NMS。
 - 新增 `VisionServer`：本机 LocalSocket（只允许同 uid），JSON 协议跑推理。
-- 新增 Python 包 `wumin_vision`：`detect()` / `detect_screen()` / `find()` / `click_label()` / `summary()`，内置 COCO 80 类名。
+- 新增 Python 包 `wumin.vision`：`detect()` / `detect_screen()` / `find()` / `click_label()` / `summary()`，内置 COCO 80 类名。
 - 示例脚本：`/sdcard/PYScripts/yolo_demo.py`。
 - 实测：`yolov8n.onnx` 对实拍照片识别出 `person:0.36`、`elephant:0.32`；`find/click_label` 正常，缺失类别安全返回 False。
 
@@ -879,7 +879,7 @@
 - `core-ktx` 1.10.1 → 1.17.0（与 `core` 对齐，此前同族三版本并存）；`navigation` 2.6.0 → 2.7.7（`57aad09`）。真机回归：首页/抽屉/AI工具/插件页正常。
 - `settings.gradle.kts` 重复仓库声明去重（17 → 10 条）。
 - `backup_rules.xml` / `data_extraction_rules.xml`：`ai_config.xml`、`git_config.xml` 不再进云备份与换机迁移。
-- `docs/development-guide.md`：前置条件从「Windows + PowerShell」改为跨平台，补充 Linux/arm64 构建说明。
+- `docs/archive/development-guide.md`：前置条件从「Windows + PowerShell」改为跨平台，补充 Linux/arm64 构建说明。
 
 ## 已知不做
 

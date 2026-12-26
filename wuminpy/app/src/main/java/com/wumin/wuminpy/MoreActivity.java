@@ -1,39 +1,30 @@
 package com.wumin.wuminpy;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.content.Intent;
-import android.os.Bundle;
-import android.view.View;
-import android.util.TypedValue;
-import android.widget.TextView;
-import android.widget.Toast;
-import android.view.inputmethod.EditorInfo;
-import android.text.Editable;
-import android.text.TextWatcher;
-
-import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
-import androidx.core.view.WindowCompat;
-import androidx.appcompat.app.AppCompatActivity;
-
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.hjq.permissions.permission.PermissionLists;
+import com.hjq.permissions.XXPermissions;
+import com.wumin.automation.assist.VoiceAssistBroker;
 import com.wumin.core.AppConfig;
-import com.wumin.automation.tool.AgentServer;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.inputmethod.EditorInfo;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.annotation.Nullable;
 
 public class MoreActivity extends com.wumin.core.ui.BaseHostActivity {
+    private static final int REQ_ASSISTANT_ROLE = 0x5749;
 
     private TextInputEditText etPipMirror;
     private MaterialSwitch swLogShowInternal;
     private TextInputEditText etScriptPath;
     private TextInputLayout scriptPathLayout;
-    private MaterialSwitch swMcpServer;
-    private MaterialSwitch swMcpLan;
-    private TextView tvMcpInfo;
+    private TextView tvAssistStatus;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -45,9 +36,17 @@ public class MoreActivity extends com.wumin.core.ui.BaseHostActivity {
         setupListeners();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateAssistStatus();
+    }
+
     private void initViews() {
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("更多设置");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("环境、界面助手、日志与脚本路径");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
 
         TextInputLayout pipMirrorLayout = findViewById(R.id.pip_mirror);
         etPipMirror = (TextInputEditText) pipMirrorLayout.getEditText();
@@ -56,20 +55,13 @@ public class MoreActivity extends com.wumin.core.ui.BaseHostActivity {
 
         scriptPathLayout = findViewById(R.id.script_path);
         etScriptPath = (TextInputEditText) scriptPathLayout.getEditText();
-
-        swMcpServer = findViewById(R.id.sw_mcp_server);
-        swMcpLan = findViewById(R.id.sw_mcp_lan);
-        tvMcpInfo = findViewById(R.id.tv_mcp_info);
+        tvAssistStatus = findViewById(R.id.voice_assist_status);
     }
 
     private void loadSettings() {
         etPipMirror.setText(AppConfig.INSTANCE.getPipMirror());
         swLogShowInternal.setChecked(AppConfig.INSTANCE.getLogShowInternal());
         etScriptPath.setText(AppConfig.INSTANCE.getScriptPath());
-
-        swMcpServer.setChecked(AgentServer.isRunning());
-        swMcpLan.setChecked(AgentServer.isLanEnabled(this));
-        updateMcpViews();
     }
 
     private void setupListeners() {
@@ -92,25 +84,6 @@ public class MoreActivity extends com.wumin.core.ui.BaseHostActivity {
             return false;
         });
 
-        swMcpServer.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            AgentServer.setEnabled(this, isChecked);
-            if (isChecked) {
-                AgentServer.start(this);
-                com.wumin.automation.tool.McpKeepAliveService.start(this);
-            } else {
-                AgentServer.stopServer();
-                com.wumin.automation.tool.McpKeepAliveService.stop(this);
-            }
-            updateMcpViews();
-        });
-
-        swMcpLan.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            AgentServer.setLan(this, isChecked);
-            updateMcpViews();
-        });
-
-        findViewById(R.id.btn_mcp_token).setOnClickListener(v -> copyToken());
-
         findViewById(R.id.about_developer).setOnClickListener(v -> {
             Intent intent = new Intent(this, InfoPageActivity.class);
             intent.putExtra(InfoPageActivity.EXTRA_TITLE, getString(R.string.developer_info_title));
@@ -120,43 +93,58 @@ public class MoreActivity extends com.wumin.core.ui.BaseHostActivity {
 
         findViewById(R.id.crash_log_entry).setOnClickListener(v ->
                 startActivity(new Intent(this, com.wumin.codeeditor.CrashLogActivity.class)));
+
+        findViewById(R.id.voice_assist_entry).setOnClickListener(v -> onVoiceAssistClicked());
     }
 
-    private void updateMcpViews() {
-        boolean running = AgentServer.isRunning();
-        boolean lan = AgentServer.isLanEnabled(this);
-        swMcpServer.setChecked(running);
-        swMcpLan.setEnabled(running);
-        swMcpLan.setChecked(running && lan);
-        if (!running) {
-            tvMcpInfo.setText("服务未启动");
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("本机: http://127.0.0.1:8099/mcp");
-        if (lan) {
-            for (String ip : com.wumin.automation.tool.AgentServer.localIpsPublic()) {
-                sb.append("\n局域网: http://").append(ip).append(":8099/mcp");
-            }
-            if (sb.indexOf("局域网") < 0) {
-                sb.append("\n局域网: 未获取到 IP");
-            }
+    private void updateAssistStatus() {
+        if (tvAssistStatus == null) return;
+        boolean active = VoiceAssistBroker.isActiveAssistant(this);
+        boolean ready = VoiceAssistBroker.isServiceReady();
+        if (active && ready) {
+            tvAssistStatus.setText("已设为默认语音助手 · 可读取 Assist 界面树");
+        } else if (active) {
+            tvAssistStatus.setText("已选中，等待系统绑定助手服务…");
         } else {
-            sb.append("\n局域网: 未开启");
+            tvAssistStatus.setText("未设为默认语音助手，点击前往系统设置");
         }
-        sb.append("\nToken: ").append(AgentServer.currentToken());
-        tvMcpInfo.setText(sb.toString());
     }
 
-    private void copyToken() {
-        String token = AgentServer.currentToken();
-        if (token == null || token.isEmpty()) {
-            Toast.makeText(this, "服务未启动", Toast.LENGTH_SHORT).show();
+    /**
+     * 启用 WuminPy 界面助手。需要先授予 RECORD_AUDIO：系统会在本应用成为默认助手时把语音识别服务
+     * 指向本包的 WuminRecognitionService，它需要麦克风权限才能把识别请求透明转发给原来的系统识别服务。
+     */
+    private void onVoiceAssistClicked() {
+        if (VoiceAssistBroker.isActiveAssistant(this)) {
+            updateAssistStatus();
+            Toast.makeText(this, "已是默认助手；可用 MCP 工具 ui_assist_dump 读取当前界面",
+                    Toast.LENGTH_LONG).show();
             return;
         }
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("mcp-token", token));
-        Toast.makeText(this, "Token 已复制", Toast.LENGTH_SHORT).show();
+        XXPermissions.with(this)
+                .permission(PermissionLists.getRecordAudioPermission())
+                .request((grantedList, deniedList) -> {
+                    if (!deniedList.isEmpty()) {
+                        Toast.makeText(MoreActivity.this, "需要麦克风权限来保持系统语音识别可用",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    openAssistantRoleSettings();
+                });
+    }
+
+    private void openAssistantRoleSettings() {
+        try {
+            // RoleManager 的角色申请页要求以 for-result 方式启动，系统才能拿到请求包名。
+            startActivityForResult(VoiceAssistBroker.createEnableAssistantIntent(this), REQ_ASSISTANT_ROLE);
+        } catch (Exception e) {
+            try {
+                startActivityForResult(new Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS),
+                        REQ_ASSISTANT_ROLE);
+            } catch (Exception ignored) {
+                Toast.makeText(this, "无法打开系统语音助手设置", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void commitScriptPath() {

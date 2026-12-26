@@ -317,7 +317,7 @@ public class MyPluginService extends AbstractPluginService {
 参考 `python/src/main/assets/example/04_plugins/33_plugin_template.py`。
 
 ```python
-from wumin_plugin import (
+from wumin.plugin import (
     on_activate, on_deactivate, on_event, export, on_tick,
     send_event, call_plugin, load_plugin,
     request_host_service, update_status, wait_forever,

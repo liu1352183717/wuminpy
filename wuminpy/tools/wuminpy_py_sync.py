@@ -20,15 +20,14 @@ PACKAGE = "com.wumin.wuminpy"
 DEVICE_STAGE = "/data/local/tmp/wuminpy_dev"
 
 SYNC_ITEMS = {
-    "ui": ("python/src/main/assets/python/wumin_ui", "files/usr/lib/python3.14/wumin_ui"),
-    "ui2": ("python/src/main/assets/python/wumin_ui2", "files/usr/lib/python3.14/wumin_ui2"),
+    "ui": ("python/src/main/assets/python/wumin/ui", "files/usr/lib/python3.14/wumin/ui"),
     "core": ("python/src/main/assets/python/wumin", "files/usr/lib/python3.14/wumin"),
-    "auto": ("python/src/main/assets/python/wumin_auto", "files/usr/lib/python3.14/wumin_auto"),
-    "ai": ("python/src/main/assets/python/wumin_ai", "files/usr/lib/python3.14/wumin_ai"),
-    "plugin": ("python/src/main/assets/python/wumin_plugin", "files/usr/lib/python3.14/wumin_plugin"),
+    "auto": ("python/src/main/assets/python/wumin/auto", "files/usr/lib/python3.14/wumin/auto"),
+    "ai": ("python/src/main/assets/python/wumin/ai", "files/usr/lib/python3.14/wumin/ai"),
+    "plugin": ("python/src/main/assets/python/wumin/plugin", "files/usr/lib/python3.14/wumin/plugin"),
     "inspector": (
-        "python/src/main/assets/python/wumin_auto_inspector",
-        "files/usr/lib/python3.14/wumin_auto_inspector",
+        "python/src/main/assets/python/wumin/auto_inspector",
+        "files/usr/lib/python3.14/wumin/auto_inspector",
     ),
     "example": ("python/src/main/assets/example", "files/usr/example"),
 }
@@ -107,13 +106,12 @@ def restart_app() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="sync all Python source categories")
-    parser.add_argument("--ui", action="store_true", help="sync wumin_ui only")
-    parser.add_argument("--ui2", action="store_true", help="sync wumin_ui2 only")
+    parser.add_argument("--ui", action="store_true", help="sync wumin.ui only")
     parser.add_argument("--core", action="store_true", help="sync wumin core only")
-    parser.add_argument("--auto", action="store_true", help="sync wumin_auto only")
-    parser.add_argument("--ai", action="store_true", help="sync wumin_ai only")
-    parser.add_argument("--plugin", action="store_true", help="sync wumin_plugin only")
-    parser.add_argument("--inspector", action="store_true", help="sync wumin_auto_inspector only")
+    parser.add_argument("--auto", action="store_true", help="sync wumin.auto only")
+    parser.add_argument("--ai", action="store_true", help="sync wumin.ai only")
+    parser.add_argument("--plugin", action="store_true", help="sync wumin.plugin only")
+    parser.add_argument("--inspector", action="store_true", help="sync wumin.auto_inspector only")
     parser.add_argument("--example", action="store_true", help="sync example scripts only")
     parser.add_argument("--restart", action="store_true", help="restart WuminPy after sync")
     args = parser.parse_args()
@@ -124,8 +122,6 @@ def main() -> int:
     else:
         if args.ui:
             names.append("ui")
-        if args.ui2:
-            names.append("ui2")
         if args.core:
             names.append("core")
         if args.example:

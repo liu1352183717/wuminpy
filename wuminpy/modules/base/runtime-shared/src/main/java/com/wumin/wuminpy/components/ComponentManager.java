@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import com.wumin.core.NotificationFacade;
+import com.wumin.host.core.util.NativeExec;
 import com.wumin.logger.AppLog;
 
 import org.json.JSONArray;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.Locale;
 
 /**
  * 组件管理器：App 只带最小运行时，NDK、模型等重的组件按需联网下载。
@@ -423,7 +425,7 @@ public final class ComponentManager {
 
     /** 解压前检查归档内路径，拒绝绝对路径与 ../ 穿越。 */
     private static void validateArchive(Context context, File archive) throws Exception {
-        String name = archive.getName().toLowerCase();
+        String name = archive.getName().toLowerCase(Locale.ROOT);
         if (name.endsWith(".zip")) return; // zip 分支在写入时逐条校验
         File tar = new File(context.getFilesDir(), "usr/bin/tar");
         if (!tar.isFile()) return;
@@ -437,7 +439,8 @@ public final class ComponentManager {
             cmd.add("-tf");
         }
         cmd.add(archive.getAbsolutePath());
-        ProcessBuilder pb = new ProcessBuilder(cmd);
+        // targetSdk 29+ 不能直接 exec 私有目录里的 ELF，动态 tar 要经 linker64 拉起
+        ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(cmd));
         pb.redirectErrorStream(true);
         Process process = pb.start();
         try (InputStream in = process.getInputStream();
@@ -456,7 +459,7 @@ public final class ComponentManager {
     }
 
     private static void extract(Context context, Component c, File archive, File target) throws Exception {
-        String name = archive.getName().toLowerCase();
+        String name = archive.getName().toLowerCase(Locale.ROOT);
         File tar = new File(context.getFilesDir(), "usr/bin/tar");
         if (name.endsWith(".zip")) {
             unzip(archive, target);
@@ -476,7 +479,7 @@ public final class ComponentManager {
             cmd.add("-C");
             cmd.add(target.getAbsolutePath());
 
-            ProcessBuilder pb = new ProcessBuilder(cmd);
+            ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(cmd));
             pb.redirectErrorStream(true);
             pb.environment().put("PATH", new File(context.getFilesDir(), "usr/bin").getAbsolutePath()
                     + ":" + System.getenv("PATH"));

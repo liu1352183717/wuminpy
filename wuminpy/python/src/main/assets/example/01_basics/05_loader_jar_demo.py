@@ -2,7 +2,7 @@
 
 import os
 
-from wumin import loader
+from wumin.util import loader
 
 
 def main():

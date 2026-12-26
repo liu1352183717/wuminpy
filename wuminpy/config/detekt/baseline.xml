@@ -41,7 +41,6 @@
     <ID>CyclomaticComplexMethod:EditorActivity.kt$EditorActivity$private fun showEditPopupMenu(anchor: View)</ID>
     <ID>CyclomaticComplexMethod:EditorActivity.kt$EditorActivity$private fun showThemeDialog()</ID>
     <ID>CyclomaticComplexMethod:LogEditorView.kt$LogEditorView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
-    <ID>CyclomaticComplexMethod:LogEditorView.kt$LogEditorView$private fun drawSelectionForLine(canvas: Canvas, line: Int, top: Float, lineHeight: Float)</ID>
     <ID>CyclomaticComplexMethod:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$private fun readLoop()</ID>
     <ID>CyclomaticComplexMethod:PylspServerManager.kt$PylspServerManager$fun start(): Boolean</ID>
     <ID>CyclomaticComplexMethod:TermViewClient.kt$TermViewClient$override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?): Boolean</ID>
@@ -74,7 +73,7 @@
     <ID>FunctionStartOfBodySpacing:DebuggerController.kt$DebuggerController$fun stepInto()</ID>
     <ID>FunctionStartOfBodySpacing:DebuggerController.kt$DebuggerController$fun stepOut()</ID>
     <ID>FunctionStartOfBodySpacing:DebuggerController.kt$DebuggerController$fun stepOver()</ID>
-    <ID>LargeClass:EditorActivity.kt$EditorActivity : AppCompatActivity</ID>
+    <ID>LargeClass:EditorActivity.kt$EditorActivity : BaseHostActivity</ID>
     <ID>LargeClass:LogEditorView.kt$LogEditorView : View</ID>
     <ID>LargeClass:TerminalSetupHelper.kt$TerminalSetupHelper</ID>
     <ID>LongMethod:DebuggerController.kt$DebuggerController$fun startDebug(filePath: String)</ID>
@@ -223,7 +222,6 @@
     <ID>MultiLineIfElse:WcWidth.kt$WcWidth$width( Character.toCodePoint( c, chars[index + 1] ) )</ID>
     <ID>MultiLineIfElse:WcWidth.kt$WcWidth$width(c.code)</ID>
     <ID>NestedBlockDepth:DapClient.kt$DapClient$private fun handleMessage(msg: JSONObject)</ID>
-    <ID>NestedBlockDepth:EditorActivity.kt$EditorActivity$private fun insertMissingNodes( rootNodes: MutableList&lt;FileTreeNode&gt;, missingPaths: Set&lt;String&gt;, workspaceRoot: File )</ID>
     <ID>NestedBlockDepth:LogEditorView.kt$LogEditorView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:LspWebSocketBridge.kt$LspWebSocketBridge.LspClientBridge$private fun readLoop()</ID>
     <ID>NestedBlockDepth:TerminalSetupHelper.kt$TerminalSetupHelper$@JvmStatic fun copyAllBinariesFromAssets( context: Context, abi: String? = null ): List&lt;String&gt;</ID>
@@ -364,8 +362,8 @@
     <ID>TooManyFunctions:AppConfig.kt$AppConfig</ID>
     <ID>TooManyFunctions:DapClient.kt$DapClient</ID>
     <ID>TooManyFunctions:DebuggerController.kt$DebuggerController</ID>
-    <ID>TooManyFunctions:EditorActivity.kt$EditorActivity : AppCompatActivity</ID>
-    <ID>TooManyFunctions:EditorWebViewManager.kt$EditorWebViewManager</ID>
+    <ID>TooManyFunctions:EditorActivity.kt$EditorActivity : BaseHostActivity</ID>
+    <ID>TooManyFunctions:EditorWebViewManager.kt$EditorWebViewManager : DocumentView</ID>
     <ID>TooManyFunctions:GitIntegration.kt$GitIntegration</ID>
     <ID>TooManyFunctions:GitManager.kt$GitManager</ID>
     <ID>TooManyFunctions:LogEditorView.kt$LogEditorView : View</ID>

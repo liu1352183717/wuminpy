@@ -24,6 +24,7 @@
     <item name="nav_permission_storage" type="id" />
     <item name="nav_permission_foreground" type="id" />
     <item name="nav_permission_accessi" type="id" />
+    <item name="nav_permission_shizuku" type="id" />
     <item name="nav_battery_optimizations" type="id" />
     <item name="nav_backfore_permiss" type="id" />
 
@@ -32,7 +33,6 @@
     <item name="nav_theme_light" type="id" />
     <item name="nav_theme_night" type="id" />
     <item name="nav_floting" type="id" />
-    <item name="nav_notifi" type="id" />
 
     <!-- 开发者调试 -->
     <item name="nav_dev_remote" type="id" />
@@ -43,6 +43,7 @@
     <!-- 工具与组件 -->
     <item name="nav_record" type="id" />
     <item name="nav_triggers" type="id" />
+    <item name="nav_runtime" type="id" />
     <item name="nav_components" type="id" />
     <item name="nav_git_config" type="id" />
     <item name="nav_ai_config" type="id" />
@@ -57,6 +58,8 @@
     <!-- 独立项 -->
     <item name="nav_more_settings" type="id" />
     <item name="nav_exit" type="id" />
+    <!-- 原声明在已删除的 menu/overflow.xml，MainActivity 的 AppBarConfiguration 仍引用 -->
+    <item name="nav_settings" type="id" />
 
     <!-- 界面效果槽位池：菜单项按注册表顺序分配，不按效果写死 id。
          上限 6 个，超过的效果不会显示（见 EffectRegistry.MAX_SLOTS）。 -->

@@ -1,9 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
-    <!--
-        Theme.Wuminpy 鍙湪杩欓噷瀹氫箟涓€娆°€?        棰滆壊鍏ㄩ儴鎸囧悜璇箟 token锛園color/theme_*锛夛紝鐢?values / values-night 涓ゅ token
-        璐熻矗鏃ュ宸紓锛涚姸鎬佹爮鍥炬爣娣辨祬鐢?@bool/theme_light_status_bar 璐熻矗銆?
-        涓嶈鍐嶅幓 values-night/themes.xml 澶嶅埗涓€浠藉畬鏁村畾涔夛細涓や唤鍐呭鑻ュ畬鍏ㄧ浉鍚岋紝
-        aapt2 鍚堝苟鏃朵細鎶?night 鍙樹綋鍘婚噸锛屽鑷村闂存ā寮忓洖閫€鍒版棩闂撮厤鑹诧紙鐧藉簳娴呭瓧锛夈€?    -->
     <style name="Theme.Wuminpy" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/theme_primary</item>
         <item name="colorOnPrimary">@color/theme_on_primary</item>
@@ -66,22 +61,15 @@
         <item name="android:textColorHint">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <!--
-        鐣岄潰鏁堟灉瑕嗙洊灞傦細鐜荤拑銆傝 docs/effect-system-plan.md 搂3.6銆?
-        鏃ュ宸紓鐢?@color/effect_glass_* 鐨?values / values-night 璐熻矗锛?        鎵€浠ヨ繖涓?style 鍙渶瑕佷竴浠斤紝涓嶈鍐嶅幓 values-night/themes.xml 澶嶅埗涓€浠?        锛堜袱浠界浉鍚屼細琚?aapt2 鍘婚噸锛屽闂翠細閫€鍥炴棩闂村€硷級銆?
-        parent="" 鏄繀椤荤殑锛氱偣鍒嗗悕浼氶殣寮忓幓鎵?ThemeOverlay.Wuminpy.Effect 浣滅埗绾э紝
-        閭ｄ釜鐖剁骇涓嶅瓨鍦紝鏋勫缓浼氭姤 resource not found銆?    -->
     <style name="ThemeOverlay.Wuminpy.Effect.Glass" parent="" tools:ignore="ResourceName">
         <item name="colorSurface">@color/effect_glass_surface</item>
         <item name="colorSurfaceContainer">@color/effect_glass_container</item>
         <item name="colorSurfaceContainerHigh">@color/effect_glass_container_high</item>
         <item name="colorSurfaceVariant">@color/effect_glass_container</item>
         <item name="colorOutlineVariant">@color/effect_glass_outline</item>
-        <!-- 鑿滃崟/姘旀场蹇呴』鎺ヨ繎涓嶉€忔槑锛氬崐閫忔槑搴曟澘浼氳鑳屽悗鍐呭閫忎笂鏉?-->
         <item name="popupMenuBackground">@drawable/effect_popup_solid</item>
     </style>
 
-    <!-- 楂樺姣旀晥鏋滐細鍚屼竴濂??attr 妲戒綅锛屾崲涓€缁勭函鑹插€笺€?-->
     <style name="ThemeOverlay.Wuminpy.Effect.HighContrast" parent="" tools:ignore="ResourceName">
         <item name="colorSurface">@color/effect_contrast_surface</item>
         <item name="colorSurfaceContainer">@color/effect_contrast_container</item>

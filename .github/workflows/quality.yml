@@ -6,9 +6,9 @@ name: quality
 
 on:
   pull_request:
-    branches: [main]
+    branches: [master, main]
   push:
-    branches: [main]
+    branches: [master, main]
   workflow_dispatch:
 
 concurrency:
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BASE_REF: ${{ github.base_ref || 'main' }}
+  BASE_REF: ${{ github.event.before || github.event.repository.default_branch }}
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
 
 jobs:
@@ -32,6 +32,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 结构、增量规则与门禁自检
+        run: |
+          if [ -n "$GITHUB_BASE_REF" ]; then
+            BASE_REF="origin/$GITHUB_BASE_REF"
+          elif ! git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null; then
+            BASE_REF=origin/HEAD
+          fi
+          python3 -B tools/structure_gate.py
+          python3 -B tools/quality_gate.py --changed --base "$BASE_REF" --github
+          python3 -B tools/test_development_gates.py
+          python3 -B -m unittest discover -s tests/ui -p 'test_*.py'
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,18 +55,19 @@ jobs:
 
       - uses: gradle/actions/wrapper-validation@v4
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
 
       - name: 安装 SDK 平台
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: 准备 gradlew
-        run: chmod +x gradlew
-
-      - name: 增量机器门禁（标准 §5 可自动化条目）
-        run: python3 tools/quality_gate.py --changed --base "origin/$BASE_REF" --github
+      - name: 准备 gradlew 和 CPython 运行时
+        run: |
+          chmod +x gradlew
+          python3 tools/fetch_prefix.py
 
       - name: 桥接测试 harness 自检（不需真机）
         run: python3 tests/bridge/verify.py --self-test
@@ -58,8 +75,8 @@ jobs:
       - name: 桥接性能阈值自检（不需真机）
         run: python3 tests/bridge/check_bench_regression.py --self-test
 
-      - name: detekt 静态检查（含格式规则，基线冻结）
-        run: ./gradlew detekt --console=plain
+      - name: 全量源码与各模块 Kotlin 门禁
+        run: ./gradlew checkSourceQuality --console=plain
 
       - name: Android Lint
         run: ./gradlew :app:lintDebug --console=plain
@@ -67,8 +84,8 @@ jobs:
       - name: 单元测试
         run: ./gradlew testDebugUnitTest --console=plain
 
-      - name: 模块边界与打包策略
-        run: ./gradlew checkRuntimeModularization --console=plain
+      - name: 设计门禁（架构、主题、页面、打包、Release 配置）
+        run: ./gradlew checkDesign --console=plain
 
       - name: 编译 Debug APK
         run: ./gradlew :app:assembleDebug --console=plain
@@ -87,7 +104,7 @@ jobs:
     name: 真机桥接回归（自托管设备）
     runs-on: [self-hosted, android-device]
     needs: gate
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.RUN_DEVICE_TESTS == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.RUN_DEVICE_TESTS == 'true') }}
     timeout-minutes: 45
     defaults:
       run:

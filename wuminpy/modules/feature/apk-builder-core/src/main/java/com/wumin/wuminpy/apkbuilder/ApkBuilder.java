@@ -13,7 +13,7 @@ import java.util.*;
  * ALWAYS_INCLUDE is split into:
  * - STD_LIB_CORE: essential Python stdlib modules (always needed)
  * - Bridge packages: loaded from bridge_packages.json at runtime
- *   (wumin_ui is included only for UI scripts or explicit imports)
+ *   (wumin.ui is included only for UI scripts or explicit imports)
  * - Script @require annotations: parsed by ScriptAnalyzer
  */
 public class ApkBuilder {
@@ -58,10 +58,10 @@ public class ApkBuilder {
         // 1. Core stdlib
         all.addAll(STD_LIB_CORE);
 
-        // 2. Bridge packages from manifest (wumin, plus wumin_ui when needed)
+        // 2. Bridge packages from manifest (wumin, plus wumin.ui when needed)
         all.addAll(ScriptAnalyzer.loadBridgeAlwaysInclude(context, scriptPath));
 
-        // 3. Script @require annotations (e.g. # @require: wumin_ai)
+        // 3. Script @require annotations (e.g. # @require: wumin.ai)
         Set<String> scriptRequires = ScriptAnalyzer.parseRequires(scriptPath);
         if (!scriptRequires.isEmpty()) {
             all.addAll(scriptRequires);

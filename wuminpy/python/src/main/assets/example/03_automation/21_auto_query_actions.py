@@ -1,11 +1,11 @@
-# @require: wumin_auto
+# @require: wumin.auto
 """Selectors, node details and safe gesture patterns."""
 
 import json
 import time
 
-import wumin_auto as auto
-from wumin_auto import AccessibilityUnavailable
+import wumin.auto as auto
+from wumin.auto import AccessibilityUnavailable
 
 
 def describe(node):

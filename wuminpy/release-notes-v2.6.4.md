@@ -1,7 +1,7 @@
 # WuminPy v2.6.4
 
 首个公开版本：Android 上直接写 Python，内置 CPython 3.14 运行时、终端、代码编辑器，
-以及一套声明式 Python UI（`wumin_ui` / `wumin_ui2`）。
+以及一套声明式 Python UI（`wumin.ui` / `wumin_ui2`）。
 
 ## 新增
 

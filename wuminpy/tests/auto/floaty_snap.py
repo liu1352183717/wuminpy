@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 import json, time
-import wumin_ui.floaty as floaty
-import wumin_auto as auto
-from wumin_ui import LinearLayout, TextView
+import wumin.ui.floaty as floaty
+import wumin.auto as auto
+from wumin.ui import LinearLayout, TextView
 
 res = {}
 def build(ctx):

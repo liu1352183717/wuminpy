@@ -2,7 +2,7 @@
 
 import json
 
-from wumin import files
+from wumin.util import files
 
 
 manifest = {

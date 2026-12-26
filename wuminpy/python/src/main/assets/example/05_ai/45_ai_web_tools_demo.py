@@ -1,6 +1,6 @@
 """Demonstrate AI web search and fetch helpers."""
 
-from wumin_ai.tools.web_helpers import web_fetch, web_search
+from wumin.ai.tools.web_helpers import web_fetch, web_search
 
 
 def main():

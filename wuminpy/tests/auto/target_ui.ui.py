@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """无障碍测试靶子：固定文字/按钮/输入框，点击写标记文件。"""
-from wumin_ui.app import App
-from wumin_ui.layouts import VStack
-from wumin_ui.widgets import Text, Button, EditText, Switch
+from wumin.ui.app import App
+from wumin.ui.layouts import VStack
+from wumin.ui.widgets import Text, Button, EditText, Switch
 
 MARK = "/sdcard/PYScripts/auto_click_ok.txt"
 

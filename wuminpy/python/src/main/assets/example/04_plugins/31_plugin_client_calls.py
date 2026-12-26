@@ -1,7 +1,7 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Call another plugin with clear timeout/error handling."""
 
-from wumin_plugin import call_plugin, load_plugin
+from wumin.plugin import call_plugin, load_plugin
 
 
 PLUGIN_ID = "com.example.sysinfo"

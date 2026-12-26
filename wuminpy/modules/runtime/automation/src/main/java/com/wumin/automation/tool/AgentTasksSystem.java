@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -70,7 +71,7 @@ final class AgentTasksSystem {
     }
 
     static JSONObject appsList(Context context, JSONObject a) throws Exception {
-        String query = a.optString("query", "").toLowerCase();
+        String query = a.optString("query", "").toLowerCase(Locale.ROOT);
         int limit = Math.min(300, Math.max(1, a.optInt("limit", 100)));
         PackageManager pm = context.getPackageManager();
         Intent intent = new Intent(Intent.ACTION_MAIN);
@@ -83,8 +84,8 @@ final class AgentTasksSystem {
             CharSequence labelCs = ri.loadLabel(pm);
             String label = labelCs == null ? pkg : labelCs.toString();
             if (!query.isEmpty()
-                    && !label.toLowerCase().contains(query)
-                    && !pkg.toLowerCase().contains(query)) {
+                    && !label.toLowerCase(Locale.ROOT).contains(query)
+                    && !pkg.toLowerCase(Locale.ROOT).contains(query)) {
                 continue;
             }
             rows.add(new String[]{label, pkg});

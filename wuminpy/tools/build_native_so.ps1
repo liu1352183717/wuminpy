@@ -1,8 +1,8 @@
-﻿# 用 NDK 交叉编译 libwuminpy.so（arm64-v8a），配置对齐 python/src/main/c/CMakeLists.txt
+# 用 NDK 交叉编译 libwuminpy.so（arm64-v8a），配置对齐 python/src/main/c/CMakeLists.txt
 #
 # 说明：Gradle 不编译 C++，改过 python/src/main/c/ 之后必须重编本库。
 # 本脚本用于在 Windows 主机上用 NDK 交叉编译；设备/ Linux 上请按
-# docs/java-py-bridge.md 用 cmake 构建。
+# docs/archive/java-py-bridge.md 用 cmake 构建。
 #
 # 用法：
 #   powershell -File tools/build_native_so.ps1
@@ -55,7 +55,15 @@ $Includes = @('-I', $Src)
 foreach ($sub in @('core', 'convert', 'invoke', 'javabridge', 'runtime')) {
     $Includes += @('-I', (Join-Path $Src $sub))
 }
+$MapFile = Join-Path $Src 'wuminpy.map'
+if (-not (Test-Path $MapFile)) {
+    $MapFile = Join-Path $Root 'python\src\main\c\wuminpy.map'
+}
+if (-not (Test-Path $MapFile)) { throw "找不到导出符号表: $MapFile" }
 $Flags  = @($Target, '-O3', '-flto=full', '-fPIC', '-fvisibility=hidden',
+            '-g0', '-fno-ident', '-ffunction-sections', '-fdata-sections',
+            "-ffile-prefix-map=$Src=wuminpy",
+            "-ffile-prefix-map=$PythonInclude=python",
             '-D_FORTIFY_SOURCE=2', '-fstack-protector-strong',
             '-Wformat', '-Wformat-security', '-I', $PythonInclude) + $Includes
 if (-not $Release) {
@@ -66,7 +74,7 @@ Write-Host ("诊断接口: " + $(if ($Release) { "OFF (Release)" } else { "ON (D
 $OutDir = Join-Path $env:TEMP ('wuminpy_so_' + (Get-Date -Format 'HHmmss'))
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$cppFiles = @('core/common.cpp','core/object_registry.cpp',
+$cppFiles = @('core/common.cpp',
               'convert/type_converter.cpp','convert/type_converter_primitive.cpp',
               'convert/type_converter_array.cpp','convert/type_converter_collection.cpp',
               'core/exception_handler.cpp','core/method_resolver.cpp',
@@ -77,9 +85,9 @@ $cppFiles = @('core/common.cpp','core/object_registry.cpp',
               'javabridge/javabridge_subclass.cpp','javabridge/javabridge_introspect.cpp',
               'javabridge/javabridge_batch.cpp','javabridge/javabridge_array.cpp',
               'javabridge/javabridge_diag.cpp','javabridge/javabridge_callback.cpp',
-              'runtime/wuminpy.cpp','runtime/wuminpy_runner.cpp','runtime/wuminpy_stdio.cpp',
+              'runtime/wuminpy.cpp','runtime/wuminpy_vm.cpp','runtime/wuminpy_runner.cpp','runtime/wuminpy_stdio.cpp',
               'runtime/wuminpy_security.cpp','runtime/wuminpy_scripts.cpp')
-$cFiles   = @('bridge.c','jtypes.c','proxy.c','javaerror.c')
+$cFiles   = @('bridge.c','jtypes.c','proxy.c','javaerror.c','runtime.c','_debugger.c','java_imports.c')
 
 Write-Host "源码: $Src"
 Write-Host "NDK : $Ndk"
@@ -107,6 +115,8 @@ $so = Join-Path $OutDir 'libwuminpy.so'
 $linkFlags = @($Target, '-O3', '-flto=full', '-fPIC', '-shared', '-o', $so) + $objs + @(
     '-L', $PythonLibDir, '-lpython3.14', '-llog', '-ldl', '-lm',
     '-Wl,-z,relro', '-Wl,-z,now', '-Wl,-z,noexecstack',
+    '-Wl,--gc-sections', '-Wl,--exclude-libs,ALL', '-Wl,--build-id=none',
+    "-Wl,--version-script=$MapFile",
     '-Wl,--no-undefined', '-Wl,-soname,libwuminpy.so')
 $out = & $clangPP @linkFlags 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -116,7 +126,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ("  链接 OK: {0:N0} bytes" -f (Get-Item $so).Length)
 
 if (-not $NoStrip -and (Test-Path $stripExe)) {
-    & $stripExe --strip-unneeded $so
+    & $stripExe --strip-unneeded --remove-section=.comment $so
     Write-Host ("  strip 后: {0:N0} bytes" -f (Get-Item $so).Length)
 }
 
@@ -130,7 +140,7 @@ if ($OutputSo) {
     Copy-Item $dest "$dest.bak_$(Get-Date -Format 'yyyyMMdd_HHmmss')" -Force
     Copy-Item $so $dest -Force
     Write-Host "已安装到: $dest（原文件已备份 .bak_*）"
-    Write-Host '下一步: 重打 APK 并安装，或按 docs/java-py-bridge.md 在设备上构建'
+    Write-Host '下一步: 重打 APK 并安装，或按 docs/archive/java-py-bridge.md 在设备上构建'
 } else {
     Write-Host ""
     Write-Host "产物: $so"

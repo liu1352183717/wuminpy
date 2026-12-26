@@ -7,7 +7,7 @@
 import re
 import time
 
-import wumin_auto as auto
+import wumin.auto as auto
 
 DRY_RUN = True
 MAX_ITEMS = 5

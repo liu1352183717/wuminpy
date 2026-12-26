@@ -1,366 +1,219 @@
-// DebuggerController.kt — coordinates DAP client, breakpoints, and editor UI
+// DebuggerController.kt — editor adapter over the shared DebugSessionManager.
 package com.wumin.codeeditor.debug
 
 import android.os.Handler
 import android.os.Looper
+import com.wumin.core.debug.DapClient
+import com.wumin.core.debug.DebugSessionManager
+import com.wumin.core.debug.StackFrame
+import com.wumin.core.debug.Variable
 import com.wumin.logger.AppLog
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.concurrent.CompletableFuture
 
-data class Variable(
-    val name: String,
-    val value: String,
-    val type: String?,
-    val variablesReference: Int
-)
-
-data class StackFrame(
-    val id: Int,
-    val name: String,
-    val sourcePath: String?,
-    val line: Int
-)
-
-data class Scope(
-    val name: String,
-    val variablesReference: Int
-)
-
+/**
+ * Thin adapter used by EditorActivity/DebuggerPanel. All session state, DAP transport,
+ * breakpoint storage and agent-facing operations live in [DebugSessionManager].
+ */
 class DebuggerController(
     private val scriptRunner: (filePath: String, isDebug: Boolean) -> String,
     private val scriptStopper: (scriptId: String) -> Unit
 ) {
-    val dapClient = DapClient()
-    private val breakpoints = mutableMapOf<String, MutableSet<Int>>()
+    private val manager = DebugSessionManager.getInstance()
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var currentScriptId: String? = null
-    private var pollConnectJob: Thread? = null
 
-    var isDebugging: Boolean = false
-        private set
-    @Volatile var currentThreadId: Int = 0
-        private set
+    @Volatile private var currentScriptId: String? = null
+
+    val isDebugging: Boolean
+        get() = currentScriptId?.let { manager.isActive(it) } ?: false
+
+    val currentThreadId: Int
+        get() = currentScriptId?.let { manager.currentThreadId(it) } ?: 0
 
     var onStateChanged: ((DapClient.State) -> Unit)? = null
     var onStoppedAtLine: ((line: Int, filePath: String) -> Unit)? = null
     var onVariablesReceived: ((List<Variable>) -> Unit)? = null
     var onStackTraceReceived: ((List<StackFrame>) -> Unit)? = null
     var onDebugOutput: ((text: String, isError: Boolean) -> Unit)? = null
+    var onBreakpointsChanged: (() -> Unit)? = null
     var onDebugEnded: (() -> Unit)? = null
 
-    fun startDebug(filePath: String) {
-        if (isDebugging) return
-        if (!breakpoints.containsKey(filePath)) {
-            breakpoints[filePath] = mutableSetOf()
+    private val sessionListener = object : DebugSessionManager.Listener {
+        override fun onBreakpointsChanged(filePath: String) {
+            onBreakpointsChanged?.invoke()
         }
 
-        dapClient.onStateChanged = { state ->
-            mainHandler.post {
-                when (state) {
-                    DapClient.State.TERMINATED -> {
-                        isDebugging = false
-                        onDebugEnded?.invoke()
-                    }
-                    else -> {}
-                }
-                onStateChanged?.invoke(state)
+        override fun onStateChanged(taskId: String, state: DebugSessionManager.State) {
+            if (taskId != currentScriptId) return
+            val mapped = when (state) {
+                DebugSessionManager.State.PENDING,
+                DebugSessionManager.State.WAITING_ENDPOINT,
+                DebugSessionManager.State.CONNECTING,
+                DebugSessionManager.State.HANDSHAKING -> DapClient.State.CONNECTING
+                DebugSessionManager.State.RUNNING -> DapClient.State.RUNNING
+                DebugSessionManager.State.STOPPED -> DapClient.State.STOPPED
+                DebugSessionManager.State.TERMINATED,
+                DebugSessionManager.State.FAILED -> DapClient.State.TERMINATED
             }
+            onStateChanged?.invoke(mapped)
         }
 
-        dapClient.onStopped = { reason, threadId, _ ->
-            currentThreadId = threadId
+        @Suppress("TooGenericExceptionCaught")
+        override fun onStopped(taskId: String, reason: String, threadId: Int, allThreadsStopped: Boolean) {
+            if (taskId != currentScriptId) return
             AppLog.i(TAG, "onStopped: reason=$reason threadId=$threadId")
-            // Run DAP requests on background thread — this callback is invoked on main thread
             Thread {
-                dapClient.stackTrace(threadId).thenAccept { resp ->
-                    val body = resp.optJSONObject("body") ?: return@thenAccept
-                    val frames = body.optJSONArray("stackFrames") ?: return@thenAccept
-                    if (frames.length() > 0) {
-                        val topFrame = frames.getJSONObject(0)
-                        val source = topFrame.optJSONObject("source")
-                        val line = topFrame.optInt("line", 0)
-                        val path = source?.optString("path", "") ?: ""
-                        AppLog.i(TAG, "Stack top: $path:$line ${topFrame.optString("name", "?")}")
-                        mainHandler.post {
-                            onStoppedAtLine?.invoke(line, path)
+                try {
+                    val frames = manager.fetchStackFrames(taskId, threadId, FETCH_TIMEOUT_MS)
+                    if (frames.isEmpty()) return@Thread
+                    val top = frames[0]
+                    AppLog.i(TAG, "Stack top: ${top.sourcePath ?: ""}:${top.line} ${top.name}")
+                    mainHandler.post {
+                        if (taskId == currentScriptId) {
+                            onStoppedAtLine?.invoke(top.line, top.sourcePath ?: "")
                         }
-                        val frameId = topFrame.optInt("id", 0)
-                        refreshVariables(frameId)
                     }
-                }
-                dapClient.threads().thenAccept { resp ->
-                    val body = resp.optJSONObject("body") ?: return@thenAccept
-                    val threads = body.optJSONArray("threads")
-                    AppLog.d(TAG, "Threads: ${threads?.length() ?: 0}")
+                    fetchVariablesInto(taskId, top.id)
+                    try {
+                        manager.fetchThreads(taskId, FETCH_TIMEOUT_MS)
+                    } catch (e: Exception) {
+                        AppLog.w(TAG, "fetchThreads after stop failed: ${e.message}", e)
+                    }
+                } catch (e: Exception) {
+                    AppLog.e(TAG, "onStopped stack fetch failed: ${e.message}", e)
                 }
             }.start()
         }
 
-        dapClient.onOutput = { text, category ->
-            mainHandler.post {
-                onDebugOutput?.invoke(text, category == "stderr")
-            }
+        override fun onContinued(taskId: String) {
+            if (taskId == currentScriptId) onStoppedAtLine?.invoke(-1, "")
         }
 
-        dapClient.onContinued = {
-            mainHandler.post {
-                onStoppedAtLine?.invoke(-1, "") // -1 = clear highlight
-            }
+        override fun onOutput(taskId: String, text: String, isError: Boolean) {
+            if (taskId == currentScriptId) onDebugOutput?.invoke(text, isError)
         }
 
-        dapClient.onTerminated = {
-            mainHandler.post {
-                isDebugging = false
+        override fun onTerminated(taskId: String, error: String?) {
+            if (taskId != currentScriptId) return
+            currentScriptId = null
+            if (error != null) {
+                onDebugOutput?.invoke(error, true)
+                // The script is blocked waiting for a debugger that will never attach.
+                scriptStopper(taskId)
+            }
+            onDebugEnded?.invoke()
+        }
+    }
+
+    init {
+        manager.addListener(sessionListener)
+    }
+
+    fun startDebug(filePath: String) {
+        synchronized(this) {
+            if (isDebugging) return
+            val id = scriptRunner(filePath, true)
+            if (id.isNullOrBlank()) {
+                onDebugEnded?.invoke()
+                return
+            }
+            currentScriptId = id
+            try {
+                manager.openSession(id, filePath)
+            } catch (e: Exception) {
+                currentScriptId = null
+                onDebugOutput?.invoke("无法启动调试会话: ${e.message}", true)
+                scriptStopper(id)
                 onDebugEnded?.invoke()
             }
         }
-
-        // Start the Python script with isDebug=true
-        currentScriptId = scriptRunner(filePath, true)
-        isDebugging = true
-
-        // Poll for debugpy port, then connect and go through DAP handshake
-        startPollConnect(filePath)
     }
 
     fun stopDebug() {
-        pollConnectJob?.interrupt()
-        pollConnectJob = null
-        Thread {
-            try { dapClient.disconnect() } catch (_: Exception) {}
-        }.start()
-        currentScriptId?.let { scriptStopper(it) }
+        val id = currentScriptId ?: return
         currentScriptId = null
-        isDebugging = false
+        manager.stopSession(id)
+        scriptStopper(id)
         onDebugEnded?.invoke()
     }
 
-    // All DAP network I/O must run off the main thread
-    fun continue_() { step("continue") { dapClient.continue_(currentThreadId) } }
-    fun stepOver()  { step("next")     { dapClient.next(currentThreadId) } }
-    fun stepInto()  { step("stepIn")   { dapClient.stepIn(currentThreadId) } }
-    fun stepOut()   { step("stepOut")  { dapClient.stepOut(currentThreadId) } }
+    @Suppress("FunctionNaming")
+    fun continue_() = step("continue")
+    fun stepOver() = step("next")
+    fun stepInto() = step("stepIn")
+    fun stepOut() = step("stepOut")
 
-    private fun step(name: String, action: () -> CompletableFuture<JSONObject>) {
+    private fun step(command: String) {
+        val id = currentScriptId ?: return
         val tid = currentThreadId
         Thread {
             try {
-                AppLog.d(TAG, "$name: sending, threadId=$tid")
-                action().get(10, java.util.concurrent.TimeUnit.SECONDS)
-                AppLog.d(TAG, "$name: OK")
+                AppLog.d(TAG, "$command: sending, threadId=$tid")
+                manager.control(id, command, tid, CONTROL_TIMEOUT_MS)
+                AppLog.d(TAG, "$command: OK")
             } catch (e: Exception) {
-                AppLog.e(TAG, "$name: failed: ${e.message}", e)
+                AppLog.e(TAG, "$command failed: ${e.message}", e)
             }
         }.start()
     }
 
     fun addBreakpoint(filePath: String, line: Int) {
-        val set = breakpoints.getOrPut(filePath) { mutableSetOf() }
-        set.add(line)
-        if (isDebugging) {
-            syncBreakpoints(filePath)
-        }
+        manager.addBreakpoint(filePath, line)
     }
 
     fun removeBreakpoint(filePath: String, line: Int) {
-        breakpoints[filePath]?.remove(line)
-        if (isDebugging) {
-            syncBreakpoints(filePath)
-        }
+        manager.removeBreakpoint(filePath, line)
     }
 
-    fun getBreakpoints(filePath: String): Set<Int> {
-        return breakpoints[filePath]?.toSet() ?: emptySet()
-    }
+    fun getBreakpoints(filePath: String): Set<Int> = manager.getBreakpoints(filePath)
 
     fun clearAllBreakpoints(filePath: String?) {
-        if (filePath != null) {
-            breakpoints[filePath]?.clear()
-            if (isDebugging) syncBreakpoints(filePath)
-        } else {
-            breakpoints.clear()
-        }
+        manager.clearBreakpoints(filePath)
     }
 
     fun refreshVariables(frameId: Int) {
-        dapClient.scopes(frameId).thenAccept { resp ->
-            val body = resp.optJSONObject("body") ?: return@thenAccept
-            val scopesArr = body.optJSONArray("scopes") ?: return@thenAccept
-            val scopes = (0 until scopesArr.length()).map { scopesArr.getJSONObject(it) }
-            AppLog.d(TAG, "Scopes: ${scopes.map { it.optString("name") }}")
-            // Fetch variables from all scopes (Locals + Globals)
-            val targetScopes = scopes.filter {
-                val name = it.optString("name")
-                name == "Locals" || name == "Globals" || name == "Local"
+        val id = currentScriptId ?: return
+        Thread {
+            try {
+                fetchVariablesInto(id, frameId)
+            } catch (e: Exception) {
+                AppLog.e(TAG, "refreshVariables failed: ${e.message}", e)
             }
-            if (targetScopes.isEmpty()) return@thenAccept
-
-            val allVars = mutableListOf<Variable>()
-            var remaining = targetScopes.size
-            for (scope in targetScopes) {
-                val scopeName = scope.optString("name")
-                val vr = scope.optInt("variablesReference", 0)
-                if (vr <= 0) {
-                    remaining--
-                    if (remaining == 0) postVariables(allVars)
-                    continue
-                }
-                dapClient.variables(vr).thenAccept { varsResp ->
-                    val varsBody = varsResp.optJSONObject("body")
-                    val varsArray = varsBody?.optJSONArray("variables")
-                    if (varsArray != null) {
-                        // Add scope header
-                        allVars.add(Variable("── $scopeName ──", "", null, 0))
-                        for (i in 0 until varsArray.length()) {
-                            val v = varsArray.getJSONObject(i)
-                            allVars.add(Variable(
-                                name = v.optString("name", "?"),
-                                value = v.optString("value", ""),
-                                type = v.optString("type", null),
-                                variablesReference = v.optInt("variablesReference", 0)
-                            ))
-                        }
-                    }
-                    remaining--
-                    if (remaining == 0) postVariables(allVars)
-                }.exceptionally { ex ->
-                    AppLog.e(TAG, "Failed to get variables for $scopeName: ${ex.message}")
-                    remaining--
-                    if (remaining == 0) postVariables(allVars)
-                    null
-                }
-            }
-        }.exceptionally { ex ->
-            AppLog.e(TAG, "Failed to get scopes: ${ex.message}")
-            null
-        }
+        }.start()
     }
 
-    private fun postVariables(vars: List<Variable>) {
-        mainHandler.post { onVariablesReceived?.invoke(vars) }
+    private fun fetchVariablesInto(taskId: String, frameId: Int) {
+        try {
+            val vars = manager.fetchVariables(taskId, frameId, FETCH_TIMEOUT_MS)
+            mainHandler.post {
+                if (taskId == currentScriptId) onVariablesReceived?.invoke(vars)
+            }
+        } catch (e: Exception) {
+            AppLog.e(TAG, "fetchVariables failed: ${e.message}", e)
+        }
     }
 
     fun refreshStackTrace(threadId: Int = currentThreadId) {
+        val id = currentScriptId ?: return
+        val tid = if (threadId > 0) threadId else currentThreadId
         Thread {
-            dapClient.stackTrace(threadId).thenAccept { resp ->
-                val body = resp.optJSONObject("body") ?: return@thenAccept
-                val frames = body.optJSONArray("stackFrames") ?: return@thenAccept
-                val result = mutableListOf<StackFrame>()
-                for (i in 0 until frames.length()) {
-                    val f = frames.getJSONObject(i)
-                    result.add(StackFrame(
-                        id = f.optInt("id", 0),
-                        name = f.optString("name", "?"),
-                        sourcePath = f.optJSONObject("source")?.optString("path"),
-                        line = f.optInt("line", 0)
-                    ))
-                }
-                mainHandler.post { onStackTraceReceived?.invoke(result) }
-            }
-        }.start()
-    }
-
-    private fun syncBreakpoints(filePath: String) {
-        val lines = breakpoints[filePath]?.toList() ?: emptyList()
-        Thread {
-            dapClient.setBreakpoints(filePath, lines)
-        }.start()
-    }
-
-    private fun startPollConnect(filePath: String) {
-        pollConnectJob = Thread {
             try {
-                // Wait a moment for debugpy Python init to finish
-                AppLog.d(TAG, "Waiting 500ms for debugpy startup...")
-                Thread.sleep(500)
-
-                var handshakeDone = false
-                for (i in 0 until 15) {
-                    if (Thread.interrupted()) return@Thread
-                    AppLog.d(TAG, "DAP connect attempt ${i + 1}/15, current state=${dapClient.state}")
-                    try {
-                        // Force state reset for retry (defense against stale main-thread posts)
-                        dapClient.state = DapClient.State.DISCONNECTED
-                        dapClient.connect()
-
-                        var waits = 0
-                        while (dapClient.state != DapClient.State.INITIALIZED && waits < 50) {
-                            Thread.sleep(100)
-                            waits++
-                        }
-                        AppLog.d(TAG, "After connect: state=${dapClient.state} (waited ${waits * 100}ms)")
-
-                        if (dapClient.state != DapClient.State.INITIALIZED) {
-                            AppLog.w(TAG, "connect() did not reach INITIALIZED, retrying")
-                            dapClient.release()
-                            dapClient.state = DapClient.State.DISCONNECTED
-                            Thread.sleep(500)
-                            continue
-                        }
-
-                        AppLog.d(TAG, "Sending initialize...")
-                        dapClient.initialize().get(10, java.util.concurrent.TimeUnit.SECONDS)
-                        AppLog.d(TAG, "initialize OK, waiting for initialized...")
-                        var waitInit = 0
-                        while (!dapClient.isInitialized && waitInit < 30) {
-                            Thread.sleep(200)
-                            waitInit++
-                        }
-                        AppLog.d(TAG, "initialized=${dapClient.isInitialized}, sending attach (no-wait)...")
-                        // Fire-and-forget: debugpy's attach may not respond in listen+wait_for_client mode.
-                        // configurationDone is what actually unblocks wait_for_client().
-                        dapClient.attachNoWait()
-                        Thread.sleep(300)
-
-                        for ((path, lines) in breakpoints) {
-                            if (lines.isNotEmpty()) {
-                                AppLog.d(TAG, "Setting ${lines.size} breakpoints for $path")
-                                dapClient.setBreakpoints(path, lines.toList()).get()
-                            }
-                        }
-
-                        AppLog.d(TAG, "Sending configurationDone...")
-                        dapClient.configurationDone().get()
-                        // Transition to RUNNING — script is now executing
-                        mainHandler.post {
-                            dapClient.state = DapClient.State.RUNNING
-                            dapClient.onStateChanged?.invoke(DapClient.State.RUNNING)
-                        }
-                        handshakeDone = true
-                        AppLog.i(TAG, "DAP handshake complete, script executing")
-                        break
-                    } catch (e: Exception) {
-                        AppLog.e(TAG, "DAP attempt ${i + 1} failed: ${e.message}", e)
-                        dapClient.release()
-                        dapClient.state = DapClient.State.DISCONNECTED
-                        Thread.sleep(500)
-                    }
-                }
-                if (!handshakeDone) {
-                    AppLog.e(TAG, "DAP handshake failed after 15 retries")
-                    mainHandler.post { stopDebug() }
+                val frames = manager.fetchStackFrames(id, tid, FETCH_TIMEOUT_MS)
+                mainHandler.post {
+                    if (id == currentScriptId) onStackTraceReceived?.invoke(frames)
                 }
             } catch (e: Exception) {
-                AppLog.e(TAG, "DAP connection failed: ${e.message}")
-                mainHandler.post { stopDebug() }
+                AppLog.e(TAG, "refreshStackTrace failed: ${e.message}", e)
             }
-        }.apply {
-            name = "dap-connect"
-            isDaemon = true
-            start()
-        }
+        }.start()
     }
 
     fun release() {
-        pollConnectJob?.interrupt()
-        pollConnectJob = null
-        dapClient.release()
-        breakpoints.clear()
-        isDebugging = false
+        if (currentScriptId != null) stopDebug()
+        manager.removeListener(sessionListener)
     }
 
     companion object {
         private const val TAG = "DebuggerController"
+        private const val FETCH_TIMEOUT_MS = 5_000L
+        private const val CONTROL_TIMEOUT_MS = 10_000L
     }
 }

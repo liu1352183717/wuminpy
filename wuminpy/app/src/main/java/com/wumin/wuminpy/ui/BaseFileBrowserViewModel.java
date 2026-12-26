@@ -4,6 +4,8 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.FileObserver;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -17,6 +19,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 文件浏览器 ViewModel 基类。
@@ -36,8 +42,25 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
     private final File rootPath;
     private FileObserver fileObserver;
 
-    private int currentSortMode = SORT_NAME;
-    private int currentSortOrder = SORT_ASCENDING;
+    /** 单线程顺序加载：目录切换与文件事件不会并发扫描或乱序覆盖结果。 */
+    private final ExecutorService loader = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "FileBrowser-load");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AtomicInteger loadGeneration = new AtomicInteger();
+    private volatile boolean loading;
+    private volatile boolean cleared;
+    private final Runnable reloadRunnable = () -> {
+        if (cleared || loading) return;
+        File path = currentPath;
+        if (path != null && fileObserver != null) loadFiles(path);
+    };
+    private static final long OBSERVER_DEBOUNCE_MS = 150L;
+
+    private volatile int currentSortMode = SORT_NAME;
+    private volatile int currentSortOrder = SORT_ASCENDING;
     private final SharedPreferences prefs;
 
     private static final String KEY_SORT_MODE = "sort_mode";
@@ -94,49 +117,83 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
     }
 
     public void loadFiles(File directory) {
-        if (!directory.exists() || !directory.isDirectory()) {
+        final int generation = loadGeneration.incrementAndGet();
+        if (cleared) return;
+        // Stop the old directory observer before scanning the next target;
+        // otherwise an in-flight event from A can reload A and cancel B.
+        stopObserving();
+        loading = false;
+        if (directory == null || !directory.exists() || !directory.isDirectory()) {
             files.postValue(Collections.emptyList());
             return;
         }
-        new Thread(() -> {
-            File[] children = directory.listFiles();
-            List<FileItem> itemList = new ArrayList<>();
-            if (children != null) {
-                for (File file : children) {
-                    boolean isDir = file.isDirectory();
-                    int iconRes = isDir ? R.drawable.ic_folder : R.drawable.ic_file;
-                    long size = isDir ? 0 : file.length();
-                    long lastModified = file.lastModified();
-                    itemList.add(new FileItem(file.getName(), file.getAbsolutePath(),
-                            isDir, iconRes, size, lastModified));
-                }
-                Collections.sort(itemList, (o1, o2) -> {
-                    if (o1.isDirectory() && !o2.isDirectory()) return -1;
-                    if (!o1.isDirectory() && o2.isDirectory()) return 1;
-                    int cmp;
-                    switch (currentSortMode) {
-                        case SORT_SIZE:  cmp = Long.compare(o1.getSize(), o2.getSize()); break;
-                        case SORT_DATE:  cmp = Long.compare(o1.getLastModified(), o2.getLastModified()); break;
-                        default:         cmp = o1.getName().compareToIgnoreCase(o2.getName()); break;
+        loading = true;
+        final int sortMode = currentSortMode;
+        final int sortOrder = currentSortOrder;
+        try {
+            loader.execute(() -> {
+                if (cleared || generation != loadGeneration.get()) return;
+                File[] children = directory.listFiles();
+                List<FileItem> itemList = new ArrayList<>();
+                if (children != null) {
+                    for (File file : children) {
+                        boolean isDir = file.isDirectory();
+                        int iconRes = isDir ? R.drawable.ic_folder : R.drawable.ic_file;
+                        long size = isDir ? 0 : file.length();
+                        long lastModified = file.lastModified();
+                        itemList.add(new FileItem(file.getName(), file.getAbsolutePath(),
+                                isDir, iconRes, size, lastModified));
                     }
-                    return currentSortOrder == SORT_DESCENDING ? -cmp : cmp;
+                    Collections.sort(itemList, (o1, o2) -> {
+                        if (o1.isDirectory() && !o2.isDirectory()) return -1;
+                        if (!o1.isDirectory() && o2.isDirectory()) return 1;
+                        int cmp;
+                        switch (sortMode) {
+                            case SORT_SIZE:  cmp = Long.compare(o1.getSize(), o2.getSize()); break;
+                            case SORT_DATE:  cmp = Long.compare(o1.getLastModified(), o2.getLastModified()); break;
+                            default:         cmp = o1.getName().compareToIgnoreCase(o2.getName()); break;
+                        }
+                        return sortOrder == SORT_DESCENDING ? -cmp : cmp;
+                    });
+                }
+                if (cleared || generation != loadGeneration.get()) return;
+                final List<FileItem> result = itemList;
+                mainHandler.post(() -> {
+                    if (cleared || generation != loadGeneration.get()) return;
+                    files.setValue(result);
+                    currentPath = directory;
+                    currentPathLiveData.setValue(directory);
+                    loading = false;
+                    setupFileObserver(directory);
                 });
-            }
-            files.postValue(itemList);
-            currentPath = directory;
-            currentPathLiveData.postValue(directory);
-            setupFileObserver(directory);
-        }).start();
+            });
+        } catch (RejectedExecutionException ignored) {
+            // ViewModel was cleared between the generation check and execute().
+        }
+    }
+
+    private void stopObserving() {
+        mainHandler.removeCallbacks(reloadRunnable);
+        if (fileObserver != null) {
+            fileObserver.stopWatching();
+            fileObserver = null;
+        }
     }
 
     private void setupFileObserver(File directory) {
+        if (cleared) return;
         if (fileObserver != null) fileObserver.stopWatching();
         fileObserver = new FileObserver(directory.getAbsolutePath()) {
             @Override
             public void onEvent(int event, String path) {
+                if (cleared || loading) return;
                 int mask = FileObserver.CREATE | FileObserver.DELETE
                          | FileObserver.MOVED_FROM | FileObserver.MOVED_TO;
-                if ((event & mask) != 0) loadFiles(directory);
+                if ((event & mask) != 0 && !cleared) {
+                    // 批量文件操作会连续触发事件，合并为一次重载。
+                    mainHandler.removeCallbacks(reloadRunnable);
+                    mainHandler.postDelayed(reloadRunnable, OBSERVER_DEBOUNCE_MS);
+                }
             }
         };
         fileObserver.startWatching();
@@ -160,6 +217,10 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         super.onCleared();
-        if (fileObserver != null) fileObserver.stopWatching();
+        cleared = true;
+        loadGeneration.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
+        stopObserving();
+        loader.shutdownNow();
     }
 }

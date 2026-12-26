@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="?attr/colorSurfaceContainerLow"
     tools:context=".ui.example.SlideshowFragment"
     tools:ignore="ResourceName">
 
@@ -13,26 +13,26 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!--
+            顶部路径栏：与首页共用 ThemeCard 语言（surface 底、24dp 圆角、1dp outlineVariant 描边、无阴影）。
+            页面身份只由 MainActivity 顶栏承担，这里不加大标题。
+        -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Wuminpy.ThemeCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="10dp"
-            app:cardBackgroundColor="@android:color/transparent"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="@dimen/space_12"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="@dimen/space_8">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="52dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp">
+                android:paddingStart="@dimen/space_12"
+                android:paddingEnd="@dimen/space_8">
 
                 <TextView
                     android:id="@+id/textViewCurrentPath"
@@ -41,19 +41,20 @@
                     android:layout_weight="1"
                     android:ellipsize="start"
                     android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp"
                     tools:text="/storage/emulated/0/PYScripts/example" />
 
+                <!-- 48dp 热区，对齐 §2.4 的触控下限；icon 24dp，padding 12dp -->
                 <ImageButton
                     android:id="@+id/buttonSort"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="排序"
-                    android:padding="10dp"
+                    android:padding="@dimen/space_12"
                     android:src="@drawable/ic_sort"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    app:tint="?attr/colorPrimary" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -63,16 +64,42 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerview_transform"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="16dp"
-                app:layoutManager="LinearLayoutManager"
-                tools:listitem="@layout/item_file_row" />
+                android:layout_height="match_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recyclerview_transform"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingStart="20dp"
+                    android:paddingTop="@dimen/space_4"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="@dimen/space_16"
+                    app:layoutManager="LinearLayoutManager"
+                    tools:listitem="@layout/item_file_row" />
+
+                <!-- 空目录空态：列表数据为空时由 SlideshowFragment 切换显示 -->
+                <LinearLayout
+                    android:id="@+id/empty_view"
+                    style="@style/Widget.Wuminpy.EmptyState"
+                    android:layout_gravity="center"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        style="@style/Widget.Wuminpy.EmptyStateIcon"
+                        android:src="@drawable/ic_folder" />
+
+                    <TextView
+                        style="@style/Widget.Wuminpy.EmptyStateTitle"
+                        android:text="暂无示例文件" />
+
+                    <TextView
+                        style="@style/Widget.Wuminpy.EmptyStateDesc"
+                        android:text="内置示例目录暂为空" />
+                </LinearLayout>
+            </FrameLayout>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

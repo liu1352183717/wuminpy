@@ -3,9 +3,9 @@
 import json
 import time
 
-from wumin_ui.app import App
-from wumin_ui.layouts import VStack
-from wumin_ui.widgets import Text, Button
+from wumin.ui.app import App
+from wumin.ui.layouts import VStack
+from wumin.ui.widgets import Text, Button
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
 

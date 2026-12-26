@@ -6,6 +6,9 @@
         android:id="@+id/other_popup_build"
         android:title="打包单文件" />
     <item
+        android:id="@+id/other_popup_run_preview"
+        android:title="运行预览" />
+    <item
         android:id="@+id/other_popup_search_java"
         android:title="搜索Java包/类" />
     <item

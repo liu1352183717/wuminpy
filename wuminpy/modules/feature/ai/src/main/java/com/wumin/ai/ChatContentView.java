@@ -2,7 +2,6 @@ package com.wumin.ai;
 
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import com.wumin.logger.AppLog;
@@ -58,6 +57,8 @@ public class ChatContentView extends LinearLayout {
     private ScriptRuntime scriptRuntime;
     private PythonNavigation pythonNavigation;
     private FloatingChatView floatingParent;
+    // 弹层统一使用叠好主题的 Context；在构造器调用的 init() 首行赋值
+    private Context themedContext;
     // 观察者（用于 LiveData）
     private final Observer<ChatEvent> chatEventObserver = this::onChatEvent;
     // 主线程 Handler
@@ -85,7 +86,7 @@ public class ChatContentView extends LinearLayout {
     }
 
     private void init(Context context) {
-        Context themedContext = com.wumin.core.ui.ThemedContext.wrap(context);
+        themedContext = com.wumin.core.ui.ThemedContext.wrap(context);
         LayoutInflater.from(themedContext).inflate(R.layout.activity_ai_chat, this, true);
 
         recyclerChat = findViewById(R.id.recycler_chat);
@@ -219,8 +220,9 @@ public class ChatContentView extends LinearLayout {
         }
 
         String agentPath = new File(getContext().getFilesDir(),
-                "usr/lib/python3.14/wumin_ai/ai_agent.py").getAbsolutePath();
-        if (!new File(agentPath).exists()) {
+                "usr/lib/python3.14/wumin/ai/ai_agent.py").getAbsolutePath();
+        if (!new File(agentPath).isFile()) agentPath += "c";
+        if (!new File(agentPath).isFile()) {
             showToast("Agent 脚本不存在: " + agentPath, Toast.LENGTH_LONG);
             return;
         }
@@ -382,7 +384,10 @@ public class ChatContentView extends LinearLayout {
      */
     private void sendMessage() {
 
-        if (scriptRuntime == null || !scriptRuntime.isRunning(aiAgentId)) {
+        if (scriptRuntime != null && (aiAgentId == null || !scriptRuntime.isRunning(aiAgentId))) {
+            ensureAgentRunning();
+        }
+        if (scriptRuntime == null || aiAgentId == null || !scriptRuntime.isRunning(aiAgentId)) {
             showToast("AI 进程已经停止运行！", Toast.LENGTH_SHORT);
             setBtnEnabled(false);
             return;
@@ -771,14 +776,14 @@ public class ChatContentView extends LinearLayout {
         final String runPath = resolvedPath;
         String fileName = new File(runPath).getName();
 
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                 .setTitle("🛡️ 安全授权")
                 .setMessage("AI 请求运行脚本：\n" + fileName + "\n\n路径：" + runPath)
                 .setPositiveButton("允许", (d, w) -> {
                     if (pythonNavigation != null) {
                         AppLog.e("confirmRunScript", runPath);
                         if (scriptRuntime != null) {
-                            scriptRuntime.runScript(runPath, false);
+                            scriptRuntime.runScript(runPath, false, "ai");
                         }
                         addMessage(new ChatMessage(ChatMessage.TYPE_AI, "▶️ 已启动脚本：" + fileName));
                     }
@@ -810,11 +815,11 @@ public class ChatContentView extends LinearLayout {
             addMessage(new ChatMessage(ChatMessage.TYPE_SYSTEM, "📋 AI 提交了一个执行计划，等待审批..."));
 
             // 构建计划展示视图
-            LinearLayout planLayout = new LinearLayout(getContext());
+            LinearLayout planLayout = new LinearLayout(themedContext);
             planLayout.setOrientation(LinearLayout.VERTICAL);
             planLayout.setPadding(30, 20, 30, 20);
 
-            TextView tvTitle = new TextView(getContext());
+            TextView tvTitle = new TextView(themedContext);
             tvTitle.setText("📋 " + summary);
             tvTitle.setTextSize(16f);
             tvTitle.setTextColor(themeColor("colorOnSurface", 0xFF333333));
@@ -822,14 +827,14 @@ public class ChatContentView extends LinearLayout {
             planLayout.addView(tvTitle);
 
             // 计划正文（可滚动）
-            TextView tvPlan = new TextView(getContext());
+            TextView tvPlan = new TextView(themedContext);
             tvPlan.setText(planText);
             tvPlan.setTextSize(13f);
             tvPlan.setTextColor(themeColor("colorOnSurfaceVariant", 0xFF555555));
             tvPlan.setMaxHeight(600);
             planLayout.addView(tvPlan);
 
-            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                     .setTitle("📋 执行计划审批")
                     .setView(planLayout)
                     .setPositiveButton("✅ 批准", (d, w) -> {
@@ -857,21 +862,24 @@ public class ChatContentView extends LinearLayout {
      * 显示修改反馈对话框
      */
     private void showRefineDialog(String planId) {
-        android.widget.EditText input = new android.widget.EditText(getContext());
-        input.setHint("请输入修改建议（可选）");
+        android.view.View form = android.view.LayoutInflater.from(themedContext).inflate(
+                com.wumin.core.ui.R.layout.view_theme_input_dialog, null);
+        final com.google.android.material.textfield.TextInputLayout inputLayout =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_1);
+        final android.widget.EditText input =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_edit_1);
+        form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_2)
+                .setVisibility(android.view.View.GONE);
+        inputLayout.setHint("请输入修改建议（可选）");
+        input.setSingleLine(false);
         input.setMinLines(2);
+        input.setMaxLines(4);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
 
-        android.widget.FrameLayout container = new android.widget.FrameLayout(getContext());
-        android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(50, 20, 50, 0);
-        input.setLayoutParams(params);
-        container.addView(input);
-
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                 .setTitle("🔄 修改建议")
-                .setView(container)
+                .setView(form)
                 .setPositiveButton("提交", (d, w) -> {
                     String feedback = input.getText().toString().trim();
                     pushDecision("plan_decision", "refine", planId, feedback, "");
@@ -921,7 +929,7 @@ public class ChatContentView extends LinearLayout {
 
             String[] items = optionLabels.toArray(new String[0]);
 
-            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getContext())
+            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(themedContext)
                     .setTitle("🤔 " + question)
                     .setItems(items, (d, which) -> {
                         String selected = optionIds.get(which);
@@ -960,18 +968,18 @@ public class ChatContentView extends LinearLayout {
             String risk = extra.optString("risk", "需要授权");
             String params = extra.optString("params", "{}");
 
-            LinearLayout content = new LinearLayout(getContext());
+            LinearLayout content = new LinearLayout(themedContext);
             content.setOrientation(LinearLayout.VERTICAL);
-            int pad = (int) (16 * getResources().getDisplayMetrics().density);
+            int pad = (int) (16 * themedContext.getResources().getDisplayMetrics().density);
             content.setPadding(pad, pad / 2, pad, 0);
 
-            TextView tvRisk = new TextView(getContext());
+            TextView tvRisk = new TextView(themedContext);
             tvRisk.setText(risk);
             tvRisk.setTextColor(themeColor("colorOnSurface", 0xFF333333));
             tvRisk.setTextSize(14f);
             content.addView(tvRisk);
 
-            TextView tvParams = new TextView(getContext());
+            TextView tvParams = new TextView(themedContext);
             tvParams.setText(params);
             tvParams.setTextColor(themeColor("colorOnSurfaceVariant", 0xFF666666));
             tvParams.setTextSize(12f);
@@ -979,7 +987,7 @@ public class ChatContentView extends LinearLayout {
             tvParams.setPadding(0, pad / 2, 0, 0);
             content.addView(tvParams);
 
-            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                     .setTitle("授权 AI 执行：" + toolName)
                     .setView(content)
                     .setPositiveButton("允许本次", (d, w) -> {
@@ -1010,20 +1018,20 @@ public class ChatContentView extends LinearLayout {
      * 自定义输入选择
      */
     private void showCustomChoiceDialog(String question) {
-        android.widget.EditText input = new android.widget.EditText(getContext());
-        input.setHint("请输入你的选择...");
+        android.view.View form = android.view.LayoutInflater.from(themedContext).inflate(
+                com.wumin.core.ui.R.layout.view_theme_input_dialog, null);
+        final com.google.android.material.textfield.TextInputLayout inputLayout =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_1);
+        final android.widget.EditText input =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_edit_1);
+        form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_2)
+                .setVisibility(android.view.View.GONE);
+        inputLayout.setHint("请输入你的选择...");
+        input.setSingleLine(true);
 
-        android.widget.FrameLayout container = new android.widget.FrameLayout(getContext());
-        android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(50, 20, 50, 0);
-        input.setLayoutParams(params);
-        container.addView(input);
-
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                 .setTitle("📝 " + question)
-                .setView(container)
+                .setView(form)
                 .setPositiveButton("确定", (d, w) -> {
                     String customText = input.getText().toString().trim();
                     if (!customText.isEmpty()) {
@@ -1212,13 +1220,13 @@ public class ChatContentView extends LinearLayout {
             }
         }
 
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                 .setTitle("🧠 AI 记忆管理 (" + memories.length() + " 条)")
                 .setItems(items, (d, which) -> {
                     showMemoryDetail(ids[which], sources[which], items[which]);
                 })
                 .setPositiveButton("全部删除", (d, w) -> {
-                    new android.app.AlertDialog.Builder(getContext())
+                    new android.app.AlertDialog.Builder(themedContext)
                             .setTitle("⚠️ 确认")
                             .setMessage("确定删除全部 AI 学习记录？此操作不可撤销。")
                             .setPositiveButton("确定", (d2, w2) -> {
@@ -1249,7 +1257,7 @@ public class ChatContentView extends LinearLayout {
         }
         int deleteIndex = "vector".equals(source) ? 2 : 0;
 
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(themedContext)
                 .setTitle(title)
                 .setItems(options, (d, w) -> {
                     if ("vector".equals(source)) {
@@ -1318,7 +1326,7 @@ public class ChatContentView extends LinearLayout {
         final boolean[] checkedItems = new boolean[sessions.length];
         final boolean[] isSelectMode = {false};
 
-        Context ctx = getContext();
+        Context ctx = themedContext;
 
         // 根布局
         LinearLayout rootLayout = new LinearLayout(ctx);
@@ -1508,7 +1516,7 @@ public class ChatContentView extends LinearLayout {
     /** 弹出单条对话操作菜单（重命名/删除） */
     private void showSessionOptionsDialog(String sessionId, android.app.AlertDialog parentHistoryDialog) {
         String[] options = {"📝 重命名对话", "🗑️ 删除该对话"};
-        android.app.AlertDialog optDialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog optDialog = new android.app.AlertDialog.Builder(themedContext)
                 .setItems(options, (d, w) -> {
                     if (w == 0) {
                         // 关闭选项菜单，直接弹重命名
@@ -1558,8 +1566,16 @@ public class ChatContentView extends LinearLayout {
      * 弹出重命名输入框
      */
     private void showRenameDialog(String sessionId, android.app.AlertDialog parentDialog) {
-        android.widget.EditText input = new android.widget.EditText(getContext());
-        input.setHint("请输入新名称");
+        android.view.View form = android.view.LayoutInflater.from(themedContext).inflate(
+                com.wumin.core.ui.R.layout.view_theme_input_dialog, null);
+        final com.google.android.material.textfield.TextInputLayout inputLayout =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_1);
+        final android.widget.EditText input =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_edit_1);
+        form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_2)
+                .setVisibility(android.view.View.GONE);
+        inputLayout.setHint("请输入新名称");
+        input.setSingleLine(true);
 
         // 如果之前有自定义名称，回显到输入框
         String oldTitle = historyManager.getCustomTitle(sessionId);
@@ -1568,17 +1584,9 @@ public class ChatContentView extends LinearLayout {
             input.setSelection(oldTitle.length());
         }
 
-        // 为了美观加一点边距
-        android.widget.FrameLayout container = new android.widget.FrameLayout(getContext());
-        android.widget.FrameLayout.LayoutParams params = new  android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(50, 20, 50, 0);
-        input.setLayoutParams(params);
-        container.addView(input);
-
-        android.app.AlertDialog renameDialog = new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog renameDialog = new android.app.AlertDialog.Builder(themedContext)
                 .setTitle("重命名")
-                .setView(container)
+                .setView(form)
                 .setPositiveButton("保存", (d, w) -> {
                     String newName = input.getText().toString().trim();
                     if (!newName.isEmpty()) {
@@ -1602,10 +1610,10 @@ public class ChatContentView extends LinearLayout {
     }
 
     private int themeColor(String attrName, int fallback) {
-        int attr = getResources().getIdentifier(attrName, "attr", getContext().getPackageName());
+        int attr = themedContext.getResources().getIdentifier(attrName, "attr", themedContext.getPackageName());
         if (attr == 0) return fallback;
         TypedValue value = new TypedValue();
-        return getContext().getTheme().resolveAttribute(attr, value, true) ? value.data : fallback;
+        return themedContext.getTheme().resolveAttribute(attr, value, true) ? value.data : fallback;
     }
 
     /**
@@ -1613,11 +1621,7 @@ public class ChatContentView extends LinearLayout {
      */
     private void setDialogOverlayFlag(android.app.AlertDialog dialog) {
         if (dialog.getWindow() != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-            } else {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
-            }
+            dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
         }
     }
     // ==================== 输入法与焦点管理 ====================

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Locale;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -172,7 +173,7 @@ public class NetworkPluginService extends AbstractPluginService {
 
             // ─── HTTP PUT / DELETE / PATCH ─────────────────
             .on("http_request", params -> {
-                String method = params.getString("method", "GET").toUpperCase();
+                String method = params.getString("method", "GET").toUpperCase(Locale.ROOT);
                 String url = params.getString("url", "");
                 if (url.isEmpty()) return error("url is required");
 

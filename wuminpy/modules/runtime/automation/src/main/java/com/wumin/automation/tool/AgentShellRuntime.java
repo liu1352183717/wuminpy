@@ -1,5 +1,6 @@
 package com.wumin.automation.tool;
 
+import com.wumin.host.core.util.NativeExec;
 import com.wumin.host.core.util.ProcessCompat;
 
 import android.content.Context;
@@ -72,6 +73,7 @@ final class AgentShellRuntime {
         final StringBuilder output = new StringBuilder();
         volatile long readOffset = 0;
         volatile long lastUsed = System.currentTimeMillis();
+        volatile boolean eof;
 
         TermSession(String id, Process process, java.io.BufferedWriter stdin) {
             this.id = id;
@@ -122,7 +124,9 @@ final class AgentShellRuntime {
         Map<String, String> env = new java.util.HashMap<>();
         env.put("PATH", new File(usr, "bin").getAbsolutePath() + ":" + nativeLib
                 + ":" + System.getenv("PATH"));
+        env.put("PREFIX", files.getAbsolutePath());
         env.put("HOME", home.getAbsolutePath());
+        env.put("PWD", home.getAbsolutePath());
         env.put("TMPDIR", new File(usr, "tmp").getAbsolutePath());
         env.put("LANG", "C.UTF-8");
         env.put("LC_ALL", "C.UTF-8");
@@ -139,6 +143,13 @@ final class AgentShellRuntime {
         if (libPython.isFile()) {
             // onnx 的 C++ 扩展需要 Python 符号；预加载 libpython 即可解析
             env.put("LD_PRELOAD", libPython.getAbsolutePath());
+        }
+        File interceptor = new File(usr, "bin/exec_interceptor");
+        if (interceptor.isFile()) {
+            String preload = env.get("LD_PRELOAD");
+            env.put("LD_PRELOAD", preload == null || preload.isEmpty()
+                    ? interceptor.getAbsolutePath()
+                    : interceptor.getAbsolutePath() + ":" + preload);
         }
         env.put("PIP_INDEX_URL", "https://pypi.tuna.tsinghua.edu.cn/simple");
         env.put("PIP_TRUSTED_HOST", "pypi.tuna.tsinghua.edu.cn");
@@ -297,16 +308,19 @@ final class AgentShellRuntime {
         if (TERMS.size() >= 4) throw new IllegalStateException("会话数已达上限（4），先 term_close");
         File usr = new File(context.getFilesDir(), "usr");
         File home = new File(context.getFilesDir(), "home");
-        ProcessBuilder pb = new ProcessBuilder(
+        ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(
                 new File(usr, "bin/bash").getAbsolutePath(), "--noprofile", "--norc",
                 "-c", "cd " + shellQuote((cwd == null || cwd.isEmpty()
-                        ? home.getAbsolutePath() : cwd)) + " 2>/dev/null; exec bash --noprofile --norc -s");
+                        ? home.getAbsolutePath() : cwd)) + " 2>/dev/null; exec bash --noprofile --norc -s"));
         Map<String, String> env = pb.environment();
         env.clear();
         env.putAll(baseEnv(context));
         pb.redirectErrorStream(true);
         File dir = (cwd == null || cwd.isEmpty()) ? home : new File(cwd);
-        if (dir.isDirectory()) pb.directory(dir);
+        if (dir.isDirectory()) {
+            pb.directory(dir);
+            env.put("PWD", dir.getAbsolutePath());
+        }
         Process process = pb.start();
 
         final TermSession session = new TermSession(
@@ -322,11 +336,19 @@ final class AgentShellRuntime {
                     synchronized (session.output) {
                         session.output.append(buf, 0, n);
                         if (session.output.length() > MAX_OUTPUT_CHARS * 2) {
-                            session.output.delete(0, session.output.length() - (int) MAX_OUTPUT_CHARS);
+                            int drop = session.output.length() - (int) MAX_OUTPUT_CHARS;
+                            session.output.delete(0, drop);
+                            session.readOffset = Math.max(0, session.readOffset - drop);
                         }
+                        session.output.notifyAll();
                     }
                 }
             } catch (Exception ignored) {
+            } finally {
+                synchronized (session.output) {
+                    session.eof = true;
+                    session.output.notifyAll();
+                }
             }
         });
         reader.setDaemon(true);
@@ -344,16 +366,14 @@ final class AgentShellRuntime {
         if (session == null) throw new ParamException("未知会话: " + id);
         long deadline = System.currentTimeMillis() + Math.max(0, Math.min(30_000, waitMs));
         int limit = Math.max(200, Math.min((int) MAX_OUTPUT_CHARS, maxChars));
-        while (true) {
-            int len;
-            synchronized (session.output) {
-                len = session.output.length();
-            }
-            if (len > session.readOffset || System.currentTimeMillis() >= deadline) break;
-            Thread.sleep(100);
-        }
         String chunk;
         synchronized (session.output) {
+            // 有新输出时 reader 线程 notifyAll，避免 100ms 轮询带来的额外延迟。
+            while (session.output.length() <= session.readOffset && !session.eof) {
+                long remaining = deadline - System.currentTimeMillis();
+                if (remaining <= 0) break;
+                session.output.wait(remaining);
+            }
             int len = session.output.length();
             int from = (int) Math.min(session.readOffset, len);
             chunk = session.output.substring(from);
@@ -414,7 +434,7 @@ final class AgentShellRuntime {
     static JSONObject runProcess(Context context, String[] command, long timeoutMs,
                                          String cwd, JSONObject extraEnv) throws Exception {
         File home = new File(context.getFilesDir(), "home");
-        ProcessBuilder pb = new ProcessBuilder(command);
+        ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(command));
         Map<String, String> env = pb.environment();
         env.clear();
         env.putAll(baseEnv(context));
@@ -427,7 +447,10 @@ final class AgentShellRuntime {
         }
         pb.redirectErrorStream(true);
         File dir = (cwd == null || cwd.isEmpty()) ? home : new File(cwd);
-        if (dir.isDirectory()) pb.directory(dir);
+        if (dir.isDirectory()) {
+            pb.directory(dir);
+            env.put("PWD", dir.getAbsolutePath());
+        }
         Process process = pb.start();
         StringBuilder out = new StringBuilder();
         Thread reader = new Thread(() -> drain(process.getInputStream(), out));
@@ -454,9 +477,10 @@ final class AgentShellRuntime {
         EXEC.execute(() -> {
             try {
                 File homeDir = new File(context.getFilesDir(), "home");
-                ProcessBuilder pb = new ProcessBuilder(new File(usr, "bin/bash").getAbsolutePath(),
+                ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(
+                        new File(usr, "bin/bash").getAbsolutePath(),
                         "--noprofile", "--norc", "-c",
-                        "cd " + shellQuote(homeDir.getAbsolutePath()) + " 2>/dev/null; " + cmd);
+                        "cd " + shellQuote(homeDir.getAbsolutePath()) + " 2>/dev/null; " + cmd));
                 Map<String, String> env = pb.environment();
                 env.clear();
                 env.putAll(baseEnv(context));

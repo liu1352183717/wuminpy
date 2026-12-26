@@ -53,6 +53,11 @@ SINGLE_TESTS = [
      "/sdcard/PYScripts/recipes_test.py",
      "/sdcard/PYScripts/recipes_test.json",
      lambda d: all(v.get("ok") for v in d.values()) and bool(d)),
+    ("util_api",
+     os.path.join(HERE, "util", "util_api_test.py"),
+     "/sdcard/PYScripts/util_tests/util_api_test.py",
+     "/sdcard/PYScripts/util_api_test.json",
+     lambda d: bool(d.get("checks")) and not d.get("failed")),
 ]
 
 
@@ -108,7 +113,7 @@ def run_device_side(name, host_dir, runner, extra_env=""):
 
 
 def prepare_device_test_env(auto_dir, assets_root):
-    """补齐设备侧测试前置：无障碍靶子、任务看板预热界面、配方脚本与 wumin_adapt 模块。"""
+    """补齐设备侧测试前置：无障碍靶子、任务看板预热界面、配方脚本与 wumin.util.adapt 模块。"""
     adb("shell", "mkdir -p /sdcard/PYScripts/auto_tests /sdcard/PYScripts/示例/08_recipes",
         check=True, stdout=subprocess.DEVNULL)
     for src, dst in [
@@ -118,23 +123,23 @@ def prepare_device_test_env(auto_dir, assets_root):
          "/sdcard/PYScripts/auto_tests/perf_target.ui.py"),
         (os.path.join(assets_root, "example", "02_ui", "55_ui_kanban.ui.py"),
          "/sdcard/PYScripts/示例/05_任务看板.ui.py"),
-        (os.path.join(assets_root, "python", "wumin_adapt.py"),
-         "/sdcard/PYScripts/wumin_adapt.py"),
+        (os.path.join(assets_root, "python", "wumin", "util", "adapt.py"),
+         "/sdcard/PYScripts/wumin/util/adapt.py"),
     ]:
         adb("push", src, dst, check=True, stdout=subprocess.DEVNULL)
     adb("push", os.path.join(assets_root, "example", "08_recipes"),
         "/sdcard/PYScripts/示例/08_recipes", check=True, stdout=subprocess.DEVNULL)
     # python_run 的 PYTHONPATH 指向应用内 lib/python3.14；把设备适配模块放进去，
-    # 否则 device_check / adapt_test 会 ModuleNotFoundError: wumin_adapt。
-    adb("shell", f"run-as {APP_PKG} cp /sdcard/PYScripts/wumin_adapt.py "
-            f"{PY_HOME}/lib/python3.14/wumin_adapt.py",
+    # 否则 device_check / adapt_test 会 ModuleNotFoundError: wumin.util.adapt。
+    adb("shell", f"run-as {APP_PKG} cp /sdcard/PYScripts/wumin/util/adapt.py "
+            f"{PY_HOME}/lib/python3.14/wumin/util/adapt.py",
         check=True, stdout=subprocess.DEVNULL)
 
 
 def optional_modules_available():
-    """设备侧是否有 numpy / wumin_images；缺它们时部分 auto 单测只能 SKIP。"""
+    """设备侧是否有 numpy / wumin.util.images；缺它们时部分 auto 单测只能 SKIP。"""
     env = device_python_env()
-    cmd = "run-as %s env %s %s -c 'import numpy, wumin_images'" % (APP_PKG, env, PY_BIN)
+    cmd = "run-as %s env %s %s -c 'import numpy, wumin.util.images'" % (APP_PKG, env, PY_BIN)
     return adb("shell", cmd, capture_output=True).returncode == 0
 
 
@@ -234,6 +239,8 @@ def main():
     bridge_args = ["--mode", "fast"] if fast else []
     bridge_ok = run_host("bridge", os.path.join("bridge", "verify.py"), args=bridge_args)
     results.append(("bridge", status(bridge_ok)))
+    runtime_ok = run_host("runtime", os.path.join("runtime", "run_runtime_all.py"))
+    results.append(("runtime", status(runtime_ok)))
     ui_ok = run_device_side("ui", os.path.join(HERE, "ui"), "run_ui_all.py")
     results.append(("ui", status(ui_ok)))
     wait_accessibility()
@@ -243,7 +250,7 @@ def main():
     wait_accessibility()
     optional_ok = optional_modules_available()
     if not optional_ok:
-        print("\nSKIP 可选依赖未安装（numpy / wumin_images）：device_check / adapt_test / recipes",
+        print("\nSKIP 可选依赖未安装（numpy / wumin.util.images）：device_check / adapt_test / recipes",
               flush=True)
     for entry in SINGLE_TESTS:
         name, src, dst, result, check = entry[:5]

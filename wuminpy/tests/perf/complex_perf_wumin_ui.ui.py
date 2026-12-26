@@ -1,7 +1,7 @@
 import time
 
-from wumin_ui import App, Button, Card, Checkbox, HStack, Input, Progress, Slider
-from wumin_ui import Spacer, Text, VStack
+from wumin.ui import App, Button, Card, Checkbox, HStack, Input, Progress, Slider
+from wumin.ui import Spacer, Text, VStack
 
 
 def make_card(index):

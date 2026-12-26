@@ -15,7 +15,7 @@ detekt {
     parallel = true
     source.setFrom(
         fileTree(projectDir) {
-            include("*/src/main/java/**/*.kt", "*/src/main/kotlin/**/*.kt", "tools/**/*.kts")
+            include("**/src/main/java/**/*.kt", "**/src/main/kotlin/**/*.kt", "tools/**/*.kts")
             exclude("**/build/**")
         }
     )
@@ -105,7 +105,6 @@ abstract class CheckTemplateRuntimeBoundaryTask : DefaultTask() {
  */
 abstract class CheckBusinessLayerBoundaryTask : DefaultTask() {
     private val allowedApis = setOf("core-api", "host-config", "python-api", "ai-api", "plugin-api", "automation", "ui-kit")
-    private val depRegex = Regex("""(?:implementation|api)\s*\(\s*project\s*\(\s*":([^"]+)"\s*\)\s*\)""")
 
     @TaskAction
     fun check() {
@@ -125,19 +124,22 @@ abstract class CheckBusinessLayerBoundaryTask : DefaultTask() {
             .filter { it.projectDir.parentFile?.name == "feature" }
             .sortedBy { it.name }
             .forEach { p ->
-                val buildFile = p.projectDir.resolve("build.gradle.kts")
-                if (!buildFile.exists()) return@forEach
-                depRegex.findAll(buildFile.readText()).forEach { m ->
-                    val target = m.groupValues[1]
-                    if (target in allowedApis) return@forEach
-                    val edge = "${p.name} -> $target"
-                    seen += edge
-                    if (edge !in allowList) {
-                        violations += "${p.path} 违规依赖 :$target（${buildFile.relativeTo(project.projectDir)}）"
+                // 读实际声明，覆盖变体、compileOnly、runtimeOnly 和版本目录别名。
+                p.configurations.asSequence()
+                    .filterNot { it.name.contains("test", ignoreCase = true) }
+                    .flatMap { it.dependencies.withType(ProjectDependency::class.java).asSequence() }
+                    .map { it.path.removePrefix(":") }
+                    .filterNot { it in allowedApis || it == p.name }
+                    .distinct()
+                    .forEach { target ->
+                        val edge = "${p.name} -> $target"
+                        seen += edge
+                        if (edge !in allowList) {
+                            violations += "${p.path} 违规依赖 :$target（${p.buildFile.relativeTo(project.projectDir)}）"
+                        }
                     }
-                }
                 // 第二条规则：feature 源码不得直接 import Python 实现类，只能经 api 面。
-                val directImport = Regex("""import\s+com\.wumin\.python\.ScriptManager\s*;""")
+                val directImport = Regex("""(?m)^\s*import\s+com\.wumin\.python\.ScriptManager\b""")
                 p.projectDir.resolve("src").walkTopDown()
                     .filter { it.isFile && (it.extension == "java" || it.extension == "kt") }
                     .forEach { f ->
@@ -163,37 +165,46 @@ abstract class CheckBusinessLayerBoundaryTask : DefaultTask() {
 }
 
 /**
- * 页面外壳门禁：除终端与脚本宿主页，Activity 一律继承 BaseHostActivity。
- *
- * EffectManager 会把状态栏刷透明并铺渐变背景，
- * 页面再自己补色就会露出「顶部浅带 / 内容区另一种底色」的接缝。
- * 允许白名单（语义上就该沉浸式/脚本自绘）：
- *   BaseHostActivity 自身、PythonUIActivity、PythonUI2Activity、ScriptTerminalActivity、TerminalActivity。
+ * 宿主页面统一继承 BaseHostActivity，插件与独立 APK 使用自己的页面体系。
+ * 页面自行修改系统栏颜色会覆盖效果层的渐变背景。
  */
 abstract class CheckPageShellTask : DefaultTask() {
-    private val allowFiles = setOf(
-        "BaseHostActivity.java",
-        "PythonUIActivity.java",
-        "PythonUI2Activity.java",
-        "ScriptTerminalActivity.java",
-        "TerminalActivity.kt"
+    private val activityParent = Regex(
+        """\bclass\s+(\w+)\s*(?:\([^{};]*?\)\s*)?(?:extends\s+|:\s*)(?:[\w.]+\.)?(\w*Activity)\b"""
     )
-    // BaseEffectActivity 已并入 BaseHostActivity（2026-12-12），不再单列继承规则。
+
     @TaskAction
     fun check() {
         val violations = mutableListOf<String>()
 
-        // 第二条规则：状态栏/导航栏颜色只许 ui-kit 基类与效果层写；页面里再自己 set 一次，
+        // 状态栏/导航栏颜色只许 ui-kit 基类与效果层写；页面里再自己 set 一次，
         // 两个来源就会互相覆盖，「同色不接缝」随执行顺序漂移。
         val shellOwners = setOf("BaseHostActivity.java", "EffectManager.java")
         val barWrite = Regex("""set(Status|Navigation)BarColor""")
         project.rootDir.walkTopDown()
             .filter { it.isFile && (it.extension == "java" || it.extension == "kt") }
-            .filter { it.path.replace('\\', '/').contains("/src/main/java/") }
+            .filter { it.path.replace('\\', '/').contains("/src/main/") }
             .filter { !it.path.replace('\\', '/').contains("/build/") }
             .sortedBy { it.path }
             .forEach { f ->
-                if (f.name !in shellOwners && barWrite.containsMatchIn(f.readText())) {
+                val path = f.relativeTo(project.rootDir).invariantSeparatorsPath
+                val source = f.readText()
+                if (path.startsWith("app/") || path.startsWith("modules/")) {
+                    for (match in activityParent.findAll(source)) {
+                        val (name, parent) = match.destructured
+                        // PythonUIActivity 本身继承 BaseHostActivity；只放行宿主悬浮调试那个
+                        // 只换清单主题、不加页面行为的子类（按路径收紧，不开放给其它页面）。
+                        val allowedHostBase = parent == "BaseHostActivity" ||
+                            (parent == "PythonUIActivity" &&
+                                path == "app/src/main/java/com/wumin/virtualui/FloatingPythonUiActivity.java")
+                        if (!allowedHostBase &&
+                            path != "modules/base/ui-kit/src/main/java/com/wumin/core/ui/BaseHostActivity.java"
+                        ) {
+                            violations += "$path 中 $name 直接继承 $parent，请继承 BaseHostActivity"
+                        }
+                    }
+                }
+                if (f.name !in shellOwners && barWrite.containsMatchIn(source)) {
                     violations += "${f.relativeTo(project.rootDir)} 自己改状态栏/导航栏颜色" +
                         "（只许 com.wumin.core.ui.BaseHostActivity 统一处理）"
                 }
@@ -210,7 +221,7 @@ abstract class CheckPageShellTask : DefaultTask() {
 
 val checkPageShell = tasks.register<CheckPageShellTask>("checkPageShell") {
     group = "verification"
-    description = "Verify activities inherit BaseHostActivity except terminal/script hosts."
+    description = "Check host Activity parents and system bar colors."
 }
 
 /**
@@ -261,20 +272,14 @@ val checkNoHardcodedColors = tasks.register<CheckNoHardcodedColorsTask>("checkNo
     group = "verification"
     description = "Verify UI colors come from palette resources instead of literals."
 }
+val checkStructure = tasks.register<Exec>("checkStructure") {
+    group = "verification"
+    description = "Verify module dependencies, Python packaging, UI exports and regression suites."
+    commandLine("python", "-B", "tools/structure_gate.py")
+}
 val checkBusinessLayerBoundary = tasks.register<CheckBusinessLayerBoundaryTask>("checkBusinessLayerBoundary") {
     group = "verification"
     description = "Verify feature modules depend only on api-layer modules."
-}
-
-allprojects {
-    // 三门禁接入 check（R14）：宿主业务边界 + 模板运行时边界 + 打包策略示例
-    tasks.matching { it.name == "check" }.configureEach {
-        dependsOn(rootProject.tasks.named("checkBusinessLayerBoundary"))
-        dependsOn(rootProject.tasks.named("checkTemplateRuntimeBoundary"))
-        dependsOn(rootProject.tasks.named("checkPackagingPolicy"))
-        dependsOn(rootProject.tasks.named("checkPageShell"))
-        dependsOn(rootProject.tasks.named("checkNoHardcodedColors"))
-    }
 }
 
 val checkPackagingPolicy = tasks.register<Exec>("checkPackagingPolicy") {
@@ -288,10 +293,72 @@ val checkTemplateRuntimeBoundary = tasks.register<CheckTemplateRuntimeBoundaryTa
     description = "Verify the single template includes :auto but excludes host-only runtimes."
 }
 
+val checkReleasePolicy = tasks.register("checkReleasePolicy") {
+    group = "verification"
+    description = "Keep release builds compatible with Python class-name reflection."
+    doLast {
+        for (path in listOf(":app", ":standalone-template")) {
+            val android = project(path).extensions.getByType<com.android.build.api.dsl.ApplicationExtension>()
+            check(!android.buildTypes.getByName("release").isMinifyEnabled) {
+                "$path release 必须关闭 R8，Python 按原始类名加载 Android 类"
+            }
+        }
+    }
+}
+
+val checkDesign = tasks.register("checkDesign") {
+    group = "verification"
+    description = "Verify architecture, page and theme rules, packaging and release policy."
+    dependsOn(checkPackagingPolicy, checkTemplateRuntimeBoundary, checkBusinessLayerBoundary, checkPageShell,
+        checkNoHardcodedColors, checkStructure, checkReleasePolicy)
+}
+
 tasks.register("checkRuntimeModularization") {
     group = "verification"
-    description = "Run packaging policy, template runtime boundary and business-layer boundary checks."
-    dependsOn(checkPackagingPolicy, checkTemplateRuntimeBoundary, checkBusinessLayerBoundary, checkPageShell)
+    description = "Compatibility entry point for the project design checks."
+    dependsOn(checkDesign)
+}
+
+val checkUiHost = tasks.register<Exec>("checkUiHost") {
+    group = "verification"
+    commandLine("python", "-B", "-m", "unittest", "discover", "-s", "tests/ui", "-p", "test_*.py")
+}
+
+val checkPythonEntry = tasks.register<Exec>("checkPythonEntry") {
+    group = "verification"
+    description = "Check embedded Python entry, cancellation and exit semantics on the host."
+    commandLine("python", "-B", "tests/runtime/test_entry.py")
+}
+
+val checkHostRegression = tasks.register<Exec>("checkHostRegression") {
+    group = "verification"
+    description = "Run host-only UI and gate regression tests."
+    dependsOn(checkUiHost, checkPythonEntry)
+    commandLine("python", "-B", "tools/test_development_gates.py")
+}
+
+val checkWorkingChanges = tasks.register<Exec>("checkWorkingChanges") {
+    group = "verification"
+    commandLine("python", "-B", "tools/quality_gate.py", "--changed")
+}
+
+val checkSourceQuality = tasks.register<Exec>("checkSourceQuality") {
+    group = "verification"
+    description = "Check production Kotlin in all modules and run the full source quality gate."
+    dependsOn(tasks.named("detekt"))
+    commandLine("python", "-B", "tools/quality_gate.py", "--all")
+}
+
+tasks.register("checkDevelopment") {
+    group = "verification"
+    description = "Check working changes, host tests and project design before review."
+    dependsOn(checkDesign, checkHostRegression, checkSourceQuality, checkWorkingChanges)
+}
+
+allprojects {
+    tasks.matching { it.name == "check" }.configureEach {
+        dependsOn(checkDesign, checkHostRegression, checkSourceQuality)
+    }
 }
 
 tasks.register<JavaExec>("resguardAppRelease") {
@@ -359,17 +426,39 @@ project(":app") {
                         .get()
                         .asFile
 
-                    delete(
-                        file("$mergedPythonDir/wumin"),
-                        file("$mergedPythonDir/wumin_ai"),
-                        file("$mergedPythonDir/wumin_auto"),
-                        file("$mergedPythonDir/wumin_auto_inspector"),
-                        file("$mergedPythonDir/wumin_plugin"),
-                        file("$mergedPythonDir/wumin_ui"),
-                        file("$mergedPythonDir/wumin_ui2")
-                    )
+                    // Wumin packages are shipped under python/lib/python3.14/wumin only.
+                    delete(file("$mergedPythonDir/wumin"))
                 }
             }
         }
     }
+}
+
+// ===== 桥接基准 / 压力测试（需要设备在线且 App 的 MCP 服务已开启）=====
+// ./gradlew benchBridge         跑一轮微基准，写到 tests/bridge/.bench/last.json
+// ./gradlew benchBridgeCheck    跑基准 + 与签入基线比对（回归门禁）
+// ./gradlew stressBridge        并发回调 + STRONG 压力
+val bridgePython: String = (project.findProperty("bridgePython") as String?) ?: "python"
+
+tasks.register<Exec>("benchBridge") {
+    group = "verification"
+    description = "桥接微基准（下发到 App 内嵌解释器，需 adb 设备 + MCP）"
+    workingDir = file("tests/bridge")
+    commandLine(bridgePython, "run_bench.py")
+}
+
+tasks.register<Exec>("benchBridgeCheck") {
+    group = "verification"
+    dependsOn("benchBridge")
+    description = "桥接基准回归门禁：与 tests/bridge/bench_baseline.json 比较"
+    workingDir = file("tests/bridge")
+    commandLine(bridgePython, "check_bench_regression.py",
+            "--current", ".bench/last.json")
+}
+
+tasks.register<Exec>("stressBridge") {
+    group = "verification"
+    description = "桥接压力：10 万次并发回调 + 5000 个 JNI 原生引用"
+    workingDir = file("tests/bridge")
+    commandLine(bridgePython, "run_stress.py")
 }

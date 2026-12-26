@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 状态栏单色图标：W 形，系统会自动二值化，只保留 alpha -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,7h2.4l1.7,6.6L7.9,7h2l1.8,6.6L13.4,7h2.4l1.7,6.6L19.6,7H22l-3.1,10h-2.2l-1.7,-6.4L13.3,17h-2.2z" />
+</vector>

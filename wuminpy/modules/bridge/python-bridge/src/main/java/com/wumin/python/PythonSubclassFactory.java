@@ -1,27 +1,28 @@
 package com.wumin.python;
 
 import java.io.File;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 
 import com.android.dx.stock.ProxyBuilder;
 import com.wumin.core.AppContext;
 import com.wumin.core.ProcessInfo;
+import com.wumin.logger.AppLog;
 import com.wumin.logger.LogManager;
 import com.wumin.logger.LogSource;
 
 import android.content.Context;
-import com.wumin.logger.AppLog;
 
 public class PythonSubclassFactory {
+    // JNI 只在代理已注销、Java 仍持有监听器时返回此标记。与正常返回 null 分开。
+    private static final Object NO_CALLBACK_TARGET = new Object();
     // 身份语义的弱键映射：代理对象本身用弱引用持有，避免 getPyRefForProxy 的
     // 查找表把每个代理永久钉死。ReferenceQueue 负责清除已被 GC 的条目。
     private static final class IdentityWeakRef extends WeakReference<Object> {
@@ -43,7 +44,7 @@ public class PythonSubclassFactory {
         }
     }
 
-    private static final Map<IdentityWeakRef, String> proxyToPyRef = new HashMap<>();
+    private static final Map<IdentityWeakRef, Long> proxyToPyRef = new HashMap<>();
     private static final ReferenceQueue<Object> staleProxyRefs = new ReferenceQueue<>();
 
     private static synchronized void expungeStaleProxyRefs() {
@@ -53,13 +54,14 @@ public class PythonSubclassFactory {
         }
     }
 
-    public static synchronized String getPyRefForProxy(Object proxy) {
+    public static synchronized long getPyRefForProxy(Object proxy) {
         expungeStaleProxyRefs();
-        if (proxy == null) return null;
-        return proxyToPyRef.get(new IdentityWeakRef(proxy, null));
+        if (proxy == null) return 0L;
+        Long id = proxyToPyRef.get(new IdentityWeakRef(proxy, null));
+        return id == null ? 0L : id;
     }
 
-    private static synchronized void putPyRefForProxy(Object proxy, String pyRef) {
+    private static synchronized void putPyRefForProxy(Object proxy, long pyRef) {
         expungeStaleProxyRefs();
         proxyToPyRef.put(new IdentityWeakRef(proxy, staleProxyRefs), pyRef);
     }
@@ -74,8 +76,28 @@ public class PythonSubclassFactory {
         return AppContext.get();
     }
 
+    // DexMaker 对同一入口复用 Method。仅记住本代理首个命中的方法，避免
+    // 热回调重复调用 ART 的 Method.getName()，多方法交替时也不反复分配。
+    private static final class HookLookup {
+        private final Set<String> names;
+        private volatile Map.Entry<Method, String> first;
+
+        HookLookup(String[] methods) {
+            names = new HashSet<>(Arrays.asList(methods));
+        }
+
+        String find(Method method) {
+            Map.Entry<Method, String> hit = first;
+            if (hit != null && hit.getKey() == method) return hit.getValue();
+            String name = method.getName();
+            if (!names.contains(name)) return null;
+            if (hit == null) first = new AbstractMap.SimpleImmutableEntry<>(method, name);
+            return name;
+        }
+    }
+
     public static Object createSubclass(String superClassName, String[] interfaceNames,
-                                        final String pyRef, Object[] ctorArgs, String[] methodsToHook) {
+                                        final long pyRef, Object[] ctorArgs, String[] methodsToHook) {
         try {
             Class<?> superClass = loadClass(superClassName);
             List<Class<?>> interfaces = new ArrayList<>();
@@ -87,11 +109,14 @@ public class PythonSubclassFactory {
                 superClass = Object.class;
             }
 
-            final Set<String> hookSet = new HashSet<>(Arrays.asList(methodsToHook));
+            final HookLookup hooks = new HookLookup(methodsToHook);
             InvocationHandler handler = (proxy, method, args) -> {
-                if (hookSet.contains(method.getName())) {
+                String methodName = hooks.find(method);
+                if (methodName != null) {
                     try {
-                        return callPythonMethod(pyRef, method.getName(), args, method);
+                        Class<?> resultType = method.getReturnType();
+                        Object value = callPythonMethod(pyRef, methodName, args, resultType);
+                        return value == NO_CALLBACK_TARGET ? defaultValue(resultType) : value;
                     } catch (Throwable t) {
                         AppLog.e("PythonSubclassFactory", "Python error", t);
                         String crashDetail = AppLog.getStackTraceString(t);
@@ -136,13 +161,29 @@ public class PythonSubclassFactory {
                             if (t instanceof Error) throw (Error) t;
                             throw new RuntimeException(t);
                         }
-                        sLastCallbackError.compareAndSet(null, t);
+                        recordDegraded(t);
                         AppLog.e("PythonSubclassFactory",
                               "主进程回调异常（已降级为默认值）: " + t.getClass().getName());
                         return defaultValue(method.getReturnType());
                     }
                 }
-                return ProxyBuilder.callSuper(proxy, method, args);
+                try {
+                    return ProxyBuilder.callSuper(proxy, method, args);
+                } catch (Throwable t) {
+                    // DexMaker 的 callSuper 只能调用「父类」方法；接口 default
+                    // 方法（例如 Android 16 的 View.OnLongClickListener
+                    // .onLongClickUseDefaultHapticFeedback）没有 Object 里的
+                    // 对应实现，会抛 NoSuchMethodError。这里按 Java 接口默认
+                    // 返回值处理，避免代理一调用就崩溃。
+                    if (t instanceof NoSuchMethodError
+                            && method.getDeclaringClass().isInterface()) {
+                        if ("onLongClickUseDefaultHapticFeedback".equals(method.getName())) {
+                            return Boolean.TRUE;
+                        }
+                        return defaultValue(method.getReturnType());
+                    }
+                    throw t;
+                }
             };
 
             File dexDir = getAppContext().getFilesDir();
@@ -221,7 +262,14 @@ public class PythonSubclassFactory {
     private static Object defaultValue(Class<?> type) {
         if (type == void.class) return null;
         if (type == boolean.class) return false;
-        if (type.isPrimitive()) return 0;
+        // DexMaker 按声明类型拆箱。Long/Double 等返回 Integer 会触发 ClassCastException。
+        if (type == int.class) return 0;
+        if (type == long.class) return 0L;
+        if (type == double.class) return 0d;
+        if (type == float.class) return 0f;
+        if (type == short.class) return (short) 0;
+        if (type == byte.class) return (byte) 0;
+        if (type == char.class) return (char) 0;
         return null;
     }
 
@@ -292,19 +340,47 @@ public class PythonSubclassFactory {
     // 关于 @FastNative：实测过（4 次重复，回调 5.7~6.0µs → 5.55~5.75µs，约 5%），
     // 差异在设备噪声范围内，而 ART 对 FastNative 有「不得阻塞、线程不在 native
     // 状态」等约束，而本方法内部会分配 Java 对象并调回 Python。收益不确定 + 有
-    // 潜在的 GC/JNI 崩溃风险，因此**不加**。详见 docs/java-py-bridge.md 8.6.1。
-    private static native Object callPythonMethod(String pyRef, String methodName, Object[] args, Method superMethod);
+    // 潜在的 GC/JNI 崩溃风险，因此**不加**。详见 docs/archive/java-py-bridge.md 8.6.1。
+    private static native Object callPythonMethod(long pyRef, String methodName, Object[] args, Class<?> resultType);
 
     /** 当前线程是否处在「Python 发起的 Java 调用」里（由原生层维护）。 */
     private static native boolean isPythonCall();
 
-    /** 主进程里被降级的回调用异常（读取后清空，供 MCP 层把失败如实报出去）。 */
-    private static final java.util.concurrent.atomic.AtomicReference<Throwable> sLastCallbackError =
-            new java.util.concurrent.atomic.AtomicReference<>();
+    /**
+     * 主进程里被降级的回调异常。单槽会互相覆盖（同一时刻多个线程各降级一次），
+     * 所以改成有界队列 + 单调计数：上层既能拿到明细，也能只看“这次有没有降级”。
+     */
+    private static final int MAX_DEGRADED = 8;
+    private static final java.util.ArrayDeque<String> sDegraded = new java.util.ArrayDeque<>();
+    private static final java.util.concurrent.atomic.AtomicLong sDegradedCount =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    private static void recordDegraded(Throwable t) {
+        String line = t.getClass().getSimpleName() + ": " + t.getMessage();
+        sDegradedCount.incrementAndGet();
+        synchronized (sDegraded) {
+            sDegraded.addLast(line);
+            while (sDegraded.size() > MAX_DEGRADED) sDegraded.removeFirst();
+        }
+    }
+
+    /** 自启动以来累计被降级的回调次数（不清零）。 */
+    public static long degradedCount() {
+        return sDegradedCount.get();
+    }
+
+    /** 取走当前累积的降级明细（取走即清空）。 */
+    public static java.util.List<String> drainCallbackErrors() {
+        synchronized (sDegraded) {
+            if (sDegraded.isEmpty()) return java.util.Collections.emptyList();
+            java.util.ArrayList<String> out = new java.util.ArrayList<>(sDegraded);
+            sDegraded.clear();
+            return out;
+        }
+    }
 
     public static String consumeCallbackError() {
-        Throwable t = sLastCallbackError.getAndSet(null);
-        if (t == null) return null;
-        return t.getClass().getSimpleName() + ": " + t.getMessage();
+        java.util.List<String> all = drainCallbackErrors();
+        return all.isEmpty() ? null : all.get(all.size() - 1);
     }
 }

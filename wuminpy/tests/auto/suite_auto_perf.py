@@ -3,7 +3,7 @@
 import json
 import time
 
-import wumin_auto as auto
+import wumin.auto as auto
 
 RESULT = "/sdcard/PYScripts/auto_suite_perf.json"
 out = {"checks": [], "metrics": {}}

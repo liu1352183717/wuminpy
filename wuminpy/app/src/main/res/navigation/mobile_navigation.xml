@@ -14,7 +14,7 @@
 
     <fragment
         android:id="@+id/nav_reflow"
-        android:name="com.wumin.wuminpy.ui.aitools.AIToolsFragment"
+        android:name="com.wumin.wuminpy.ui.aitools.AiToolsHostFragment"
         android:label="AI工具"
         tools:layout="@layout/fragment_ai_tools" />
 
@@ -33,7 +33,7 @@
     <fragment
         android:id="@+id/nav_plugin"
         android:name="com.wumin.wuminpy.ui.plugin.PluginFragment"
-        android:label="@string/menu_plugin"
+        android:label="@string/menu_extension"
         tools:layout="@layout/fragment_plugin" />
 <!--    <fragment-->
 <!--        android:id="@+id/nav_settings"-->

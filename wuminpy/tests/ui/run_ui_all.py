@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""UI 套件入口：推送三个套件到设备，逐个运行并汇总。"""
+"""设备端 UI 套件入口，逐个运行并汇总。"""
 import json
 import os
 import shutil
@@ -17,6 +17,16 @@ SUITES = [
     ("suite_ui_brutal.ui.py", "/sdcard/PYScripts/ui_suite_brutal.json"),
     ("suite_ui_lazy.ui.py", "/sdcard/PYScripts/ui_suite_lazy.json"),
     ("suite_ui_stress.ui.py", "/sdcard/PYScripts/ui_suite_stress.json"),
+    ("suite_ui_controls2.ui.py", "/sdcard/PYScripts/ui_suite_controls2.json"),
+    ("suite_ui_rebuild.ui.py", "/sdcard/PYScripts/ui_suite_rebuild.json"),
+    ("suite_ui_updates.ui.py", "/sdcard/PYScripts/ui_suite_updates.json"),
+    ("suite_ui_roadmap.ui.py", "/sdcard/PYScripts/ui_suite_roadmap.json"),
+    ("suite_ui_stats.ui.py", "/sdcard/PYScripts/ui_suite_stats.json"),
+    ("suite_ui_stability.ui.py", "/sdcard/PYScripts/ui_suite_stability.json"),
+    ("suite_ui_frames.ui.py", "/sdcard/PYScripts/ui_suite_frames.json"),
+    ("suite_ui_templates.ui.py", "/sdcard/PYScripts/ui_suite_templates.json"),
+    ("suite_ui_ownership.ui.py", "/sdcard/PYScripts/ui_suite_ownership.json"),
+    ("suite_ui_shizuku.ui.py", "/sdcard/PYScripts/ui_suite_shizuku.json"),
 ]
 
 
@@ -42,8 +52,11 @@ def call_tool(name, **args):
 
 def main():
     os.makedirs(DEVICE_DIR, exist_ok=True)
+    shutil.copytree(os.path.join(HOST_DIR, "res"), os.path.join(DEVICE_DIR, "res"),
+                    dirs_exist_ok=True)
     total_pass = 0
     total_fail = 0
+    total_skip = 0
     failed_suites = []
     for filename, result_path in SUITES:
         shutil.copy(os.path.join(HOST_DIR, filename), os.path.join(DEVICE_DIR, filename))
@@ -53,7 +66,12 @@ def main():
             pass
         call_tool("script_pool", action="reset")
         time.sleep(1.0)
-        call_tool("python_run", path=os.path.join(DEVICE_DIR, filename))
+        reply = call_tool("python_run", path=os.path.join(DEVICE_DIR, filename))
+        if reply.get("isError"):
+            print("FAIL %-24s MCP rejected launch" % filename)
+            failed_suites.append(filename)
+            total_fail += 1
+            continue
         deadline = time.time() + 90
         data = None
         while time.time() < deadline:
@@ -68,18 +86,30 @@ def main():
         if not data:
             print("FAIL %-24s no result" % filename)
             failed_suites.append(filename)
+            total_fail += 1
             continue
-        p = len(data.get("passed", []))
-        f = data.get("failed", [])
+        results = data if isinstance(data, list) else data.get("results")
+        if results is not None:
+            p = sum(r["ok"] is True for r in results)
+            skips = [r for r in results if r["ok"] is None and r.get("note")]
+            for item in skips:
+                print("SKIP %s %s %s" % (filename, item.get("name"), item["note"]))
+            total_skip += len(skips)
+            f = [r for r in results if r["ok"] is not True and r not in skips]
+        else:
+            p = len(data["passed"])
+            f = data["failed"]
+        if not p and not f:
+            f = [{"name": filename, "err": "empty test report"}]
         total_pass += p
         total_fail += len(f)
         status = "PASS" if not f else "FAIL"
         print("%s %-24s %d/%d" % (status, filename, p, p + len(f)))
         for item in f:
-            print("   - %s: %s" % (item.get("name"), item.get("err")))
+            print("   - %s: %s" % (item.get("name"), item.get("err") or item.get("error")))
         if f:
             failed_suites.append(filename)
-    print("---- %d passed, %d failed ----" % (total_pass, total_fail))
+    print("---- %d passed, %d failed, %d skipped ----" % (total_pass, total_fail, total_skip))
     return 0 if not failed_suites else 1
 
 

@@ -18,15 +18,33 @@
 
         <FrameLayout style="@style/Widget.Wuminpy.ListRowIconFrame">
 
-            <!-- 描边容器由 BaseFileBrowserFragment 按主题 accent 现画 -->
+            <!-- 圆角类型底由 BaseFileBrowserFragment 按文件类型色现画 -->
             <View
                 android:id="@+id/icon_background"
                 style="@style/Widget.Wuminpy.ListRowIconSlot" />
 
+            <!-- 文件夹/项目目录显示文件夹图标 -->
             <ImageView
                 android:id="@+id/image_view_item_transform"
                 style="@style/Widget.Wuminpy.ListRowIconImage"
                 tools:src="@drawable/ic_folder_line" />
+
+            <!-- 文件显示 PY / UI / JSON / IMG / ZIP / APK 等短徽标，颜色与类型底一致 -->
+            <TextView
+                android:id="@+id/file_type_badge"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.02"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="PY" />
         </FrameLayout>
 
         <LinearLayout style="@style/Widget.Wuminpy.ListRowTextColumn">
@@ -69,7 +87,7 @@
                 style="@style/Widget.Wuminpy.ListRowActionButton"
                 android:contentDescription="更多"
                 android:src="@drawable/ic_more"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:tint="?attr/colorPrimary" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

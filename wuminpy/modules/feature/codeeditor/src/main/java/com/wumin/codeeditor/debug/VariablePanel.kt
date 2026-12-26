@@ -1,6 +1,8 @@
 // VariablePanel.kt — displays local variables during debug pause
 package com.wumin.codeeditor.debug
 
+import com.wumin.core.debug.Variable
+
 import android.content.Context
 import android.graphics.Typeface
 import android.text.SpannableString

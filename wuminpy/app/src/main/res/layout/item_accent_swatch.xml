@@ -1,41 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 配色/背景用的圆形或圆角方形色块：外环（选中时显示主色描边）+ 色块 + 名称。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:background="?attr/selectableItemBackgroundBorderless"
     android:clickable="true"
     android:focusable="true"
-    android:gravity="center_vertical"
-    android:minHeight="48dp"
-    android:orientation="horizontal"
-    android:paddingStart="4dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
     android:paddingTop="6dp"
-    android:paddingEnd="4dp"
     android:paddingBottom="6dp">
 
-    <View
-        android:id="@+id/swatch"
-        android:layout_width="20dp"
-        android:layout_height="20dp" />
+    <FrameLayout
+        android:layout_width="54dp"
+        android:layout_height="54dp">
+
+        <View
+            android:id="@+id/swatch_ring"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:visibility="invisible" />
+
+        <View
+            android:id="@+id/swatch"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/label"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:layout_weight="1"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurface" />
-
-    <TextView
-        android:id="@+id/check"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/accent_selected_mark"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="16sp"
-        android:visibility="gone" />
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12sp" />
 </LinearLayout>

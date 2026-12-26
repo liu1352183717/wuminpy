@@ -4,8 +4,8 @@ import com.wumin.core.ui.BaseHostActivity
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.appbar.MaterialToolbar
+import android.view.View
+import android.widget.TextView
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -18,7 +18,10 @@ class LspConfigActivity : BaseHostActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_lsp_config)
         applyPageChrome()
-        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<TextView>(com.wumin.core.ui.R.id.tv_page_title).text = "LSP 配置"
+        findViewById<TextView>(com.wumin.core.ui.R.id.tv_page_subtitle).text =
+            "配置 Python 语言服务器与检查工具"
+        findViewById<View>(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener { finish() }
 
         // LSP server address
         val serverLayout = findViewById<TextInputLayout>(R.id.lsp_server)

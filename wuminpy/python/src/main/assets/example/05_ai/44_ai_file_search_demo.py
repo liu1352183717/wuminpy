@@ -1,7 +1,7 @@
 """Use built-in AI helper tools for file search and directory exploration."""
 
-from wumin import files
-from wumin_ai.tools.builtin_helpers import directory_tree, list_directory, search_content, search_files
+from wumin.util import files
+from wumin.ai.tools.builtin_helpers import directory_tree, list_directory, search_content, search_files
 
 
 def main():

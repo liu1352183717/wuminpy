@@ -219,9 +219,49 @@ def fingerprint(token=None):
     return fp
 
 
+def _adb_executable():
+    adb = shutil.which("adb")
+    if adb:
+        return adb
+
+    sdk = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
+    if not sdk:
+        properties = os.path.abspath(os.path.join(
+            os.path.dirname(__file__), "..", "..", "local.properties"))
+        try:
+            with open(properties, encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("sdk.dir="):
+                        sdk = line.split("=", 1)[1].strip()
+                        sdk = sdk.replace("\\:", ":").replace("\\\\", "\\")
+                        break
+        except OSError:
+            pass
+    if sdk:
+        candidate = os.path.join(sdk, "platform-tools",
+                                 "adb.exe" if os.name == "nt" else "adb")
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def adb_shell(cmd, timeout_ms=30000):
+    """通过宿主 ADB shell 执行命令，而非受限的 App shell_exec。"""
+    adb = _adb_executable()
+    if not adb:
+        raise RuntimeError("adb not found; set ANDROID_SDK_ROOT or ANDROID_HOME")
+    result = subprocess.run(
+        [adb, "shell", cmd], capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=timeout_ms / 1000.0)
+    if result.returncode != 0:
+        raise RuntimeError("adb shell failed (%d): %s" % (
+            result.returncode, result.stderr.strip() or result.stdout.strip()))
+    return result.stdout
+
+
 def ensure_forward():
     """PC 上确保 adb 端口转发存在（设备侧运行则跳过）。"""
-    adb = shutil.which("adb")
+    adb = _adb_executable()
     if not adb:
         return
     try:
@@ -237,9 +277,11 @@ def git_head(root=None):
         os.path.abspath(__file__))))
     try:
         sha = subprocess.run(["git", "-C", root, "rev-parse", "--short", "HEAD"],
-                             capture_output=True, text=True, timeout=15).stdout.strip()
+                             capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", timeout=15).stdout.strip()
         dirty = subprocess.run(["git", "-C", root, "status", "--porcelain"],
-                               capture_output=True, text=True, timeout=20).stdout.strip()
+                               capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=20).stdout.strip()
         return {"head": sha, "dirty": bool(dirty)}
     except Exception:
         return {"head": "", "dirty": None}

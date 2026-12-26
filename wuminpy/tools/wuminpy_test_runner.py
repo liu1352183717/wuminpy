@@ -19,7 +19,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 REMOTE = ROOT / "tools" / "wuminpy_remote.py"
-PLAN = ROOT / "docs" / "local-test-plan.md"
+PLAN = ROOT / "docs" / "archive" / "local-test-plan.md"
 MANIFEST = ROOT / "tools" / "example_manifest.json"
 APK = ROOT / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
 EXAMPLE = ROOT / "python" / "src" / "main" / "assets" / "example" / "01_basics" / "00_smoke_basic.py"

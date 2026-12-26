@@ -3,20 +3,16 @@
 import json
 import time
 
-from wumin_ui.app import App
-from wumin_ui.layouts import VStack, HStack, Card
-from wumin_ui.widgets import Text, Button, Progress
-from wumin_ui.lazy import LazyList
-from wumin_ui.state import State
+from wumin.ui.app import App
+from wumin.ui.layouts import VStack, HStack, Card
+from wumin.ui.widgets import Text, Button, Progress
+from wumin.ui.lazy import LazyList
+from wumin.ui.state import State
 from wumin.bridge import JavaClass
-from wumin.proxy import JavaProxyMeta
+from wumin.ui.scheduler import sleep
 
 RESULT = "/sdcard/PYScripts/ui_suite_stress.json"
 passed, failed, info = [], [], []
-Handler = JavaClass("android.os.Handler")
-Looper = JavaClass("android.os.Looper")
-Runnable = JavaClass("java.lang.Runnable")
-h = Handler(Looper.getMainLooper())
 Runtime = JavaClass("java.lang.Runtime")
 System = JavaClass("java.lang.System")
 
@@ -42,36 +38,27 @@ def page(n, items=None):
     return VStack(Text("stress").text_size(16), lazy).fill_width()
 
 
-app = App()
-@app
-def root():
-    return page(20)
+root = VStack(page(20)).fill()
+app = App(root)
 
 
-app.run()
-st = {"i": 0, "heap0": heap_mb()}
+def render(widget):
+    root.clear()
+    root.add(widget)
 
 
-def finish():
-    out = {"total": len(passed) + len(failed), "passed": passed, "failed": failed, "info": info}
-    try:
-        open(RESULT, "w").write(json.dumps(out, ensure_ascii=False))
-    except Exception:
-        pass
-    app.finish()
-
-
-def steps():
+async def steps():
+    st = {"heap0": heap_mb()}
     # 1) 连续 20 次重渲染
     t0 = time.perf_counter()
     for k in range(20):
-        app.render(page(30))
+        render(page(30))
     info.append({"render20_ms": round((time.perf_counter() - t0) * 1000, 1)})
-    check("render.20_no_crash", lambda: True)
+    check("render.20_no_crash", lambda: len(root._children) == 1 and root._children[0]._mounted)
 
     # 2) 内存：再渲染 20 页后 GC 检查
     for k in range(20):
-        app.render(page(60))
+        render(page(60))
     System.gc()
     st["heap1"] = heap_mb()
     growth = st["heap1"] - st["heap0"]
@@ -92,34 +79,36 @@ def steps():
     for i in range(0, 100, 10):
         rows.append(HStack(*buttons[i:i + 10]).fill_width())
     combo = VStack(label, *rows).fill_width()
-    app.render(combo)
+    render(combo)
     for i in range(200):
         churn.set(i)
-    for b in buttons:
-        b.view.performClick()
-    check("concurrent.clicks100", lambda: len(hits) == 100)
+    app.host.run_sync(lambda: [b.view.performClick() for b in buttons])
+    await sleep(.35)
+    check("concurrent.clicks100", lambda: sorted(hits) == list(range(100)))
     check("concurrent.churn", lambda: churn.value == 199)
 
     # 4) Lazy 反复清空/重建
     items = State([{"id": i, "t": "x%d" % i} for i in range(500)])
     lazy_page = page(0, items)
-    app.render(lazy_page)
+    render(lazy_page)
     for k in range(5):
         items.set([])
         items.set([{"id": i, "t": "y%d" % i} for i in range(500)])
-    st["lazy_ok"] = True
-    check("lazy.rebuild5", lambda: st.get("lazy_ok") is True)
-
-    finish()
-
-
-class P2(Runnable, metaclass=JavaProxyMeta):
-    def run(self):
-        try:
-            steps()
-        except Exception as e:
-            failed.append({"name": "stress", "err": "%s: %s" % (type(e).__name__, str(e)[:120])})
-            finish()
+    await sleep(.3)
+    check("lazy.rebuild5", lambda: app.host.run_sync(
+        lambda: lazy_page._children[1].view.getAdapter().getItemCount() == 500))
 
 
-h.postDelayed(P2(), 800)
+async def exercise():
+    try:
+        await steps()
+    except Exception as exc:
+        failed.append({"name": "stress", "err": repr(exc)})
+    finally:
+        app.stop()
+
+
+app.on_create(lambda: app.launch(exercise()))
+app.run()
+with open(RESULT, "w", encoding="utf-8") as out:
+    json.dump({"passed": passed, "failed": failed, "info": info}, out, ensure_ascii=False)

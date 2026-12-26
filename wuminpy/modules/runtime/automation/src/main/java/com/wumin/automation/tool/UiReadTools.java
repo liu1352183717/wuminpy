@@ -1,8 +1,8 @@
 package com.wumin.automation.tool;
 
-import android.content.Context;
-
 import org.json.JSONObject;
+
+import android.content.Context;
 
 /** B 阶段第一批：UI 读取类工具的 schema 与执行入口。 */
 final class UiReadTools {
@@ -10,6 +10,25 @@ final class UiReadTools {
     }
 
     static void install() {
+        AgentToolRegistry.register(new AgentTool() {
+            @Override public String name() { return "ui_assist_dump"; }
+
+            @Override public JSONObject schema() throws Exception {
+                return AgentTools.tool("ui_assist_dump",
+                        "通过系统默认语音助手的 AssistStructure 读取当前焦点界面树（需先把 WuminPy 设为默认助手；不依赖无障碍）。目标应用可能屏蔽 assist/安全窗口，失败会返回明确 error。",
+                        new String[]{},
+                        new AgentTools.P().add("timeout_ms", "integer", "等待 Assist 回调毫秒，默认 8000，最大 30000")
+                                .add("max_nodes", "integer", "最多节点数，默认 1500，最大 5000")
+                                .add("redact", "boolean", "密码输入文本是否脱敏，默认 true").json());
+            }
+
+            @Override public JSONObject execute(Context context, JSONObject a) throws Exception {
+                return com.wumin.automation.assist.VoiceAssistBroker.requestDocument(context,
+                        a.optInt("max_nodes", com.wumin.automation.assist.AssistTreeDumper.DEFAULT_MAX_NODES),
+                        a.optBoolean("redact", true), a.optLong("timeout_ms", 8000L));
+            }
+        });
+
         AgentToolRegistry.register(new AgentTool() {
             @Override public String name() { return "ui_dump"; }
 

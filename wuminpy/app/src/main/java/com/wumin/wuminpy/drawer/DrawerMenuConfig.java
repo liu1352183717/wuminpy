@@ -1,13 +1,12 @@
 package com.wumin.wuminpy.drawer;
 
-import com.wumin.core.effect.EffectRegistry;
-import com.wumin.core.effect.EffectSpec;
-import com.wumin.wuminpy.R;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+
+import com.wumin.core.effect.EffectRegistry;
+import com.wumin.wuminpy.R;
 
 /**
  * 抽屉菜单的数据工厂。
@@ -30,6 +29,7 @@ public class DrawerMenuConfig {
     public static final int ID_PERM_ACCESSIBILITY        = R.id.nav_permission_accessi;
     public static final int ID_PERM_BATTERY              = R.id.nav_battery_optimizations;
     public static final int ID_PERM_BACKGROUND_POPUP     = R.id.nav_backfore_permiss;
+    public static final int ID_PERM_SHIZUKU              = R.id.nav_permission_shizuku;
 
     // 主题子项
     public static final int ID_THEME_FOLLOW_SYSTEM       = R.id.nav_theme_follow_system;
@@ -67,10 +67,8 @@ public class DrawerMenuConfig {
 
     // 独立项
     public static final int ID_FLOATING                  = R.id.nav_floting;
-    public static final int ID_NOTIFICATION              = R.id.nav_notifi;
     public static final int ID_RECORD                    = R.id.nav_record;
     public static final int ID_TRIGGERS                  = R.id.nav_triggers;
-    public static final int ID_COMPONENTS                = R.id.nav_components;
     public static final int ID_GIT_CONFIG                = R.id.nav_git_config;
     public static final int ID_AI_CONFIG                 = R.id.nav_ai_config;
     public static final int ID_LSP_CONFIG                = R.id.nav_lsp_config;
@@ -97,24 +95,20 @@ public class DrawerMenuConfig {
                 switchItem(ID_PERM_FOREGROUND,         "前台权限",     R.drawable.ic_noti_dark,          PARENT_PERMISSION),
                 switchItem(ID_PERM_ACCESSIBILITY,      "无障碍权限",   R.drawable.ic_accessi_dark,       PARENT_PERMISSION),
                 switchItem(ID_PERM_BATTERY,            "忽略电池优化", R.drawable.ic_battery_dark,        PARENT_PERMISSION),
-                switchItem(ID_PERM_BACKGROUND_POPUP,   "后台弹出权限", R.drawable.ic_popup_dark,          PARENT_PERMISSION)
+                switchItem(ID_PERM_BACKGROUND_POPUP,   "后台弹出权限", R.drawable.ic_popup_dark,          PARENT_PERMISSION),
+                switchItem(ID_PERM_SHIZUKU,            "Shizuku 权限", R.drawable.ic_permission_dark,     PARENT_PERMISSION)
         );
         addParent(items, expandedMap, PARENT_PERMISSION, "权限服务", R.drawable.ic_permission_dark, permChildren);
 
         // ── 外观与通知 ──
         List<DrawerMenuItem> appearanceChildren = new ArrayList<>(Arrays.asList(
                 switchItem(ID_FLOATING,              "悬浮窗",   R.drawable.ic_float_dark,  PARENT_APPEARANCE),
-                switchItem(ID_NOTIFICATION,          "前台通知", R.drawable.ic_notif_dark,  PARENT_APPEARANCE),
                 switchItem(ID_THEME_FOLLOW_SYSTEM,   "跟随系统", R.drawable.ic_follow_dark, PARENT_APPEARANCE),
                 switchItem(ID_THEME_LIGHT,           "日间模式", R.drawable.ic_theme_dark,  PARENT_APPEARANCE),
                 switchItem(ID_THEME_NIGHT,           "夜间模式", R.drawable.ic_night_dark,  PARENT_APPEARANCE)
         ));
-        // 界面效果：完全由注册表生成，新增效果不需要动这里
-        for (int i = 0; i < effectSlotCount(); i++) {
-            EffectSpec effect = EffectRegistry.getByIndex(i);
-            appearanceChildren.add(switchItem(effectSlotId(i), effect.label,
-                    effect.iconRes, PARENT_APPEARANCE));
-        }
+        // 界面效果（默认/玻璃/高对比）已挪到「配色方案」页的效果卡片里，
+        // 侧边栏不再放重复的开关。槽位 id / 注册表接口保留，避免破坏旧调用。
         addParent(items, expandedMap, PARENT_APPEARANCE, "外观与通知", R.drawable.ic_float_dark, appearanceChildren);
 
         // ── 开发者调试 ──
@@ -126,17 +120,17 @@ public class DrawerMenuConfig {
         );
         addParent(items, expandedMap, PARENT_DEVELOPER, "开发者调试", R.drawable.ic_debug_dark, devChildren);
 
-        // ── 工具与组件（含录制/定时任务） ──
+        // ── 工具与配置（定时任务等） ──
+        // 操作录制入口暂时隐藏（功能保留，后续再决定是否恢复/重做）。
         List<DrawerMenuItem> editorChildren = Arrays.asList(
-                normalItem(ID_RECORD,     "操作录制", R.drawable.ic_settings,     PARENT_EDITOR),
+                // normalItem(ID_RECORD,     "操作录制", R.drawable.ic_settings,     PARENT_EDITOR),
                 normalItem(ID_TRIGGERS,   "定时任务", R.drawable.ic_settings,     PARENT_EDITOR),
-                normalItem(ID_COMPONENTS, "组件管理", R.drawable.ic_ndk_dark,      PARENT_EDITOR),
                 normalItem(ID_GIT_CONFIG, "git配置",  R.drawable.ic_git_dark,      PARENT_EDITOR),
                 normalItem(ID_AI_CONFIG,  "AI配置",   R.drawable.ic_aiconfig_dark, PARENT_EDITOR),
                 normalItem(ID_LSP_CONFIG, "LSP配置",  R.drawable.lsp_auto,         PARENT_EDITOR),
             normalItem(ID_ACCENT, "配色方案", R.drawable.ic_settings, PARENT_EDITOR)
         );
-        addParent(items, expandedMap, PARENT_EDITOR, "工具与组件", R.drawable.ic_ndk_dark, editorChildren);
+        addParent(items, expandedMap, PARENT_EDITOR, "工具与配置", R.drawable.ic_ndk_dark, editorChildren);
 
         // ── 关于 ──
         List<DrawerMenuItem> aboutChildren = Arrays.asList(

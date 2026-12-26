@@ -4,13 +4,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="?attr/colorSurfaceContainerLow"
     android:orientation="vertical"
     tools:context=".ui.scriptengine.ScriptengineFragment"
     tools:ignore="ResourceName">
 
-    <!-- ScreenHeader：页面身份由顶栏承担，这里只有图标 + 一句话说明，右侧是本页操作 -->
-    <LinearLayout style="@style/Widget.Wuminpy.ScreenHeader">
+    <!-- ScreenHeader：页面身份由 MainActivity 顶栏承担，这里只有图标 + 一句话说明 + 状态 Chip -->
+    <LinearLayout
+        style="@style/Widget.Wuminpy.ScreenHeader"
+        android:paddingTop="16dp"
+        android:paddingBottom="12dp">
 
         <ImageView
             style="@style/Widget.Wuminpy.ScreenHeaderIcon"
@@ -34,8 +37,9 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingStart="@dimen/space_12"
+        android:paddingTop="@dimen/space_4"
         android:paddingEnd="@dimen/space_12"
-        android:paddingBottom="@dimen/space_8">
+        android:paddingBottom="@dimen/space_4">
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_scripts"
@@ -89,17 +93,85 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
+    <!--
+        运行时管理主操作卡：沿用 ThemeCard 语言，整卡可点。
+        ID 保持 btn_runtime_manager，ScriptengineFragment 里的点击逻辑无需改动。
+    -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/btn_runtime_manager"
+        style="@style/Widget.Wuminpy.ThemeCard"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp">
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/app_bg_neutral_container">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_settings"
+                    app:tint="?attr/colorPrimary" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="运行时管理"
+                    android:textAppearance="@style/TextAppearance.Wuminpy.Body"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="查看进程槽位、任务与活动进程"
+                    android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_arrow_right"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- 分区标题：与上方主操作卡形成清晰层级 -->
     <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="@dimen/space_16"
-        android:paddingTop="@dimen/space_8"
-        android:paddingEnd="@dimen/space_16"
-        android:paddingBottom="@dimen/space_8"
-        android:text="运行中的脚本"
-        android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textStyle="bold" />
+        style="@style/Widget.Wuminpy.ThemeSectionLabel"
+        android:paddingStart="16dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:text="运行中的脚本" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshLayout"
@@ -116,8 +188,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:paddingBottom="16dp"
                 tools:listitem="@layout/item_script" />
 

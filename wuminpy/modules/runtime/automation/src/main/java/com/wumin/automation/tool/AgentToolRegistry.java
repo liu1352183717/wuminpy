@@ -11,7 +11,7 @@ import android.content.Context;
 /**
  * MCP 工具注册表。清单由注册表生成。
  * McpProtocol.call 先查注册表，未命中再查运行时自定义工具；
- * 75 个内置工具全部在下面的 static 块注册。
+ * 80 个内置工具全部在下面的 static 块注册。
  */
 public final class AgentToolRegistry {
     private static final Map<String, AgentTool> TOOLS = new LinkedHashMap<>();
@@ -26,6 +26,9 @@ public final class AgentToolRegistry {
         ImageColorTools.install();
         ExecutionTools.install();
         RemainingTools.install();
+        RuntimeTools.install();
+        DebugTools.install();
+        VirtualUiTools.install();
     }
 
     private AgentToolRegistry() {

@@ -107,12 +107,10 @@ public class BackgroundPermissionHelper {
         @Override
         public boolean isAllowed(Context context) {
             // vivo 主要也是看 background_start_activity，但部分旧机型可能没有，退回电池优化检查
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                int mode = checkSingleOp(context, "android:background_start_activity");
-                if (mode != AppOpsManager.MODE_ALLOWED && mode != AppOpsManager.MODE_DEFAULT) {
-                    // mode == MODE_IGNORED 或 MODE_ERRORED
-                    return false;
-                }
+            int mode = checkSingleOp(context, "android:background_start_activity");
+            if (mode != AppOpsManager.MODE_ALLOWED && mode != AppOpsManager.MODE_DEFAULT) {
+                // mode == MODE_IGNORED 或 MODE_ERRORED
+                return false;
             }
             return isIgnoringBatteryOptimizations(context); // 兜底检查电池白名单
         }
@@ -133,10 +131,8 @@ public class BackgroundPermissionHelper {
         @Override
         public boolean isAllowed(Context context) {
             // 华为无直接 op 可以检测，尝试通用的 background_start_activity 作为参考
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                int mode = checkSingleOp(context, "android:background_start_activity");
-                if (mode == AppOpsManager.MODE_IGNORED) return false;
-            }
+            int mode = checkSingleOp(context, "android:background_start_activity");
+            if (mode == AppOpsManager.MODE_IGNORED) return false;
             // 进一步检查电池优化白名单
             return isIgnoringBatteryOptimizations(context);
         }
@@ -182,10 +178,8 @@ public class BackgroundPermissionHelper {
         @Override
         public boolean isAllowed(Context context) {
             // 尝试通用 op 检测，如果没有则默认通过
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                int mode = checkSingleOp(context, "android:background_start_activity");
-                if (mode == AppOpsManager.MODE_IGNORED) return false;
-            }
+            int mode = checkSingleOp(context, "android:background_start_activity");
+            if (mode == AppOpsManager.MODE_IGNORED) return false;
             return true;
         }
         @Override
@@ -198,7 +192,6 @@ public class BackgroundPermissionHelper {
 
     /** 批量检查多个 op，任一为 IGNORED 则返回 false */
     private static boolean checkAppOps(Context context, String... ops) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) return true;
         AppOpsManager appOps = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
         int uid = android.os.Process.myUid();
         String pkg = context.getPackageName();
@@ -243,11 +236,8 @@ public class BackgroundPermissionHelper {
 
     /** 检查是否已忽略电池优化（常用作后台权限的辅助判断） */
     private static boolean isIgnoringBatteryOptimizations(Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            return pm.isIgnoringBatteryOptimizations(context.getPackageName());
-        }
-        return true; // 低版本不限制
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
     }
 
     /** 通用跳转到应用详情页 */

@@ -1,5 +1,6 @@
 package com.wumin.wuminpy.drawer;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -52,6 +53,22 @@ public class DrawerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
     public DrawerMenuItem getItem(int position) {
         return items.get(position);
+    }
+
+    /** 刷新指定菜单项（按对象定位，折叠态子项找不到时忽略）。 */
+    public void notifyItemFor(DrawerMenuItem item) {
+        int index = items.indexOf(item);
+        if (index >= 0) notifyItemChanged(index);
+    }
+
+    /** 刷新指定 id 的菜单项（用于互斥开关联动）。 */
+    public void notifyItemById(int id) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).id == id) {
+                notifyItemChanged(i);
+                return;
+            }
+        }
     }
 
     @NonNull
@@ -153,30 +170,27 @@ public class DrawerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
         private void editProfile() {
             Context ctx = itemView.getContext();
-            LinearLayout layout = new LinearLayout(ctx);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            int pad = (int) (24 * ctx.getResources().getDisplayMetrics().density);
-            layout.setPadding(pad, pad, pad, 0);
-
-            EditText nameInput = new EditText(ctx);
+            View form = android.view.LayoutInflater.from(ctx).inflate(
+                    com.wumin.core.ui.R.layout.view_theme_input_dialog, null);
+            final com.google.android.material.textfield.TextInputLayout nameLayout =
+                    form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_1);
+            final com.google.android.material.textfield.TextInputEditText nameInput =
+                    form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_edit_1);
+            final com.google.android.material.textfield.TextInputLayout emailLayout =
+                    form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_2);
+            final com.google.android.material.textfield.TextInputEditText emailInput =
+                    form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_edit_2);
+            nameLayout.setHint("用户名");
             nameInput.setText(username.getText());
-            nameInput.setHint("用户名");
             nameInput.setSingleLine();
-            layout.addView(nameInput);
-
-            EditText emailInput = new EditText(ctx);
+            emailLayout.setHint("邮箱");
             emailInput.setText(email.getText());
-            emailInput.setHint("user@example.com");
             emailInput.setSingleLine();
             emailInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = pad / 2;
-            layout.addView(emailInput, lp);
 
             new AlertDialog.Builder(ctx)
                     .setTitle("编辑资料")
-                    .setView(layout)
+                    .setView(form)
                     .setPositiveButton("保存", (d, w) -> {
                         String name = nameInput.getText().toString().trim();
                         String mail = emailInput.getText().toString().trim();
@@ -350,6 +364,7 @@ public class DrawerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     // 极端情况下的数据恢复（重置所有父项为折叠，移除所有子项）
+    @SuppressLint("NotifyDataSetChanged")
     private void rebuildConsistentState() {
         for (int i = items.size() - 1; i >= 0; i--) {
             DrawerMenuItem item = items.get(i);

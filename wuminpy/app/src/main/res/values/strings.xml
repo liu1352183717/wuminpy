@@ -1,11 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
     <string name="app_name">Wumin.Py</string>
-    <string name="navigation_drawer_open">Open navigation drawer</string>
-    <string name="navigation_drawer_close">Close navigation drawer</string>
-    <string name="nav_header_title">Android Studio</string>
-    <string name="nav_header_subtitle">android.studio@android.com</string>
-    <string name="nav_header_desc">Navigation header</string>
-    <string name="action_settings">Settings</string>
 
     <!-- 应用更新：优先检查 Gitee Releases，失败后回退 GitHub Releases -->
     <string name="app_update_gitee_owner">liu1352183717</string>
@@ -20,22 +14,10 @@
     <string name="empty_tools_desc">点右下角 + 新建工具或技能</string>
 
     <string name="menu_transform">WuminPy</string>
-    <string name="menu_reflow">WuminPy</string>
     <string name="menu_slideshow">例子</string>
-    <string name="menu_settings">WuminPy</string>
-    <string name="menu_plugin">插件</string>
+    <string name="menu_extension">扩展</string>
+    <string name="component_action_install">下载安装</string>
     <string name="menu_script">引擎</string>
-
-    <string name="lorem_ipsum_title">Lorem Ipsum"</string>
-    <string name="lorem_ipsum">Lorem Ipsum is simply placeholder text of the printing and
-        typesetting industry. Lorem Ipsum has been the industry\'s standard placeholder text ever
-        since the 1500s, when an unknown printer took a galley of type and scrambled it to make a
-        type specimen book"
-    </string>
-    <string name="fab_content_description">Represents a view to invoke an action</string>
-    <string name="image_view_item_transform_content_description">Represents an image view in the
-        item
-    </string>
 
     <!-- 免责声明 -->
     <string name="disclaimer_title">免责声明</string>
@@ -317,30 +299,4 @@ WuminPy（以下简称"本应用"或"我们"）尊重并保护所有使用者的
 • 邮箱：1352183717@qq.com\n
 • 我们将在收到您的请求后的合理时间内予以回复</string>
 
-    <!-- 赞助支持 -->
-    <string name="sponsor_title">赞助支持</string>
-    <string name="sponsor_content">感谢您使用 WuminPy！\n
-\n
-WuminPy 是一款个人开发的免费工具，如果您觉得这个应用对您有帮助，欢迎通过以下方式支持开发者的工作：\n
-\n
-赞赏码：\n
-（将在后续版本中添加）\n
-\n
-您的支持将帮助：\n
-• 持续维护和更新应用功能\n
-• 修复 Bug 和提升稳定性\n
-• 开发新的实用功能\n
-• 提供更完善的文档和教程\n
-\n
-赞助方式：\n
-• 微信赞赏（即将支持）\n
-• 支付宝赞赏（即将支持）\n
-\n
-无论是否赞助，WuminPy 的核心功能都将保持免费使用。感谢每一位用户的支持和鼓励！\n
-\n
-如有其他合作或支持意向，请联系：\n
-• QQ 群：Wumin.Py 用户群（点击直接加入）\n
-• QQ：1352183717\n
-• 微信：liu1352183717\n
-• 邮箱：1352183717@qq.com</string>
 </resources>

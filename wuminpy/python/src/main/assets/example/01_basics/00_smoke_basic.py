@@ -17,7 +17,7 @@ def section(title):
 
 def try_toast(message):
     try:
-        from wumin import android
+        from wumin.util import android
 
         android.toast(message)
     except Exception as exc:
@@ -40,7 +40,7 @@ print("json roundtrip:", decoded, flush=True)
 section("wumin")
 try:
     import wumin
-    from wumin import android, device
+    from wumin.util import android, device
 
     print("wumin module:", wumin.__file__, flush=True)
     print("package:", android.package_name(), flush=True)

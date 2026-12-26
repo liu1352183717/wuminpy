@@ -3,14 +3,14 @@
 在 Android 上直接写 Python。
 
 内置 CPython 3.14 运行时、终端模拟器、代码编辑器，以及一套声明式 Python UI
-（`wumin_ui` / `wumin_ui2`）——写几行 Python 就能在手机上跑出界面，
+（`wumin.ui` / `wumin_ui2`）——写几行 Python 就能在手机上跑出界面，
 也能把脚本打包成独立 APK。
 
-- **当前版本**：2.6.5　·　**包名**：`com.wumin.wuminpy`
+- 源码版本 [2.6.6](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
 - **系统要求**：Android 8.0（API 26）及以上，**仅 arm64-v8a**
 - **许可证**：[MIT](LICENSE)
 
-[English](README.en.md) | **简体中文**
+[English](README.en.md) | **简体中文** · [使用手册](wuminpy/docs/使用手册.md) · [开发文档](wuminpy/docs/README.md)
 
 ## 下载
 
@@ -27,7 +27,7 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 ## 能做什么
 
 - **直接跑 Python**：交互式解释器、脚本文件、标准库齐全，可 pip 装纯 Python 包。
-- **写界面**：`wumin_ui` / `wumin_ui2` 是声明式 UI，`Button`、`VStack`、`Slider`
+- **写界面**：`wumin.ui` / `wumin_ui2` 是声明式 UI，`Button`、`VStack`、`Slider`
   这些控件用 Python 直接描述，改一行代码就能看到界面变化。
 - **终端与编辑器**：内置 merminal（真 PTY，带 coreutils）和代码编辑器，支持语法高亮。
 - **无障碍自动化**：基于 Android 无障碍服务做点击、滑动、找控件，写自动化脚本。
@@ -59,7 +59,7 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 | 部分 | 形态 | 位置 |
 | --- | --- | --- |
 | 应用层：宿主、编辑器、终端、AI、自动化、插件 SDK、示例 | **源码** | `wuminpy/app`、`wuminpy/modules`、`wuminpy/plugins` 等 |
-| Python 框架包（`wumin`、`wumin_ui`、`wumin_ui2`、`wumin_auto` …） | **字节码**（`.pyc`） | `wuminpy/python/prebuilt/framework/` |
+| Python 框架包（`wumin`、`wumin.ui`、`wumin_ui2`、`wumin.auto` …） | **字节码**（`.pyc`） | `wuminpy/python/prebuilt/framework/` |
 | 桥接层（`libwuminpy.so`、`libmerminal.so`、`assets/bin/*`） | **预编译二进制** | `wuminpy/python/src/main/jniLibs/`、`wuminpy/modules/feature/merminal/prebuilt/assets/` |
 | CPython 运行时（约 108 MB / 6400+ 文件） | **Release 附件** | 用 `wuminpy/tools/fetch_prefix.py` 拉取到 `prefix/` |
 

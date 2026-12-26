@@ -1,11 +1,11 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Network plugin example with timeout handling."""
 
 import json
 import urllib.error
 import urllib.request
 
-from wumin_plugin import export, on_activate, update_status
+from wumin.plugin import export, on_activate, update_status
 
 
 @on_activate

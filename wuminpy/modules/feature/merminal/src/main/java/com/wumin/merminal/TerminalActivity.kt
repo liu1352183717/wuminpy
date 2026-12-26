@@ -1,20 +1,17 @@
 package com.wumin.merminal
 
-
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.IBinder
-import com.wumin.logger.AppLog
-import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.toArgb
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Observer
 import com.wumin.merminal.composable.SessionController
 import com.wumin.merminal.composable.Terminal
 import com.wumin.merminal.view.ShellTermSession
@@ -33,8 +29,6 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
 
     override fun paintsPageBackground(): Boolean = false
 
-
-    private var terminalService: TerminalService? = null
     private var isBound = false
     private val sessionState = mutableStateOf<ShellTermSession?>(null)
     private var isServiceReady by mutableStateOf(false)
@@ -42,37 +36,16 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as TerminalService.LocalBinder
-            terminalService = binder.getService()
-            isBound = true
-
-            // 观察服务就绪状态
-            terminalService?.isReady?.observe(this@TerminalActivity) { ready ->
-                isServiceReady = ready == true
-                if (ready == true) {
-                    // 服务就绪后获取会话
-                    terminalService?.sessionLiveData?.observe(
-                        this@TerminalActivity,
-                        Observer { session ->
-                            AppLog.d(
-                                "TerminalActivity",
-                                "Session updated: $session, isRunning=${session?.isRunning()}"
-                            )
-                            sessionState.value = session
-                        })
-                }
+            val terminal = binder.getService()
+            val owner = this@TerminalActivity
+            terminal.sessionLiveData.observe(owner) { session ->
+                sessionState.value = session
+                isServiceReady = true
+                if (session == null && !isFinishing) finish()
             }
-
-            terminalService?.setSessionFinishedListener(object :
-                TerminalService.SessionFinishedListener {
-                override fun onSessionFinished() {
-                    // 会话结束，服务会自动重建
-                }
-            })
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            isBound = false
-            terminalService = null
             sessionState.value = null
             isServiceReady = false
         }
@@ -80,15 +53,9 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.BLACK
-        // 使用 TerminalController 初始化，确保与外部调用一致
-        TerminalController.init(this) { ready ->
-            AppLog.d("TerminalActivity", "TerminalController ready: $ready")
-            if (ready) {
-                // 绑定到服务以获取直接引用
-                bindToService()
-            }
-        }
+        val intent = Intent(this, TerminalService::class.java).setAction(TerminalService.OPEN_TERMINAL)
+        startService(intent)
+        isBound = bindService(intent, connection, Context.BIND_AUTO_CREATE)
 
         setContent {
             val context = LocalContext.current
@@ -103,8 +70,8 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.surface)
                         .fillMaxSize()
-                        // 底色铺满整屏，正文避开状态栏与手势条
-                        .systemBarsPadding()
+                        // 统一避开系统栏和输入法，内部 Scaffold 不再重复补边。
+                        .safeDrawingPadding()
                 ) {
                     when {
                         !isServiceReady -> {
@@ -112,13 +79,12 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
                         }
 
                         session != null && session.isRunning() -> {
-                            val sessionController = remember(session) {
-                                SessionController(session) // 使用已有会话
+                            key(session) {
+                                Terminal(
+                                    sessionController = remember { SessionController(session) },
+                                    typeface = customTypeface
+                                )
                             }
-                            Terminal(
-                                sessionController = sessionController,
-                                typeface = customTypeface
-                            )
                         }
 
                         session == null -> {
@@ -132,11 +98,6 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
                 }
             }
         }
-    }
-
-    private fun bindToService() {
-        val intent = Intent(this, TerminalService::class.java)
-        bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
 
     /**
@@ -154,7 +115,7 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
     override fun onResume() {
         super.onResume()
         // 窗口底色、状态栏、导航栏一起压深，终端才是一整块
-        val bg = 0xFF141218.toInt()  // = darkColorScheme().surface，状态栏与终端正文同色
+        val bg = darkColorScheme().surface.toArgb()
         window.setBackgroundDrawable(ColorDrawable(bg))
         window.statusBarColor = bg
         window.navigationBarColor = bg
@@ -169,6 +130,7 @@ class TerminalActivity : com.wumin.core.ui.BaseHostActivity() {
             unbindService(connection)
             isBound = false
         }
+        // 页面退出不再结束终端：会话由服务保留，输入 exit 结束。
         super.onDestroy()
     }
 }

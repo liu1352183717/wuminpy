@@ -64,7 +64,7 @@
             android:paddingEnd="44dp"
             android:paddingBottom="8dp">
 
-            <com.google.android.material.textfield.TextInputLayout
+            <com.wumin.core.ui.ThemeInputLayout
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -85,7 +85,7 @@
                     android:minLines="1"
                     android:padding="12dp"
                     android:textSize="14sp" />
-            </com.google.android.material.textfield.TextInputLayout>
+            </com.wumin.core.ui.ThemeInputLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_send"

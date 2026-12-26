@@ -1,7 +1,7 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Minimal exported RPC echo service."""
 
-from wumin_plugin import PluginBridge, export, on_activate, on_tick, update_status
+from wumin.plugin import PluginBridge, export, on_activate, on_tick, update_status
 
 
 state = {"calls": 0}

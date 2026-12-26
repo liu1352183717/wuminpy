@@ -3,7 +3,7 @@
 import json
 import time
 
-from wumin import files
+from wumin.util import files
 
 
 def main():

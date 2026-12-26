@@ -1,5 +1,6 @@
 package com.wumin.automation.tool;
 
+import com.wumin.host.core.util.NativeExec;
 import com.wumin.host.core.util.ProcessCompat;
 
 import java.io.BufferedReader;
@@ -130,12 +131,12 @@ final class AgentCustomTools {
         if (module.isEmpty()) throw new ParamException("自定义工具缺少 module");
         File usr = new File(context.getFilesDir(), "usr");
         File python = new File(usr, "bin/python3");
-        File runner = new File(usr, "lib/python3.14/wumin_agent/runner.py");
+        File runner = new File(usr, "lib/python3.14/wumin/agent/runner.py");
         if (!python.isFile()) throw new IllegalStateException("Python 运行时不可用");
-        if (!runner.isFile()) throw new IllegalStateException("缺少 wumin_agent/runner.py（请更新 App）");
+        if (!runner.isFile()) throw new IllegalStateException("缺少 wumin/agent/runner.py（请更新 App）");
 
-        ProcessBuilder pb = new ProcessBuilder(python.getAbsolutePath(),
-                runner.getAbsolutePath(), module, function);
+        ProcessBuilder pb = new ProcessBuilder(NativeExec.wrap(python.getAbsolutePath(),
+                runner.getAbsolutePath(), module, function));
         Map<String, String> env = pb.environment();
         env.clear();
         env.putAll(baseEnv(context));

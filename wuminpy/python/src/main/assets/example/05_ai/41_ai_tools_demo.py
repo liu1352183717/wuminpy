@@ -1,7 +1,7 @@
-# @require: wumin_ai
+# @require: wumin.ai
 """Use built-in AI helper tools directly without calling an LLM."""
 
-from wumin_ai.tools.builtin_helpers import clipboard, get_device_info, get_device_time
+from wumin.ai.tools.builtin_helpers import clipboard, get_device_info, get_device_time
 
 
 def main():

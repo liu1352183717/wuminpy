@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """性能靶子：1200+ 无障碍节点的长页面。"""
-from wumin_ui.app import App
-from wumin_ui.layouts import VStack, HStack, Card, Scroll
-from wumin_ui.widgets import Text, Button
+from wumin.ui.app import App
+from wumin.ui.layouts import VStack, HStack, Card, Scroll
+from wumin.ui.widgets import Text, Button
 
 ROWS = 300
 

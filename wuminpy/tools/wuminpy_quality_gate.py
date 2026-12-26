@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-UI_PACKAGE = ROOT / "python" / "src" / "main" / "assets" / "python" / "wumin_ui"
+UI_PACKAGE = ROOT / "python" / "src" / "main" / "assets" / "python" / "wumin" / "ui"
 EDITOR_ACTIVITY = (
     ROOT / "codeeditor" / "src" / "main" / "java" / "com" / "wumin" /
     "codeeditor" / "EditorActivity.kt"
@@ -75,16 +75,11 @@ def read_all(path: Path) -> list[str]:
 
 def check_ui_sources() -> bool:
     failures: list[str] = []
-    for path in sorted([*UI_PACKAGE.glob("*.py"), *UI_PACKAGE.glob("*.pyi")]):
+    for path in sorted(UI_PACKAGE.glob("*.py")):
         try:
             compile(path.read_text(encoding="utf-8"), str(path), "exec")
         except (OSError, SyntaxError) as exc:
             failures.append(f"{path.relative_to(ROOT)}: {exc}")
-
-    runtime_all = read_all(UI_PACKAGE / "__init__.py")
-    stub_all = read_all(UI_PACKAGE / "__init__.pyi")
-    if runtime_all != stub_all:
-        failures.append("wumin_ui __all__ differs between __init__.py and __init__.pyi")
 
     editor_source = EDITOR_ACTIVITY.read_text(encoding="utf-8")
     snippets = SNIPPET_PATTERN.findall(editor_source)

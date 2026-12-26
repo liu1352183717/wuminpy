@@ -47,7 +47,7 @@ modules selected by dependency analysis, user selection, or full-runtime mode.
 2. `bridge_packages.json` entries with `always_include=true`
 3. static imports
 4. `from ... import ...` submodule imports
-5. script header declarations such as `# @require: requests, wumin_auto`
+5. script header declarations such as `# @require: requests, wumin.auto`
 6. literal dynamic imports:
 
 ```python
@@ -85,18 +85,18 @@ runtime packaging.
 Template-safe:
 
 - `wumin`
-- `wumin_ui`
-- `wumin_auto`
-- `wumin_plugin`
+- `wumin.ui`
+- `wumin.auto`
+- `wumin.plugin`
 
 Host-only and rejected for standalone builds:
 
-- `wumin_ai`
-- `wumin_auto_inspector`
-- `wumin_auto.inspector`
+- `wumin.ai`
+- `wumin.auto_inspector`
+- `wumin.auto.inspector`
 
 Exact submodule policy entries win before parent modules, so
-`wumin_auto.inspector` is rejected even though `wumin_auto` is allowed.
+`wumin.auto.inspector` is rejected even though `wumin.auto` is allowed.
 
 ## Python Package Selection
 

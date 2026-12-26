@@ -8,15 +8,12 @@ import com.hjq.permissions.permission.PermissionLists;
 import com.hjq.permissions.XXPermissions;
 import com.wumin.ai.api.AINavigation;
 import com.wumin.codeeditor.LogActivity;
-import com.wumin.codeeditor.PylspServerManager;
-import com.wumin.core.AppConfig;
 import com.wumin.core.ServiceRegistry;
 import com.wumin.core.TerminalNavigation;
 import com.wumin.debug.VSCodeDebugServer;
 import com.wumin.floating.FloatingWindowService;
 import com.wumin.logger.AppLog;
 import com.wumin.merminal.TerminalSetupHelper;
-import com.wumin.python.PythonRunner;
 import com.wumin.screen.ScreenCaptureService;
 import com.wumin.wuminpy.databinding.ActivityMainBinding;
 import com.wumin.wuminpy.drawer.DrawerAdapter;
@@ -34,7 +31,6 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.media.projection.MediaProjectionManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.provider.Settings;
@@ -76,7 +72,7 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     private DrawerLayout drawerLayout;
     private DrawerController drawerController;
     private VSCodeBridge vscodeBridge;
-    private PylspServerManager pylspManager;
+    private AppUpdateManager updateManager;
 
     // ── 悬浮窗 ──
     private FloatingWindowService.MsgBinder binder;
@@ -115,11 +111,7 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
                     serviceIntent.putExtra("screenHeight", metrics.heightPixels);
                     serviceIntent.putExtra("screenDensity", metrics.densityDpi);
 
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        startForegroundService(serviceIntent);
-                    } else {
-                        startService(serviceIntent);
-                    }
+                    startForegroundService(serviceIntent);
                     // 🌟 不再在这里通知 VS Code，改由 ScreenCaptureService 在 H264 服务器就绪后通知
                 } else {
                     Toast.makeText(this, "已取消投屏", Toast.LENGTH_SHORT).show();
@@ -146,9 +138,9 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
 
         mProjectionManager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
 
-        if (savedInstanceState == null) {
-            showDisclaimerIfNeeded();
-        }
+        // Always run the idempotent bootstrap: Activity recreation (including
+        // process restore with a non-null saved state) must not strand Python/LSP init.
+        showDisclaimerIfNeeded();
         if (new File(getFilesDir(), "home").exists()) {
             // 写 shell 配置是磁盘 IO，别压在主线程
             new Thread(() -> {
@@ -217,7 +209,7 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
         super.onResume();
         if (drawerController != null) drawerController.refreshStates();
         // 用户可能刚从「安装未知应用」设置页回来：续上刚才中断的安装
-        new AppUpdateManager(this).resumePendingInstall();
+        updateManager().resumePendingInstall();
     }
 
     @Override
@@ -249,6 +241,10 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (updateManager != null) {
+            updateManager.onDestroy();
+            updateManager = null;
+        }
         if (isBound) {
             unbindService(floatConnection);
             isBound = false;
@@ -264,8 +260,6 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
             startActivity(new Intent(this, com.wumin.automation.scheduler.RecordActivity.class));
         else if (itemId == DrawerMenuConfig.ID_TRIGGERS)
             startActivity(new Intent(this, com.wumin.automation.scheduler.TriggersActivity.class));
-        else if (itemId == DrawerMenuConfig.ID_COMPONENTS)
-            startActivity(new Intent(this, com.wumin.wuminpy.components.ComponentsActivity.class));
         else if (itemId == DrawerMenuConfig.ID_EXIT)
             finishAffinity();
         else if (itemId == DrawerMenuConfig.ID_LSP_CONFIG)
@@ -281,7 +275,7 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
         } else if (itemId == DrawerMenuConfig.ID_DEV_TUTORIAL) {
             showConnectionTutorial();
         } else if (itemId == DrawerMenuConfig.ID_CHECK_UPDATE) {
-            new AppUpdateManager(this).checkForUpdates();
+            updateManager().checkForUpdates();
         } else if (itemId == DrawerMenuConfig.ID_OPENSOURCE) {
             startInfoPage(getString(R.string.opensource_title), getString(R.string.opensource_content));
         } else if (itemId == DrawerMenuConfig.ID_PRIVACY) {
@@ -495,31 +489,33 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
         new EnvironmentBootstrapper(this).ensure(new EnvironmentBootstrapper.Callback() {
             @Override
             public void onReady() {
-                initPythonAndLsp();
+                ensurePythonRuntime(true);
             }
 
             @Override
             public void onIncomplete() {
-                initPythonAndLsp();
+                ensurePythonRuntime(false);
             }
         });
     }
 
-    private void initPythonAndLsp() {
-        // 环境损坏时不要直接 crash：给用户一个重建入口
-        try {
-            PythonRunner.ensureInitialized(App.getInstance());
-        } catch (Throwable t) {
-            AppLog.e(TAG, "Python 运行环境初始化失败", t);
-            showRuntimeRepairDialog(t);
-            return;
+    /** Python/LSP completion is owned by App; the Activity only binds UI follow-ups. */
+    private void ensurePythonRuntime(boolean environmentReady) {
+        App.getInstance().ensurePythonRuntime(environmentReady, (ready, error) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!ready) {
+                if (error != null) showRuntimeRepairDialog(error);
+                return;
+            }
+            maybeCheckUpdateSilently();
+        });
+    }
+
+    private AppUpdateManager updateManager() {
+        if (updateManager == null) {
+            updateManager = new AppUpdateManager(this);
         }
-        pylspManager = new PylspServerManager(this);
-        ServiceRegistry.INSTANCE.register(com.wumin.codeeditor.PylspServerManager.class, pylspManager);
-        if (AppConfig.INSTANCE.getLspEnabled()) {
-            pylspManager.start();
-        }
-        maybeCheckUpdateSilently();
+        return updateManager;
     }
 
     /** 启动后静默问一次更新：有更高版本才弹，用户选"本版本不更新"后同版本不再打扰。 */
@@ -528,7 +524,7 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
             return;
         }
         sStartupUpdateChecked = true;
-        new AppUpdateManager(this).checkForUpdatesSilently();
+        updateManager().checkForUpdatesSilently();
     }
 
     /** 内置 Python 环境加载失败时的兜底界面。 */

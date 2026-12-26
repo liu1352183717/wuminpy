@@ -14,6 +14,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
 
 import com.wumin.scriptapp.R;
 
@@ -30,7 +31,10 @@ public class ScriptTerminalActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_terminal);
+        StandaloneInsets.applySystemBarPadding(findViewById(R.id.terminal_root));
+        StandalonePermissions.requestNotificationPermission(this);
         mainHandler = new Handler(Looper.getMainLooper());
 
         outputView = findViewById(R.id.output_text);
@@ -86,8 +90,7 @@ public class ScriptTerminalActivity extends AppCompatActivity {
 
             appendOutput(">>> 运行 " + scriptFile.getName() + "\n",
                     color(R.color.script_log_muted));
-            int ret = PythonEnv.runFile(this, scriptFile.getAbsolutePath(),
-                    new String[]{scriptFile.getAbsolutePath()});
+            int ret = PythonEnv.runFile(this, scriptFile.getAbsolutePath());
             CrashHandler.markCleanExit(this);
 
             if (ret == 0) {

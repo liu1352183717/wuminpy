@@ -9,7 +9,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
     }
 
     compileOptions {
@@ -23,5 +23,10 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
+    implementation(project(":core-api"))
     api(libs.lifecycle.livedata.ktx)
+    // NotificationFacade / ServiceNotificationCenter 要用 NotificationCompat 和主题属性取色
+    implementation(libs.appcompat)
 }

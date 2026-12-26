@@ -206,7 +206,7 @@ print("当前架构:", platform.machine())
         <li>部分手机系统会自动关闭无障碍，需要在电池优化中添加白名单</li>
         <li>脚本中检查服务状态</li>
       </ol>
-      <pre><code>from wumin_auto import is_service_ready, openAccessibilitySettings
+      <pre><code>from wumin.auto import is_service_ready, openAccessibilitySettings
 
 if not is_service_ready():
     print("请开启无障碍服务")
@@ -227,7 +227,7 @@ else:
         <li>检查文字、id 是否完全匹配（注意空格和换行）</li>
         <li>增加超时时间或使用 <code>textContains</code></li>
       </ol>
-      <pre><code>from wumin_auto import *
+      <pre><code>from wumin.auto import *
 
 # 打印控件树到日志
 dump()
@@ -254,7 +254,7 @@ else:
         <li>悬浮窗尺寸不为 0</li>
       </ul>
       <pre><code>from wumin import android
-from wumin_ui.floating import FloatingWindow
+from wumin.ui.floating import FloatingWindow
 
 # 检查权限
 if not android.can_draw_overlays():
@@ -301,7 +301,7 @@ android.toast("这是一个提示")</code></pre>
         <li>没有达到配额限制</li>
       </ul>
       <h4>测试代码</h4>
-      <pre><code>from wumin_ai import call_llm
+      <pre><code>from wumin.ai import call_llm
 
 try:
     result = call_llm(

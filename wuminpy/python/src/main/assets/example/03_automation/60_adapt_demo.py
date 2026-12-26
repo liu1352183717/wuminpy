@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """多设备适配示例：按设计稿坐标操作、多候选查找、OCR 兜底点击。"""
-import wumin_adapt as adapt
+import wumin.util.adapt as adapt
 
 # 1) 设备画像（分辨率/密度/厂商/SDK/是否宽屏）
 print(adapt.device_profile(refresh=True))

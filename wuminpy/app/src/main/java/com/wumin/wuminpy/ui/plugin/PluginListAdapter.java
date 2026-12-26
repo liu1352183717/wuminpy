@@ -1,5 +1,6 @@
 package com.wumin.wuminpy.ui.plugin;
 
+import android.annotation.SuppressLint;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -32,6 +33,8 @@ public class PluginListAdapter extends RecyclerView.Adapter<PluginListAdapter.Vi
         mListener = listener;
     }
 
+    // 插件列表刷新为整表替换（安装/激活/卸载都会改变行状态与数量）
+    @SuppressLint("NotifyDataSetChanged")
     public void setPlugins(List<PluginDescriptor> plugins) {
         mPlugins.clear();
         if (plugins != null) mPlugins.addAll(plugins);

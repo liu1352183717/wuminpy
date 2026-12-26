@@ -1,6 +1,6 @@
 """Native library loading pattern for optional NCNN-style libraries."""
 
-from wumin import loader
+from wumin.util import loader
 
 
 def main():

@@ -2,20 +2,18 @@
 # -*- coding: utf-8 -*-
 """检查 debug / Release 两个 libwuminpy.so 是否按编译期开关暴露诊断入口。
 
-Release 产物默认由 tools/build_native_so.ps1 -Release 生成，不入库；
-在新机器上先重新生成再运行本脚本，或用 --debug/--release 指定路径。
+用 --debug 指向启用诊断接口的临时库。--release 默认检查主工程中的发布库。
 """
 import argparse
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2] / "wuminpy"
+ROOT = Path(__file__).resolve().parents[2]
 DIAG_NAMES = [
     "diag_get",
+    "jni_live_refs",
     "diag_cache_reset",
     "diag_cache_prime",
-    "diag_object_prime",
-    "diag_object_collect",
     "diag_callback_collect",
     "stats_reset",
     "stats_cb_reset",
@@ -23,7 +21,8 @@ DIAG_NAMES = [
     "stats_get",
     "set_gil_release",
 ]
-CORE_NAMES = ["call_static", "call_instance", "bind_static", "create_subclass"]
+REMOVED_NAMES = ["diag_object_prime", "diag_object_collect", "OBJREF:", "PYREF:"]
+CORE_NAMES = ["_next_proxy_id", "call_static", "call_instance", "bind_static", "create_subclass"]
 
 
 def present(path: Path, names):
@@ -33,8 +32,8 @@ def present(path: Path, names):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--debug", default=str(ROOT / "python/src/main/jniLibs/arm64-v8a/libwuminpy.so"))
-    ap.add_argument("--release", default=str(ROOT / "backup/libwuminpy_nodiag.so"))
+    ap.add_argument("--debug", required=True)
+    ap.add_argument("--release", default=str(ROOT / "python/src/main/jniLibs/arm64-v8a/libwuminpy.so"))
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -50,12 +49,16 @@ def main():
         "release": str(release),
         "debug_diag": present(debug, DIAG_NAMES),
         "release_diag": present(release, DIAG_NAMES),
+        "debug_removed": present(debug, REMOVED_NAMES),
+        "release_removed": present(release, REMOVED_NAMES),
         "debug_core": present(debug, CORE_NAMES),
         "release_core": present(release, CORE_NAMES),
     }
     result["ok"] = (
         all(result["debug_diag"].values())
         and not any(result["release_diag"].values())
+        and not any(result["debug_removed"].values())
+        and not any(result["release_removed"].values())
         and all(result["debug_core"].values())
         and all(result["release_core"].values())
     )

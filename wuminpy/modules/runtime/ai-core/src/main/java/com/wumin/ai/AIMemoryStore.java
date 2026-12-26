@@ -14,6 +14,7 @@ import java.io.FileWriter;
 import java.io.BufferedReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * AI 持久记忆存储
@@ -253,7 +254,7 @@ public class AIMemoryStore {
                 }
 
                 List<String> matches = new ArrayList<>();
-                String lowerQuery = query.toLowerCase();
+                String lowerQuery = query.toLowerCase(Locale.ROOT);
 
                 for (File file : files) {
                     try {
@@ -261,9 +262,9 @@ public class AIMemoryStore {
                         if (content.isEmpty()) continue;
                         JSONObject memory = new JSONObject(content);
 
-                        String key = memory.optString("key", "").toLowerCase();
-                        String text = memory.optString("content", "").toLowerCase();
-                        String cat = memory.optString("category", "").toLowerCase();
+                        String key = memory.optString("key", "").toLowerCase(Locale.ROOT);
+                        String text = memory.optString("content", "").toLowerCase(Locale.ROOT);
+                        String cat = memory.optString("category", "").toLowerCase(Locale.ROOT);
 
                         if (key.contains(lowerQuery) || text.contains(lowerQuery) ||
                                 cat.contains(lowerQuery)) {

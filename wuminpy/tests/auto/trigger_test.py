@@ -4,8 +4,8 @@ import json
 import os
 import time
 
-import wumin.schedule as schedule
-from wumin import events
+import wumin.util.schedule as schedule
+from wumin.util import events
 
 RESULT = "/sdcard/PYScripts/trigger_test.json"
 PROBE = "/sdcard/PYScripts/trigger_probe.py"

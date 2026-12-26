@@ -6,4 +6,16 @@
     <!-- 文件树层级引导线：与 app 模块的 app_outline_variant 同值，保持全站一致 -->
     <color name="code_tree_guide">#D7CEDD</color>
     <color name="code_button_icon_color_disabled">#61000000</color>
+    <color name="code_log_surface">#F5F5F5</color>
+    <color name="code_log_normal">#333333</color>
+    <color name="code_log_error">#C0392B</color>
+    <color name="code_log_script">#4A6FA5</color>
+    <color name="code_log_ai">#3F8A5C</color>
+    <color name="code_log_plugin">#7B5EA7</color>
+    <color name="code_log_system">#8A8A92</color>
+    <color name="code_log_timestamp">#8A8A92</color>
+    <color name="code_log_native">#009688</color>
+    <color name="code_log_selection">#4033B5E5</color>
+    <color name="code_log_separator">#18000000</color>
+    <color name="code_log_empty">#AAAAAA</color>
 </resources>

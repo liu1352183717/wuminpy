@@ -113,20 +113,21 @@ def wrong_instanceof():
             javabridge.is_instance(o, "java.lang.String")]
 t("instanceof_check", wrong_instanceof)
 
-# 11) 失效对象回调
+# 11) 仅 Java 侧保留监听器时，注册表必须保证 Python 回调存活。
 def dead_proxy():
     Rn = JavaClass("java.lang.Runnable")
+    calls = []
     class D(Rn, metaclass=JavaProxyMeta):
-        def run(self): return 1
+        def run(self):
+            calls.append("called")
     task = D()
     th = JavaClass("java.lang.Thread")(task)
     del task
     gc.collect()
-    try:
-        th.run()
-        return "survived"
-    except Exception:
-        return "raised"
+    th.run()
+    if calls != ["called"]:
+        raise AssertionError(calls)
+    return "survived"
 t("proxy_after_gc", dead_proxy)
 
 # 12) 递归/重入：覆盖方法里调父类
@@ -153,6 +154,8 @@ def multi_thread():
     ths = [T(cnt) for _ in range(4)]
     for th in ths: th.start()
     for th in ths: th.join(15000)
+    if any(th.isAlive() for th in ths) or state["n"] != len(ths):
+        raise AssertionError("incomplete callbacks: %d/%d" % (state["n"], len(ths)))
     return state["n"]
 t("multi_thread_callbacks", multi_thread)
 
@@ -176,6 +179,27 @@ def pass_around():
     Collections.sort(lst, Rev())
     return [lst.get(0), lst.get(1), lst.get(2)]
 t("pass_proxy_around", pass_around)
+
+# 16) Java 侧交替回调同一代理的两个方法，首个命中不能干扰其他方法或其他实例。
+def alternating_hooks():
+    Enumeration = JavaClass("java.util.Enumeration")
+    Collections = JavaClass("java.util.Collections")
+    class Items(Enumeration, metaclass=JavaProxyMeta):
+        def hasMoreElements(self):
+            self.calls.append("has")
+            return bool(self.items)
+        def nextElement(self):
+            self.calls.append("next")
+            return self.items.pop(0)
+    for prefix in ("one", "two"):
+        obj = Items()
+        expected = [prefix + str(i) for i in range(4)]
+        obj.items, obj.calls = expected[:], []
+        actual = Collections.list(obj)  # 返回的 ArrayList 由桥接层转换成 Python list
+        if actual != expected or obj.calls != ["has", "next"] * 4 + ["has"]:
+            raise AssertionError((actual, obj.calls))
+    return "ok"
+t("alternating_proxy_hooks", alternating_hooks)
 
 summary = {"total": len(R), "passed": sum(1 for r in R if r["ok"]),
            "failed": sum(1 for r in R if not r["ok"]), "results": R}

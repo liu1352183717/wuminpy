@@ -70,23 +70,36 @@ object TerminalController {
             return
         }
 
-        if (terminalService != null && isBound) {
-            callback?.onReady(true)
-            return
+        // 缓存的服务要确认"还活着且在跑会话"才能复用。
+        // 用户 exit、页面退出后服务会被 stopSelf/stopService，旧实例已经不合法；
+        // 直接返回 onReady(true) 会让第二次打开停在"终端已结束，正在重新启动..."。
+        val cached = terminalService
+        if (cached != null && isBound) {
+            if (cached.isSessionReady()) {
+                callback?.onReady(true)
+                return
+            }
+            AppLog.d("TerminalController", "cached service has no running session, rebind")
+            // 必须真正解绑：只把 isBound 置 false 会留下一个仍然有效的绑定，
+            // 服务因此不会被销毁，startService 又把 onStartCommand 发给同一实例，
+            // 而 onStartCommand 不会重建会话 —— 于是页面永远停在"正在初始化终端服务"。
+            try {
+                appContext?.unbindService(serviceConnection)
+            } catch (e: Exception) {
+                AppLog.w("TerminalController", "Error unbinding stale service", e)
+            }
+            isBound = false
+            terminalService = null
         }
 
         isInitializing.set(true)
         appContext = context.applicationContext
         callback?.let { readyCallbacks.add(it) }
 
-        // 启动前台服务
+        // 启动服务：终端不再自己挂前台通知（并入全 App 唯一那条），
+        // 所以不能再用 startForegroundService，否则 5 秒内没 startForeground 会崩。
         val intent = Intent(appContext, TerminalService::class.java)
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            appContext.startForegroundService(intent)
-        } else {
-            appContext.startService(intent)
-        }
+        appContext.startService(intent)
 
         // 延迟绑定
         mainHandler.postDelayed({

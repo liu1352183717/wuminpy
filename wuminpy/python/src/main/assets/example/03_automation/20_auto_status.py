@@ -1,10 +1,10 @@
-# @require: wumin_auto
+# @require: wumin.auto
 """Check WuminPy accessibility automation status."""
 
 import json
 
-import wumin_auto as auto
-from wumin_auto import AccessibilityUnavailable
+import wumin.auto as auto
+from wumin.auto import AccessibilityUnavailable
 
 
 def main():
@@ -19,7 +19,7 @@ def main():
         print("package:", auto.currentPackage(), flush=True)
         print("activity:", auto.currentActivity(), flush=True)
         print("device_size:", auto.getDeviceSize(), flush=True)
-        auto.toast("wumin_auto ready")
+        auto.toast("wumin.auto ready")
         print("AUTO_STATUS_OK", flush=True)
     except AccessibilityUnavailable as exc:
         print("ACCESSIBILITY_UNAVAILABLE:", exc, flush=True)

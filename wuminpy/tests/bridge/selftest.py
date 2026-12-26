@@ -46,6 +46,7 @@ class MockMCP(object):
         self.dirs = set()
         self.lock = threading.Lock()
         self.requests = []
+        self.pool_polls = 0
 
     # ------------------------------------------------- 虚拟文件系统
     def _put(self, path, content):
@@ -115,6 +116,10 @@ class MockMCP(object):
 
     # ------------------------------------------------- 工具分发
     def tools_call(self, name, args):
+        if name == "script_pool" and args.get("action") == "status":
+            self.pool_polls += 1
+            busy = int(self.pool_polls == 1)
+            return {"ok": True, "busy": busy, "free": 6 - busy, "slots": 6, "queued": 0}
         if name == "shell_exec":
             return {"output": self.shell(args.get("cmd") or "")}
         if name == "file_write":
@@ -226,10 +231,12 @@ def run():
     old_here, old_suites = verify.HERE, verify.SUITES
     old_hb = verify._HEARTBEAT_S
     old_wait = verify.wait_env
+    old_ensure_forward = device.ensure_forward
     verify.HERE = tmp
     verify._HEARTBEAT_S = 0.8   # 3s 预算内也要触发心跳，才能验证"仍在跑"提示
     # 环境等待（首次安装解压）与本次要验证的调度机制无关，mock 也不必实现引擎探针
     verify.wait_env = lambda token=None, fp=None, limit_s=0: None
+    device.ensure_forward = lambda: None
     verify.SUITES = {
         "ok":    {"file": "suite_ok.py",    "budget": 20, "timeout_ms": 15000},
         "hang":  {"file": "suite_hang.py",  "budget": 3,  "timeout_ms": 3000},
@@ -238,7 +245,7 @@ def run():
     }
     opts = {"mode": "suite", "suites": ["ok", "hang", "trunc", "stale"],
             "with_mcp": False, "allow_net": False, "quiet": False,
-            "log": None, "label": "selftest"}
+            "log": None, "label": "selftest", "skip_crash_isolation": True}
 
     device.set_endpoint("http://127.0.0.1:%d/mcp" % port, "mock-token")
     buf = io.StringIO()
@@ -252,6 +259,7 @@ def run():
         verify.HERE, verify.SUITES = old_here, old_suites
         verify._HEARTBEAT_S = old_hb
         verify.wait_env = old_wait
+        device.ensure_forward = old_ensure_forward
 
     text = buf.getvalue()
     got = {c["name"]: c for c in rep.cases if c["kind"] == "suite"}
@@ -260,6 +268,8 @@ def run():
     def chk(name, cond, detail=""):
         checks.append((name, bool(cond), detail))
 
+    chk("收尾等待异步释放", mock.pool_polls >= 2 and
+        not any(case.get("name") == "cleanup" for case in rep.cases))
     chk("ok 判 PASS", got.get("ok", {}).get("status") == verify.PASS,
         got.get("ok", {}).get("detail"))
     chk("ok 汇总 3/3", "3/3" in (got.get("ok", {}).get("detail") or ""),

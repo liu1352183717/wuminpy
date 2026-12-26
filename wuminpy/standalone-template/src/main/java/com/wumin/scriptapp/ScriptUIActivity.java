@@ -19,6 +19,7 @@ public class ScriptUIActivity extends PythonUIActivity {
         intent.putExtra("script_path", scriptFile.getAbsolutePath());
         intent.putExtra(PythonRunner.EXTRA_SCRIPT_ID, STANDALONE_UI_SCRIPT_ID);
         super.onCreate(savedInstanceState);
+        StandalonePermissions.requestNotificationPermission(this);
     }
 
     @Override

@@ -10,7 +10,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputLayout;
 import com.wumin.core.ScriptRuntime;
@@ -24,9 +23,10 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -59,6 +59,8 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
     private FloatingActionButton fabMain, fabNewFile, fabNewFolder, fabNewProject, fabNewUi;
     private View layoutSubFabs;
     private TextView textViewCurrentPath;
+    private SwipeRefreshLayout swipeRefresh;
+    private View storageNotice;
     private boolean isFabOpen = false;
     private boolean needScrollToTop = false;
 
@@ -74,7 +76,7 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
     };
 
     protected boolean isTextFile(String name) {
-        String lower = name.toLowerCase();
+        String lower = name.toLowerCase(Locale.ROOT);
         for (String ext : TEXT_EXTENSIONS) {
             if (lower.endsWith(ext)) return true;
         }
@@ -83,10 +85,7 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
 
     protected void onFileClicked(FileItem item) {
         if (isTextFile(item.getName())) {
-            Intent intent = new Intent(requireContext(),
-                    com.wumin.codeeditor.EditorActivity.class);
-            intent.putExtra("file_path", item.getPath());
-            startActivity(intent);
+            openInEditor(item.getPath());
         } else {
             Toast.makeText(getContext(), "不支持打开此文件类型", Toast.LENGTH_SHORT).show();
         }
@@ -99,7 +98,11 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
         textViewCurrentPath = rootView.findViewById(R.id.textViewCurrentPath);
         if (textViewCurrentPath != null) {
             viewModel.getCurrentPath().observe(getViewLifecycleOwner(), path -> {
-                if (path != null) textViewCurrentPath.setText(path.getAbsolutePath());
+                if (path != null) {
+                    textViewCurrentPath.setText(path.getAbsolutePath());
+                } else if (viewModel.getRootPath() != null) {
+                    textViewCurrentPath.setText(viewModel.getRootPath().getAbsolutePath());
+                }
             });
         }
 
@@ -121,7 +124,7 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
         });
 
         // ---- 下拉刷新 ----
-        SwipeRefreshLayout swipeRefresh = rootView.findViewById(R.id.swipeRefreshLayout);
+        swipeRefresh = rootView.findViewById(R.id.swipeRefreshLayout);
         if (swipeRefresh != null) {
             swipeRefresh.setOnRefreshListener(() -> {
                 File current = viewModel.getCurrentPath().getValue();
@@ -144,12 +147,43 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
         fabNewUi = rootView.findViewById(R.id.fab_new_ui_script);
         layoutSubFabs = rootView.findViewById(R.id.layout_sub_fabs);
         if (fabMain != null) setupFAB();
+        storageNotice = rootView.findViewById(R.id.layoutStorageNotice);
+        applyStorageUiState();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        refreshStorageStateAndLoad();
+    }
+
+    private boolean isStorageBlocked() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) {
+            return false;
+        }
+        File root = viewModel.getRootPath();
+        if (root == null) return false;
+        String path = root.getAbsolutePath();
+        File externalFiles = getContext() == null ? null : getContext().getExternalFilesDir(null);
+        if (externalFiles != null && path.startsWith(externalFiles.getAbsolutePath())) {
+            return false;
+        }
+        return path.startsWith("/storage/") || path.startsWith("/sdcard/") || path.startsWith("/mnt/");
+    }
+
+    private void applyStorageUiState() {
+        boolean blocked = isStorageBlocked();
+        if (storageNotice != null) storageNotice.setVisibility(blocked ? View.VISIBLE : View.GONE);
+        if (swipeRefresh != null) swipeRefresh.setVisibility(blocked ? View.GONE : View.VISIBLE);
+        if (fabMain != null) fabMain.setVisibility(blocked ? View.GONE : View.VISIBLE);
+        if (blocked && isFabOpen) closeFABMenu();
+    }
+
+    private void refreshStorageStateAndLoad() {
+        applyStorageUiState();
+        if (isStorageBlocked()) return;
         File current = viewModel.getCurrentPath().getValue();
+        if (current == null) current = viewModel.getRootPath();
         if (current != null) viewModel.loadFiles(current);
     }
 
@@ -218,7 +252,16 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
 
     private void openFABMenu() {
         isFabOpen = true;
-        if (layoutSubFabs != null) layoutSubFabs.setVisibility(View.VISIBLE);
+        fabMain.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        fabMain.setContentDescription("收起新建菜单");
+        float density = getResources().getDisplayMetrics().density;
+        if (layoutSubFabs != null) {
+            layoutSubFabs.animate().cancel();
+            layoutSubFabs.setAlpha(0f);
+            layoutSubFabs.setTranslationY(12f * density);
+            layoutSubFabs.setVisibility(View.VISIBLE);
+            layoutSubFabs.animate().alpha(1f).translationY(0f).setDuration(180).start();
+        }
         fabMain.animate().rotation(135).setDuration(200).start();
         if (fabNewFile != null) {
             fabNewFile.setVisibility(View.VISIBLE);
@@ -240,7 +283,14 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
 
     private void closeFABMenu() {
         isFabOpen = false;
+        fabMain.setContentDescription("展开新建菜单");
         fabMain.animate().rotation(0).setDuration(200).start();
+        if (layoutSubFabs != null) {
+            layoutSubFabs.animate().cancel();
+            layoutSubFabs.animate().alpha(0f)
+                    .translationY(12f * getResources().getDisplayMetrics().density)
+                    .setDuration(180).start();
+        }
         if (fabNewFile != null) {
             fabNewFile.animate().alpha(0).setDuration(200).start();
         }
@@ -288,7 +338,7 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
                             }
                             Toast.makeText(requireContext(), "文件创建成功", Toast.LENGTH_SHORT).show();
                             viewModel.loadFiles(current);
-                            openInEditor(newFile);
+                            openInEditor(newFile.getAbsolutePath());
                         } else {
                             Toast.makeText(requireContext(), "文件已存在", Toast.LENGTH_SHORT).show();
                         }
@@ -316,9 +366,17 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
                 }).setNegativeButton("取消", null).show();
     }
 
-    private void openInEditor(File file) {
+    private void openInEditor(String path) {
+        if (path.endsWith(".ui.py")) {
+            try {
+                ScriptRuntime runtime = ServiceRegistry.INSTANCE.get(ScriptRuntime.class);
+                if (runtime != null) runtime.hintUiWarmup(requireContext());
+            } catch (Throwable t) {
+                com.wumin.logger.AppLog.w("BaseFileBrowser", "ui warmup hint failed", t);
+            }
+        }
         Intent intent = new Intent(requireContext(), com.wumin.codeeditor.EditorActivity.class);
-        intent.putExtra("file_path", file.getAbsolutePath());
+        intent.putExtra("file_path", path);
         startActivity(intent);
     }
 
@@ -347,8 +405,8 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
     private void writeUiScriptTemplate(File file) {
         String template = ""
                 + "\"\"\"WuminPy UI script.\"\"\"\n\n"
-                + "from wumin.context import show_toast\n"
-                + "from wumin_ui import App, Button, Text, VStack\n\n\n"
+                + "from wumin.util.context import show_toast\n"
+                + "from wumin.ui import App, Button, Text, VStack\n\n\n"
                 + "app = App()\n\n"
                 + "@app\n"
                 + "def page():\n"
@@ -432,42 +490,31 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
         }
 
         class ViewHolder extends RecyclerView.ViewHolder {
-            /** 容器填充 8%、描边 24%（与设计文档 0x14 / 0x3D 对齐）。 */
-            private static final int FILL_ALPHA = 0x14;
-            private static final int STROKE_ALPHA = 0x3D;
+            /** 类型色容器填充 14%、描边 33%：彩色底 + 图标/徽标，让类型一眼可辨。 */
+            private static final int FILL_ALPHA = 0x24;
+            private static final int STROKE_ALPHA = 0x55;
 
             private final ImageView icon;
+            private final TextView typeBadge;
             private final View iconFrame;
             private final GradientDrawable iconFrameDrawable = new GradientDrawable();
-            /** 容器右上角的类型点：形状统一、颜色按类型。 */
-            private final GradientDrawable typeDot = new GradientDrawable();
-            private LayerDrawable iconBackground;
-            private final int accent;
             private final TextView name, sizeText, timeText;
             private final View runButton, settingsButton;
 
             ViewHolder(View itemView) {
                 super(itemView);
                 icon = itemView.findViewById(R.id.image_view_item_transform);
+                typeBadge = itemView.findViewById(R.id.file_type_badge);
                 name = itemView.findViewById(R.id.text_view_item_transform_name);
                 sizeText = itemView.findViewById(R.id.text_view_item_transform_size);
                 timeText = itemView.findViewById(R.id.text_view_item_transform_time);
                 runButton = itemView.findViewById(R.id.button_item_run);
                 settingsButton = itemView.findViewById(R.id.button_item_settings);
                 iconFrame = itemView.findViewById(R.id.icon_background);
-                accent = resolveAccent();
                 float density = itemView.getResources().getDisplayMetrics().density;
                 iconFrameDrawable.setCornerRadius(10f * density);
-                typeDot.setShape(GradientDrawable.OVAL);
-                int slot = Math.round(36f * density);
-                int dot = Math.round(6f * density);
-                int gap = Math.round(5f * density);
-                iconBackground = new LayerDrawable(new Drawable[]{
-                        iconFrameDrawable,
-                        new InsetDrawable(typeDot, slot - gap - dot, gap, gap, slot - gap - dot)
-                });
                 if (iconFrame != null) {
-                    iconFrame.setBackground(iconBackground);
+                    iconFrame.setBackground(iconFrameDrawable);
                 }
             }
 
@@ -485,19 +532,29 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
                 }
                 timeText.setText("");
                 timeText.setVisibility(View.GONE);
-                icon.setImageResource(style.iconRes);
-                int frameTint = isProject ? ContextCompat.getColor(itemView.getContext(), R.color.project_accent) : accent;
-                // 图标本体也跟着主题主色走（文件/文件夹的区别交给图形和右上角类型点），
-                // 否则换主色时只有描边变了、图标还是写死的紫/灰，看起来像"没换"。
-                int iconTint = frameTint;
-                int tint = frameTint;
-                icon.setColorFilter(iconTint);
-                // 线性图标 + 描边容器共用同一个 accent，只改颜色不重建 drawable
-                int rgb = tint & 0x00FFFFFF;
+                int typeColor = ContextCompat.getColor(itemView.getContext(), style.colorRes);
+                if (isProject) {
+                    typeColor = ContextCompat.getColor(itemView.getContext(), R.color.project_accent);
+                }
+                if (item.isDirectory()) {
+                    // 文件夹/项目目录：彩色文件夹图标，不带字母徽标。
+                    if (typeBadge != null) typeBadge.setVisibility(View.GONE);
+                    icon.setVisibility(View.VISIBLE);
+                    icon.setImageResource(style.iconRes);
+                    icon.setColorFilter(typeColor);
+                } else {
+                    // 文件：类型色圆角底 + 短类型徽标（PY/UI/JSON/IMG/ZIP/APK/PDF…）。
+                    icon.setVisibility(View.GONE);
+                    if (typeBadge != null) {
+                        typeBadge.setVisibility(View.VISIBLE);
+                        typeBadge.setText(style.badge);
+                        typeBadge.setTextColor(typeColor);
+                    }
+                }
+                int rgb = typeColor & 0x00FFFFFF;
                 iconFrameDrawable.setColor(rgb | (FILL_ALPHA << 24));
                 iconFrameDrawable.setStroke(Math.round(itemView.getResources().getDisplayMetrics().density),
                         rgb | (STROKE_ALPHA << 24));
-                typeDot.setColor(ContextCompat.getColor(itemView.getContext(), style.dotColorRes));
                 itemView.setOnClickListener(v -> listener.onItemClick(item));
                 boolean runnableScript = !item.isDirectory() && item.getName().endsWith(".py");
                 if (runButton != null) {
@@ -509,12 +566,6 @@ public abstract class BaseFileBrowserFragment extends Fragment implements IOnBac
                     }
                 }
                 if (settingsButton != null) settingsButton.setOnClickListener(v -> showActionMenu(item));
-            }
-
-            /** 主题 colorPrimary：设计文档要求的主色（不是 colorAccent，后者等于 colorSecondary）。 */
-            private int resolveAccent() {
-                return MaterialColors.getColor(itemView, androidx.appcompat.R.attr.colorPrimary,
-                        0xFF6C5CA8);
             }
 
             private String getCategoryDisplayName(String name) {

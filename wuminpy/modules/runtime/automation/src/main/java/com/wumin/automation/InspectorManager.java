@@ -419,7 +419,7 @@ public class InspectorManager {
             searchInput.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
                 @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
-                    searchFilter = s.toString().toLowerCase();
+                    searchFilter = s.toString().toLowerCase(Locale.ROOT);
                     refreshTreeView();
                 }
                 @Override public void afterTextChanged(Editable s) {}
@@ -755,10 +755,10 @@ public class InspectorManager {
             for (TargetNodeData node : nodes) {
                 // 搜索过滤
                 if (!searchFilter.isEmpty()) {
-                    boolean match = node.text.toLowerCase().contains(searchFilter)
-                            || node.desc.toLowerCase().contains(searchFilter)
-                            || node.className.toLowerCase().contains(searchFilter)
-                            || node.id.toLowerCase().contains(searchFilter);
+                    boolean match = node.text.toLowerCase(Locale.ROOT).contains(searchFilter)
+                            || node.desc.toLowerCase(Locale.ROOT).contains(searchFilter)
+                            || node.className.toLowerCase(Locale.ROOT).contains(searchFilter)
+                            || node.id.toLowerCase(Locale.ROOT).contains(searchFilter);
                     if (!match) continue;
                 }
 

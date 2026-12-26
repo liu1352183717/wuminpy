@@ -6,10 +6,10 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.textfield.TextInputEditText
 import com.wumin.git.GitManager
 import com.wumin.wuminpy.R
@@ -30,7 +30,9 @@ class GitConfigActivity : BaseHostActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_git_config)
         applyPageChrome()
-        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<TextView>(com.wumin.core.ui.R.id.tv_page_title).text = "Git 配置"
+        findViewById<TextView>(com.wumin.core.ui.R.id.tv_page_subtitle).text = "提交身份与仓库级配置"
+        findViewById<View>(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener { finish() }
 
         etUserName = findViewById(R.id.etUserName)
         etUserEmail = findViewById(R.id.etUserEmail)

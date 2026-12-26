@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 根布局不设背景：让 Dialog 主题的 dialog_background（16dp inset + 28dp 圆角）透上来。
+     内边距比背景的 16dp inset 多留一圈，内容就不会压到圆角外的透明区。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -7,7 +9,10 @@
     android:minWidth="300dp"
     android:minHeight="420dp"
     android:orientation="vertical"
-    android:padding="16dp"
+    android:paddingStart="24dp"
+    android:paddingTop="28dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="28dp"
     tools:ignore="ResourceName">
 
     <TextView

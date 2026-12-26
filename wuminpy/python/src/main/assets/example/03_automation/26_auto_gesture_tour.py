@@ -1,7 +1,7 @@
 """Accessibility gesture tour: current app, swipe, home and back."""
 
-import wumin_auto as auto
-from wumin_auto import AccessibilityUnavailable
+import wumin.auto as auto
+from wumin.auto import AccessibilityUnavailable
 
 
 def main():

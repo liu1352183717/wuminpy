@@ -1,6 +1,6 @@
 ---
 name: phone-automation
-description: 手机自动化操作指南。教授如何使用 wumin_auto 工具集控制 Android 手机：服务检查、截屏、点击、滑动、输入文字、启动应用等 13 个工具，以及典型的 AI 操作手机流程。当需要让 AI 直接操控手机界面时使用。
+description: 手机自动化操作指南。教授如何使用 wumin.auto 工具集控制 Android 手机：服务检查、截屏、点击、滑动、输入文字、启动应用等 13 个工具，以及典型的 AI 操作手机流程。当需要让 AI 直接操控手机界面时使用。
 version: 1.0
 ---
 
@@ -8,7 +8,7 @@ version: 1.0
 
 ## 技能定位
 
-本技能教你使用 `wumin_auto` 模块提供的 13 个手机相关工具。这些工具通过 Android 无障碍服务（AccessibilityService）实现，AI 可以直接截屏、分析 UI 层级、点击、滑动、输入文字，完成端到端的手机操作任务。
+本技能教你使用 `wumin.auto` 模块提供的 13 个手机相关工具。这些工具通过 Android 无障碍服务（AccessibilityService）实现，AI 可以直接截屏、分析 UI 层级、点击、滑动、输入文字，完成端到端的手机操作任务。
 
 **前提条件**：设备的无障碍服务必须已开启并授权给本应用。
 

@@ -17,17 +17,17 @@ def check(name, fn):
 
 out = {}
 try:
-    import wumin_images as images
-    import wumin_ocr
+    import wumin.util.images as images
+    import wumin.ocr
 
     shot = images.captureScreen()
     check("capture.screen", lambda: isinstance(shot, str) and shot.endswith(".png"))
 
-    text = wumin_ocr.recognizeText(shot)
+    text = wumin.ocr.recognizeText(shot)
     out["ocr_sample"] = text[:200]
     check("ocr.has_target", lambda: "AUTOTARGET" in text.replace(" ", ""))
 
-    items = wumin_ocr.recognizeTextItems(shot, min_score=0.3)
+    items = wumin.ocr.recognizeTextItems(shot, min_score=0.3)
     out["items"] = len(items)
     check("ocr.items", lambda: len(items) >= 3)
     check("ocr.items_shape",
@@ -58,21 +58,21 @@ try:
     # 区域 OCR + 按文字找坐标
     import time as _t
     t0 = _t.time()
-    region_text = wumin_ocr.recognizeTextRegion(0, 0, 1080, 320, image=shot)
+    region_text = wumin.ocr.recognizeTextRegion(0, 0, 1080, 320, image=shot)
     region_ms = (_t.time() - t0) * 1000
     out["region_ms"] = round(region_ms, 1)
     check("ocr.region_faster", lambda: region_ms < 900)
     check("ocr.region_has_target",
-          lambda: wumin_ocr.findText("AUTO_TARGET", image=shot, region=(0, 0, 1080, 320)) is not None)
+          lambda: wumin.ocr.findText("AUTO_TARGET", image=shot, region=(0, 0, 1080, 320)) is not None)
     check("ocr.region_excludes_bottom", lambda: "尾部文本" not in region_text)
 
-    pos = wumin_ocr.findText("AUTO_TARGET", image=shot)
+    pos = wumin.ocr.findText("AUTO_TARGET", image=shot)
     out["find_text"] = pos
     check("ocr.find_text", lambda: pos is not None and 0 <= pos[0] <= 1080)
     check("ocr.find_text_in_region",
-          lambda: wumin_ocr.findText("AUTO_TARGET", image=shot, region=(0, 0, 1080, 320)) is not None)
+          lambda: wumin.ocr.findText("AUTO_TARGET", image=shot, region=(0, 0, 1080, 320)) is not None)
     check("ocr.find_text_missing_in_region",
-          lambda: wumin_ocr.findText("尾部文本", image=shot, region=(0, 0, 1080, 320)) is None)
+          lambda: wumin.ocr.findText("尾部文本", image=shot, region=(0, 0, 1080, 320)) is None)
 except Exception as e:
     failed.append({"name": "fatal", "err": "%s: %s" % (type(e).__name__, str(e)[:150])})
 

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """拖动 + 贴边 + 不可拖动 测试。"""
 import json, time
-import wumin_ui.floaty as floaty
-import wumin_auto as auto
-from wumin_ui import LinearLayout, TextView
+import wumin.ui.floaty as floaty
+import wumin.auto as auto
+from wumin.ui import LinearLayout, TextView
 
 res = {}
 

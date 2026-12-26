@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -73,7 +74,7 @@ final class AgentTasksLogs {
         String kind = a.optString("kind", "app");
         int n = Math.max(1, Math.min(5000, a.optInt("n", 100)));
         long since = a.optLong("since_ms", 0);
-        String tagFilter = a.optString("tag", "").toLowerCase();
+        String tagFilter = a.optString("tag", "").toLowerCase(Locale.ROOT);
         boolean errorOnly = a.optBoolean("error_only", false);
 
         List<LogEntry> all;
@@ -95,7 +96,7 @@ final class AgentTasksLogs {
         for (LogEntry e : all) {
             if (since > 0 && e.getTimestamp() < since) continue;
             if (errorOnly && !e.isError()) continue;
-            if (!tagFilter.isEmpty() && (e.getTag() == null || !e.getTag().toLowerCase().contains(tagFilter))) {
+            if (!tagFilter.isEmpty() && (e.getTag() == null || !e.getTag().toLowerCase(Locale.ROOT).contains(tagFilter))) {
                 continue;
             }
             filtered.add(e);

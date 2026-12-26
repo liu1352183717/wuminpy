@@ -2,7 +2,7 @@
 """配方：展开通知栏读取文本，按关键词过滤后收起。"""
 import time
 
-import wumin_auto as auto
+import wumin.auto as auto
 
 KEYWORDS = ("验证码", "验证", "付款", "到账")
 HOLD_MS = 900

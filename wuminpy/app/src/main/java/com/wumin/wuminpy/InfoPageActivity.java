@@ -36,8 +36,11 @@ public class InfoPageActivity extends com.wumin.core.ui.BaseHostActivity {
         String title = getIntent().getStringExtra(EXTRA_TITLE);
         String content = getIntent().getStringExtra(EXTRA_CONTENT);
 
-        binding.toolbar.setTitle(title != null ? title : "");
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title))
+                .setText(title != null ? title : "");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("信息与说明");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
 
         binding.tvContent.setMovementMethod(LinkMovementMethod.getInstance());
         // 纯 String 不是 Spannable，后面挂 ClickableSpan 会 ClassCastException

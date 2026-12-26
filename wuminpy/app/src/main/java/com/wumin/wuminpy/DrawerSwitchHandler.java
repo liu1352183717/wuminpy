@@ -11,22 +11,25 @@ import com.hjq.permissions.XXPermissions;
 import com.wumin.automation.AutoRuntime;
 import com.wumin.core.AppConfig;
 import com.wumin.core.effect.EffectRegistry;
+import com.wumin.core.ShizukuApi;
 import com.wumin.core.util.BackgroundPermissionHelper;
 import com.wumin.core.util.NetUtil;
 import com.wumin.debug.VSCodeDebugServer;
-import com.wumin.service.ForegroundService;
 import com.wumin.wuminpy.drawer.DrawerAdapter;
 import com.wumin.wuminpy.drawer.DrawerMenuConfig;
 import com.wumin.wuminpy.drawer.DrawerMenuItem;
+import com.wumin.wuminpy.keepalive.KeepAliveGuard;
 import com.wumin.wuminpy.util.ThemeHelper;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
-import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 
@@ -113,13 +116,11 @@ public class DrawerSwitchHandler {
                         PermissionLists.getSystemAlertWindowPermission()), true, null));
 
         ACTIONS.put(DrawerMenuConfig.ID_PERM_STORAGE, action(
-                (h, item, on) -> h.requestPermission(item, on, Arrays.asList(
-                        PermissionLists.getWriteExternalStoragePermission(),
-                        PermissionLists.getReadExternalStoragePermission())),
+                (h, item, on) -> h.requestPermission(item, on,
+                        Arrays.asList(storagePermissions())),
                 on -> AppConfig.INSTANCE.setPermissionStorage(on),
                 () -> AppConfig.INSTANCE.getPermissionStorage(),
-                a -> XXPermissions.isGrantedPermission(a,
-                        PermissionLists.getWriteExternalStoragePermission()), true, null));
+                DrawerSwitchHandler::isStorageGranted, true, null));
 
         ACTIONS.put(DrawerMenuConfig.ID_PERM_ACCESSIBILITY, action(
                 DrawerSwitchHandler::toggleAccessibility,
@@ -138,12 +139,10 @@ public class DrawerSwitchHandler {
                         PermissionLists.getNotificationServicePermission()), true, null));
 
         ACTIONS.put(DrawerMenuConfig.ID_PERM_BATTERY, action(
-                (h, item, on) -> h.requestPermission(item, on,
-                        Arrays.asList(PermissionLists.getRequestIgnoreBatteryOptimizationsPermission())),
+                (h, item, on) -> h.handleBatteryOptimizationSwitch(item, on),
                 on -> AppConfig.INSTANCE.setBatteryOptimizations(on),
                 () -> AppConfig.INSTANCE.getBatteryOptimizations(),
-                a -> XXPermissions.isGrantedPermission(a,
-                        PermissionLists.getRequestIgnoreBatteryOptimizationsPermission()), true, null));
+                DrawerSwitchHandler::isIgnoringBatteryOptimizations, true, null));
 
         ACTIONS.put(DrawerMenuConfig.ID_PERM_BACKGROUND_POPUP, action(
                 (h, item, on) -> {
@@ -154,6 +153,12 @@ public class DrawerSwitchHandler {
                 () -> AppConfig.INSTANCE.getBackgroundPopup(),
                 BackgroundPermissionHelper::isAllowed, true, null));
 
+        ACTIONS.put(DrawerMenuConfig.ID_PERM_SHIZUKU, action(
+                DrawerSwitchHandler::toggleShizuku,
+                on -> { },
+                () -> false,
+                a -> ShizukuApi.hasPermission(), true, null));
+
         ACTIONS.put(DrawerMenuConfig.ID_FLOATING, action(
                 (h, item, on) -> h.handleFloatingSwitch(item, on),
                 on -> AppConfig.INSTANCE.setFlotEnabled(on),
@@ -163,18 +168,6 @@ public class DrawerSwitchHandler {
                     if (saved && h.activity instanceof MainActivity) {
                         ((MainActivity) h.activity).showFloat();
                     }
-                }));
-
-        ACTIONS.put(DrawerMenuConfig.ID_NOTIFICATION, action(
-                (h, item, on) -> h.handleNotificationSwitch(item, on),
-                on -> AppConfig.INSTANCE.setNotifiEnabled(on),
-                () -> AppConfig.INSTANCE.getNotifiEnabled(),
-                null, false,
-                (h, item, saved) -> {
-                    if (!saved) return;
-                    Intent intent = new Intent(h.activity, ForegroundService.class);
-                    intent.setAction(ForegroundService.ACTION_START);
-                    h.activity.startService(intent);
                 }));
 
         ACTIONS.put(DrawerMenuConfig.ID_THEME_FOLLOW_SYSTEM, action(
@@ -257,6 +250,15 @@ public class DrawerSwitchHandler {
 
     public void refreshSwitchStates() {
         refreshRecursive(menuItems);
+        // 保活默认常开、没有单独开关：每次回到前台都试着校准聚合前台服务。
+        // 进程还活着但服务曾被系统回收时会重试拉起；已存活时无副作用。
+        // 缺少通知权限或后台启动受限时不弹窗、不阻断使用，只静默放弃本次尝试。
+        try {
+            com.wumin.core.ServiceNotificationCenter.setKeepAliveRequested(
+                    activity, true);
+            KeepAliveGuard.ensurePeriodic(activity);
+        } catch (Throwable ignored) {
+        }
     }
 
     // ═══════════════════════════════════════════════════════
@@ -271,7 +273,7 @@ public class DrawerSwitchHandler {
                 DrawerMenuItem child = parent.children.get(i);
                 if (child.id == targetId && child.isChecked != isChecked) {
                     child.isChecked = isChecked;
-                    adapter.notifyDataSetChanged();
+                    adapter.notifyItemById(targetId);
                     return;
                 }
             }
@@ -280,8 +282,7 @@ public class DrawerSwitchHandler {
 
     public void rollbackSwitch(DrawerMenuItem item) {
         item.isChecked = false;
-        int index = menuItems.indexOf(item);
-        if (index != -1) adapter.notifyItemChanged(index);
+        adapter.notifyItemFor(item);
         boolean actual = checkPermissionState(item.id);
         saveSwitchState(item, actual);
     }
@@ -313,6 +314,36 @@ public class DrawerSwitchHandler {
         }
     }
 
+    private static void toggleShizuku(DrawerSwitchHandler h, DrawerMenuItem item, boolean isChecked) {
+        if (!isChecked) {
+            Toast.makeText(h.activity, "请在 Shizuku 管理器中撤销授权", Toast.LENGTH_LONG).show();
+            ShizukuApi.openManager();
+            h.rollbackSwitch(item);
+            return;
+        }
+        if (!ShizukuApi.isInstalled()) {
+            Toast.makeText(h.activity, "未检测到 Shizuku，请先安装并激活", Toast.LENGTH_LONG).show();
+            h.rollbackSwitch(item);
+            return;
+        }
+        if (!ShizukuApi.isAvailable()) {
+            Toast.makeText(h.activity, "Shizuku 服务未运行，请先启动服务", Toast.LENGTH_LONG).show();
+            ShizukuApi.openManager();
+            h.rollbackSwitch(item);
+            return;
+        }
+        if (ShizukuApi.hasPermission()) {
+            h.saveSwitchState(item, true);
+            return;
+        }
+        if (ShizukuApi.requestPermission()) {
+            h.saveSwitchState(item, true);
+            Toast.makeText(h.activity, "请在 Shizuku 弹窗中允许授权", Toast.LENGTH_SHORT).show();
+        } else {
+            h.rollbackSwitch(item);
+        }
+    }
+
     private void requestPermission(DrawerMenuItem item, boolean isChecked, List<IPermission> list) {
         if (isChecked) {
             XXPermissions.with(activity).permissions(list).request((grantedList, deniedList) -> {
@@ -339,6 +370,20 @@ public class DrawerSwitchHandler {
     private boolean loadSwitchConfig(int itemId) {
         DrawerSwitchAction action = ACTIONS.get(itemId);
         return action != null && action.load != null && action.load.load();
+    }
+
+    /** Android 11+ 需要「所有文件访问」；旧系统仍用读写外部存储权限。 */
+    private static IPermission[] storagePermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return new IPermission[]{PermissionLists.getManageExternalStoragePermission()};
+        }
+        return new IPermission[]{
+                PermissionLists.getWriteExternalStoragePermission(),
+                PermissionLists.getReadExternalStoragePermission()};
+    }
+
+    private static boolean isStorageGranted(Activity activity) {
+        return XXPermissions.isGrantedPermissions(activity, Arrays.asList(storagePermissions()));
     }
 
     private boolean checkPermissionState(int itemId) {
@@ -387,26 +432,60 @@ public class DrawerSwitchHandler {
         }
     }
 
-    private void handleNotificationSwitch(DrawerMenuItem item, boolean isChecked) {
+    /**
+     * 「忽略电池优化」：状态以 PowerManager 的真实白名单为准。
+     * 开启时发系统豁免请求，用户返回后由 refreshSwitchStates() 重新核对；
+     * 关闭时只能跳到系统列表让用户手动恢复优化，不能由应用自行改写。
+     */
+    private void handleBatteryOptimizationSwitch(DrawerMenuItem item, boolean isChecked) {
+        boolean ignored = isIgnoringBatteryOptimizations(activity);
         if (isChecked) {
-            if (XXPermissions.isGrantedPermission(activity, PermissionLists.getNotificationServicePermission())) {
-                Intent intent = new Intent(activity, ForegroundService.class);
-                intent.setAction(ForegroundService.ACTION_START);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    activity.startForegroundService(intent);
-                } else {
-                    activity.startService(intent);
-                }
+            if (ignored) {
                 saveSwitchState(item, true);
-            } else {
-                rollbackSwitch(item);
-                Toast.makeText(activity, "请打开通知权限", Toast.LENGTH_SHORT).show();
+                return;
             }
-        } else {
-            Intent intent = new Intent(activity, ForegroundService.class);
-            intent.setAction(ForegroundService.ACTION_STOP);
-            activity.startService(intent);
+            if (!requestIgnoreBatteryOptimizations(activity)) {
+                rollbackSwitch(item);
+                Toast.makeText(activity, "无法打开电池优化设置，请在系统设置中手动允许",
+                        Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (!ignored) {
             saveSwitchState(item, false);
+            return;
+        }
+        Toast.makeText(activity, "请在系统设置中恢复对 WuminPy 的电池优化", Toast.LENGTH_LONG).show();
+        openBatteryOptimizationSettings(activity);
+        rollbackSwitch(item);
+    }
+
+    private static boolean isIgnoringBatteryOptimizations(Context context) {
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
+    }
+
+    private static boolean requestIgnoreBatteryOptimizations(Activity activity) {
+        Intent request = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+        request.setData(Uri.parse("package:" + activity.getPackageName()));
+        if (tryStartActivity(activity, request)) return true;
+        return tryStartActivity(activity, new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+    }
+
+    private static void openBatteryOptimizationSettings(Activity activity) {
+        if (!tryStartActivity(activity, new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) {
+            Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            details.setData(Uri.parse("package:" + activity.getPackageName()));
+            tryStartActivity(activity, details);
+        }
+    }
+
+    private static boolean tryStartActivity(Activity activity, Intent intent) {
+        try {
+            activity.startActivity(intent);
+            return true;
+        } catch (Exception ignored) {
+            return false;
         }
     }
 
@@ -421,14 +500,12 @@ public class DrawerSwitchHandler {
     private void handleThemeSwitch(DrawerMenuItem item, int mode, boolean isChecked) {
         if (!isChecked) {
             item.isChecked = true;
-            adapter.notifyDataSetChanged();
+            adapter.notifyItemFor(item);
             return;
         }
         updateThemeSwitchStates(item.id);
         if (AppConfig.INSTANCE.getThemeMode() != mode) {
             applyTheme(mode);
-        } else {
-            adapter.notifyDataSetChanged();
         }
     }
 
@@ -439,7 +516,7 @@ public class DrawerSwitchHandler {
     }
 
     /**
-     * 界面效果切换（单选）。见 docs/effect-system-plan.md §6。
+     * 界面效果切换（单选）。见 docs/archive/effect-system-plan.md §6。
      *
      * <p>与日夜模式一致：写配置后重建当前界面，冷启动时由 BaseEffectActivity 在
      * setContentView 之前套用，所以首帧就是目标效果。这里不认识任何具体效果，
@@ -449,11 +526,11 @@ public class DrawerSwitchHandler {
         if (!isChecked) {
             // 单选组不能"关掉"，点已选项视为保持
             item.isChecked = true;
-            adapter.notifyDataSetChanged();
+            adapter.notifyItemFor(item);
             return;
         }
         if (EffectRegistry.isActive(slot)) {
-            adapter.notifyDataSetChanged();
+            adapter.notifyItemFor(item);
             return;
         }
         EffectRegistry.setCurrentByIndex(slot);
@@ -465,7 +542,10 @@ public class DrawerSwitchHandler {
             if (parent.children == null) continue;
             for (DrawerMenuItem child : parent.children) {
                 if (child.id == targetId) {
-                    child.isChecked = checked;
+                    if (child.isChecked != checked) {
+                        child.isChecked = checked;
+                        adapter.notifyItemById(targetId);
+                    }
                     return;
                 }
             }
@@ -509,14 +589,23 @@ public class DrawerSwitchHandler {
         SharedPreferences prefs = activity.getSharedPreferences("WuminPyConfig", android.content.Context.MODE_PRIVATE);
         int savedPort = prefs.getInt("lan_port", 8080);
 
-        EditText input = new EditText(activity);
+        android.view.View form = android.view.LayoutInflater.from(activity).inflate(
+                com.wumin.core.ui.R.layout.view_theme_input_dialog, null);
+        final com.google.android.material.textfield.TextInputLayout inputLayout =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_1);
+        final com.google.android.material.textfield.TextInputEditText input =
+                form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_edit_1);
+        form.findViewById(com.wumin.core.ui.R.id.theme_dialog_input_layout_2)
+                .setVisibility(android.view.View.GONE);
+        inputLayout.setHint("监听端口");
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setSingleLine(true);
         input.setText(String.valueOf(savedPort));
 
         new AlertDialog.Builder(activity)
                 .setTitle("配置无线调试")
                 .setMessage("本机 IP: " + ip + "\n请输入监听端口：")
-                .setView(input)
+                .setView(form)
                 .setCancelable(false)
                 .setPositiveButton("启动", (d, w) -> {
                     String portStr = input.getText().toString();

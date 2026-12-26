@@ -3,7 +3,44 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 11+ 包可见性：SpeechRecognizer 需要查询语音识别服务；助手服务本身的 BIND_VOICE_INTERACTION 权限由 app 清单声明。 -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
     <application>
+
+        <!-- WuminPy 界面助手：仅作为默认语音助手读取 AssistStructure，不提供原生语音对话 UI。 -->
+        <service
+            android:name="com.wumin.automation.assist.WuminVoiceInteractionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/wumin_voice_interaction_service" />
+        </service>
+
+        <service
+            android:name="com.wumin.automation.assist.WuminVoiceInteractionSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionSessionService" />
+            </intent-filter>
+        </service>
+
+        <!-- 默认助手角色会把系统识别服务指向本包，因此用透明代理转回系统原有识别服务，不能是空实现。 -->
+        <service
+            android:name="com.wumin.automation.assist.WuminRecognitionService"
+            android:exported="true">
+            <meta-data
+                android:name="android.speech"
+                android:resource="@xml/wumin_recognition_service" />
+        </service>
 
         <service
             android:name="com.wumin.automation.PythonAccessibilityService"
@@ -29,6 +66,7 @@
         <service
             android:name="com.wumin.automation.scheduler.TriggerService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

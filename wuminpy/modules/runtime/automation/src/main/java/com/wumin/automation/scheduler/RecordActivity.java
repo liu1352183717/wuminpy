@@ -3,7 +3,6 @@ package com.wumin.automation.scheduler;
 import java.io.File;
 import java.util.Arrays;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.wumin.automation.R;
@@ -30,8 +29,10 @@ public class RecordActivity extends com.wumin.core.ui.BaseHostActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setPageLayout(R.layout.activity_record);
-        MaterialToolbar bar = findViewById(R.id.toolbar);
-        bar.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("操作录制");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("录制触控操作并生成 Python 脚本");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
         status = findViewById(R.id.status);
         nameInput = findViewById(R.id.input_name);
         list = findViewById(R.id.list);

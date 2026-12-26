@@ -1,18 +1,18 @@
 package com.wumin.automation.tool;
 
-import android.content.Context;
-import android.os.Build;
-import com.wumin.logger.AppLog;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Map;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import com.wumin.logger.AppLog;
+
+import android.content.Context;
+import android.os.Build;
 import fi.iki.elonen.NanoHTTPD;
 
 /**

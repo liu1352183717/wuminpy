@@ -6,15 +6,17 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import com.wumin.logger.AppLog;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import androidx.core.content.ContextCompat;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -34,11 +36,14 @@ public final class ApkInstaller {
 
     private static final String TAG = "ApkInstaller";
     private static final String ACTION_INSTALL_RESULT = "com.wumin.wuminpy.INSTALL_RESULT";
+    /** 每次安装会话的随机令牌：只有当前 PendingIntent 的回调才带它。 */
+    private static final String EXTRA_INSTALL_TOKEN = "com.wumin.wuminpy.INSTALL_TOKEN";
 
     private final Activity activity;
     private final Handler mainHandler;
     private final LogSink logSink;
     private BroadcastReceiver receiver;
+    private volatile String installToken;
 
     public ApkInstaller(Activity activity, Handler mainHandler, LogSink logSink) {
         this.activity = activity;
@@ -51,32 +56,55 @@ public final class ApkInstaller {
         receiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
+                String expected = installToken;
+                String token = intent.getStringExtra(EXTRA_INSTALL_TOKEN);
+                if (expected == null || token == null || !expected.equals(token)) {
+                    AppLog.w(TAG, "忽略未匹配当前安装会话的广播", null);
+                    return;
+                }
                 int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1);
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     Intent confirmIntent = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                    if (confirmIntent != null) {
+                    if (confirmIntent != null && isTrustedInstallerConfirm(confirmIntent)) {
                         confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         activity.startActivity(confirmIntent);
+                    } else {
+                        AppLog.w(TAG, "忽略不在系统安装器范围内的确认 Intent", null);
                     }
                 } else if (status == PackageInstaller.STATUS_SUCCESS) {
+                    installToken = null;
                     mainHandler.post(() -> logSink.log("安装成功\n"));
                 } else {
+                    installToken = null;
                     final String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
                     mainHandler.post(() -> logSink.log("安装失败: " + msg + "\n"));
                 }
             }
         };
         IntentFilter filter = new IntentFilter(ACTION_INSTALL_RESULT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            activity.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            activity.registerReceiver(receiver, filter);
+        // API < 33 也使用 NOT_EXPORTED，避免其它 App 伪造安装结果广播。
+        ContextCompat.registerReceiver(activity, receiver, filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    /** 只允许启动系统 App 的确认界面（各厂商安装器包名不同，不硬编码包名）。 */
+    private boolean isTrustedInstallerConfirm(Intent confirmIntent) {
+        try {
+            ResolveInfo ri = activity.getPackageManager().resolveActivity(confirmIntent, 0);
+            if (ri == null || ri.activityInfo == null) return false;
+            String pkg = ri.activityInfo.packageName;
+            if (pkg == null || pkg.equals(activity.getPackageName())) return false;
+            ApplicationInfo ai = activity.getPackageManager().getApplicationInfo(pkg, 0);
+            return (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
     /** Activity onDestroy 里调用。 */
     public void unregister() {
         if (receiver == null) return;
+        installToken = null;
         try {
             activity.unregisterReceiver(receiver);
         } catch (Exception ignored) {
@@ -99,14 +127,15 @@ public final class ApkInstaller {
             return;
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !activity.getPackageManager().canRequestPackageInstalls()) {
+        if (!activity.getPackageManager().canRequestPackageInstalls()) {
             Toast.makeText(activity, "请先允许安装未知来源应用", Toast.LENGTH_SHORT).show();
             activity.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + activity.getPackageName())));
             return;
         }
 
+        final String token = java.util.UUID.randomUUID().toString();
+        installToken = token;
         new Thread(() -> {
             try {
                 PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
@@ -125,6 +154,8 @@ public final class ApkInstaller {
                 }
 
                 Intent broadcast = new Intent(ACTION_INSTALL_RESULT);
+                broadcast.setPackage(activity.getPackageName());
+                broadcast.putExtra(EXTRA_INSTALL_TOKEN, token);
                 PendingIntent statusReceiver = PendingIntent.getBroadcast(
                         activity, sessionId, broadcast,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
@@ -133,6 +164,7 @@ public final class ApkInstaller {
                 session.close();
             } catch (Exception e) {
                 AppLog.w(TAG, "Session install failed, fallback", e);
+                installToken = null;
                 mainHandler.post(() -> fallback(apk));
             }
         }).start();
@@ -140,6 +172,7 @@ public final class ApkInstaller {
 
     /** PackageInstaller 失败时的兜底：交给系统安装器。 */
     private void fallback(File apk) {
+        installToken = null;
         try {
             Uri uri = FileProvider.getUriForFile(activity,
                     activity.getPackageName() + ".fileprovider", apk);

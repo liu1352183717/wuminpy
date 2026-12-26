@@ -28,7 +28,7 @@ def run(name, func):
 
 
 def t10():
-    import wumin_auto as auto
+    import wumin.auto as auto
     mod = load("10_wait_then_click.py")
     node = mod.wait_text("智能体团队", timeout=3)
     return {"found": node is not None}
@@ -72,7 +72,7 @@ def t14():
 
 def t15():
     mod = load("15_floaty_console.py")
-    import wumin_ui.floaty as floaty
+    import wumin.ui.floaty as floaty
     mod.start()
     time.sleep(1.5)
     mod.stop()

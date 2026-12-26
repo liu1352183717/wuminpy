@@ -31,7 +31,7 @@
         "numpy-2.5.4.dist-info"
       ],
       "verify_path": "numpy/__init__.py",
-      "description": "wumin_ml 推理依赖；手机端源码编译约 10 分钟，装这个可跳过"
+      "description": "wumin.ml 推理依赖；手机端源码编译约 10 分钟，装这个可跳过"
     },
     {
       "id": "onnxruntime",
@@ -43,7 +43,7 @@
       "archive": "tar.gz",
       "install_to": "home/components/onnxruntime",
       "verify_path": "lib/libonnxruntime.so",
-      "description": "wumin_ml 做 ONNX/YOLO 推理时需要；没有 Android 轮子，无法 pip 安装"
+      "description": "wumin.ml 做 ONNX/YOLO 推理时需要；没有 Android 轮子，无法 pip 安装"
     },
     {
       "id": "cmake-ninja",

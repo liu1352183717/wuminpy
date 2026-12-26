@@ -9,11 +9,9 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.appbar.MaterialToolbar
 import com.wumin.codeeditor.git.FileChangeAdapter
 import com.wumin.git.CommitInfo
 import com.wumin.git.GitManager
@@ -33,7 +31,9 @@ class HistoryActivity : BaseHostActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.code_activity_history)
         applyPageChrome()
-        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        findViewById<TextView>(com.wumin.core.ui.R.id.tv_page_title).text = "提交历史"
+        findViewById<TextView>(com.wumin.core.ui.R.id.tv_page_subtitle).text = "当前仓库的 Git 提交记录"
+        findViewById<View>(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener { finish() }
 
         val repoPath = intent.getStringExtra("repo_path") ?: run {
             Toast.makeText(this, "未提供仓库路径", Toast.LENGTH_SHORT).show()

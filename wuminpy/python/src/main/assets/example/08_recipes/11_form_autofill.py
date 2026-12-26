@@ -2,7 +2,7 @@
 """配方：表单按顺序自动填写。"""
 import time
 
-import wumin_auto as auto
+import wumin.auto as auto
 
 # 按界面中输入框从上到下的顺序填写
 VALUES = ["张三", "13800138000", "北京市朝阳区"]

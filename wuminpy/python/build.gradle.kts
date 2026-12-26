@@ -1,4 +1,5 @@
 import com.android.build.api.variant.*
+import java.security.MessageDigest
 import kotlin.math.max
 import com.android.build.api.variant.Variant  // 新增导入
 
@@ -81,52 +82,11 @@ for ((i, prefix) in prefixes.withIndex()) {
 
 
 // ---------- Python 框架（wumin* 包）的打包形态 ----------
-// prebuilt：只打包 .pyc（无源码可泄露），发布/公开仓库用这个；
-// source  ：直接打包 .py，仅本地调试用（-Ppython.framework=source）。
-val frameworkPackages = listOf(
-    "wumin", "wumin_ai", "wumin_auto", "wumin_auto_inspector", "wumin_plugin",
-    "wumin_ui", "wumin_ui2", "wumin_vision", "wumin_ml", "wumin_components",
-    "wumin_agent", "wumin_ocr", "wumin_cv"
-)
+// 全部 Python 都按源码打包（assets/python）；唯一的二进制是原生桥接 libwuminpy.so。
+// Cython 模块（wumin.bridge / proxy / jtypes / javaError）编在 .so 里，没有 .py。
 val frameworkSourceDir = file("$projectDir/src/main/assets/python")
-val frameworkPrebuiltDir = file("$projectDir/prebuilt/framework")
-val frameworkMode = (findProperty("python.framework") as String?)?.lowercase()
-    ?: if (frameworkPrebuiltDir.isDirectory) "prebuilt" else "source"
-if (frameworkMode != "source" && frameworkMode != "prebuilt") {
-    throw GradleException("python.framework 只能是 source 或 prebuilt，当前是 $frameworkMode")
-}
-val frameworkPrebuilt = frameworkMode == "prebuilt"
-val frameworkDir = if (frameworkPrebuilt) frameworkPrebuiltDir else frameworkSourceDir
-if (!frameworkDir.isDirectory) {
-    throw GradleException(
-        "找不到 Python 框架目录 $frameworkDir。" +
-            (if (frameworkPrebuilt) "先运行 tools/build_python_framework.py 生成 prebuilt 产物。" else "")
-    )
-}
-logger.lifecycle("Python 框架打包形态：$frameworkMode（$frameworkDir）")
-if (frameworkPrebuilt) {
-    val manifest = File(frameworkPrebuiltDir, "MANIFEST.json")
-    if (!manifest.isFile) {
-        throw GradleException("prebuilt 框架缺少 MANIFEST.json：$manifest")
-    }
-    // 私有开发仓里源码和 prebuilt 同时存在：源码更新后必须重新编译，避免发出旧字节码
-    if (frameworkSourceDir.isDirectory) {
-        val newestSource = frameworkPackages
-            .map { File(frameworkSourceDir, it) }
-            .filter { it.isDirectory }
-            .maxOfOrNull { dir ->
-                dir.walkTopDown().filter { it.isFile && it.extension == "py" }
-                    .maxOfOrNull { it.lastModified() } ?: 0L
-            } ?: 0L
-        if (newestSource > manifest.lastModified()) {
-            throw GradleException(
-                "框架源码比 prebuilt 产物新，拒绝用旧字节码打包。\n" +
-                    "  重新生成：python tools/build_python_framework.py\n" +
-                    "  或走源码：-Ppython.framework=source"
-            )
-        }
-    }
-}
+val frameworkDir = frameworkSourceDir
+val frameworkPrebuilt = false
 
 android {
     val androidEnvFile = file("../../android-env.sh").absoluteFile
@@ -157,29 +117,15 @@ android {
 
     // Set this property to something non-empty, otherwise it'll use the default
     // list, which ignores asset directories beginning with an underscore.
-    // 框架根目录的单文件模块只发 .pyc：assets.excludes 对单文件不生效（AGP 按目录裁剪），
-    // 这里用 aapt 的 ignoreAssetsPattern 按文件名挡掉源码。
-    aaptOptions.ignoreAssetsPattern = "!.git:wumin_adapt.py:wumin_images.py"
+    // aapt 默认会忽略以下划线开头的资源目录，这里只关掉 .git 的忽略；
+    // wumin.util.adapt.py / wumin.util.images.py 现在是普通源码，随 assets 一起发布。
+    aaptOptions.ignoreAssetsPattern = "!.git"
 
     sourceSets.getByName("main") {
         assets.excludes.addAll(
             listOf(
                 "python/wumin/**",
-                "python/wumin_ai/**",
-                "python/wumin_auto/**",
-                "python/wumin_auto_inspector/**",
-                "python/wumin_plugin/**",
-                "python/wumin_ui/**",
-                "python/wumin_ui2/**",
-                "python/wumin_vision/**",
-                "python/wumin_ml/**",
-                "python/wumin_components/**",
-                "python/wumin_agent/**",
-                "python/wumin_ocr/**",
-                "python/wumin_cv/**",
                 "python/lib/libc++_shared.so",
-                "**/wumin_adapt.py",
-                "**/wumin_images.py",
                 "**/__pycache__/**"
             )
         )
@@ -212,12 +158,12 @@ dependencies {
     testImplementation(libs.junit)
 
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.swiperefreshlayout)
     implementation(files("src/lib/javassist.jar"))
     implementation(libs.androidx.lifecycle.service)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.rules)
 }
-
 
 tasks.withType<MergeSourceSetFolders>().configureEach {
     doLast {
@@ -229,24 +175,11 @@ tasks.withType<MergeSourceSetFolders>().configureEach {
             .dir("intermediates/assets/$variantName/$name/python")
             .get()
             .asFile
-        delete(
-            File(mergedPythonDir, "wumin"),
-            File(mergedPythonDir, "wumin_ai"),
-            File(mergedPythonDir, "wumin_auto"),
-            File(mergedPythonDir, "wumin_auto_inspector"),
-            File(mergedPythonDir, "wumin_plugin"),
-            File(mergedPythonDir, "wumin_ui"),
-            File(mergedPythonDir, "wumin_ui2"),
-            File(mergedPythonDir, "wumin_vision"),
-            File(mergedPythonDir, "wumin_ml"),
-            File(mergedPythonDir, "wumin_components"),
-            File(mergedPythonDir, "wumin_agent"),
-            File(mergedPythonDir, "wumin_ocr"),
-            File(mergedPythonDir, "wumin_cv"),
-            File(mergedPythonDir, "lib/libc++_shared.so")
-        )
+        // These packages live under python/lib/python3.14; drop the duplicate source-tree copies.
+        delete(File(mergedPythonDir, "wumin"))
     }
 }
+
 
 // Create some custom tasks to copy Python and its standard library from
 // elsewhere in the repository.
@@ -274,27 +207,22 @@ androidComponents.onVariants { variant ->
 
                 from(frameworkDir) {
                     include("wumin/**")
-                    include("wumin_ai/**")
-                    include("wumin_auto/**")
-                    include("wumin_auto_inspector/**")
-                    include("wumin_plugin/**")
-                    include("wumin_ui/**")
-                    include("wumin_ui2/**")
-                    include("wumin_vision/**")
-                    include("wumin_ml/**")
-                    include("wumin_components/**")
-                    include("wumin_agent/**")
-                    include("wumin_ocr/**")
-                    include("wumin_cv/**")
                     exclude("**/__pycache__/**")
                     exclude("**/*.pyc.bak")
                     if (frameworkPrebuilt) {
                         // 发布形态：目录里只有 .pyc + 数据文件，不存在源码可泄露
                         include("**/*.pyc")
                         include("**/*.json")
-                        include("**/*.pyi")
                         include("**/*.typed")
                         include("**/*.txt")
+                    }
+                }
+                if (frameworkPrebuilt) {
+                    // 除桥接框架内置模块外的 wumin* 包按正常源码公开（不编译成 pyc）。
+                    from(frameworkSourceDir) {
+                        include("wumin/**")
+                        exclude("**/__pycache__/**")
+                        exclude("**/*.pyc.bak")
                     }
                 }
 
@@ -333,12 +261,6 @@ androidComponents.onVariants { variant ->
                 exclude("site-packages/debugpy/**/*.hpp")
                 exclude("site-packages/debugpy/**/*.pyx")
                 exclude("site-packages/debugpy/**/*.pxd")
-            }
-
-            // 框架根目录的单文件模块（wumin_adapt / wumin_images）也只发字节码，
-            // 源码在上面的 sourceSets.excludes 里挡掉，这里放 .pyc。
-            from(frameworkDir) {
-                include("wumin_*.pyc")
             }
 
             into("cwd") {

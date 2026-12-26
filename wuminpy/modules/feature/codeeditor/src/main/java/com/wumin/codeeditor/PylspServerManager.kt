@@ -1,5 +1,6 @@
 package com.wumin.codeeditor
 
+import com.wumin.host.core.util.NativeExec
 import com.wumin.host.core.util.ProcessCompat
 
 import android.content.Context
@@ -122,7 +123,7 @@ class PylspServerManager(private val context: Context) {
             "-v"
         )
 
-        val processBuilder = ProcessBuilder(command)
+        val processBuilder = ProcessBuilder(NativeExec.wrap(command))
         processBuilder.directory(pythonBase)
 
         val env = processBuilder.environment()
@@ -177,11 +178,8 @@ class PylspServerManager(private val context: Context) {
             // 2. Kill old pylsp process — null ref first so monitor skips auto-restart
             val oldProc = pylspProcess
             pylspProcess = null
-            oldProc?.let { proc ->
-                try { proc.destroy() } catch (_: Exception) {}
-                try { waitForProcess(proc, 2000) } catch (_: Exception) {}
-                try { ProcessCompat.destroyForcibly(proc) } catch (_: Exception) {}
-            }
+            oldProc?.let { terminateProcess(it) }
+            if (Thread.currentThread().isInterrupted) return
 
             // 3. Start new pylsp
             AppLog.i(tag, "Restarting pylsp on TCP $tcpPort...")
@@ -208,17 +206,19 @@ class PylspServerManager(private val context: Context) {
         Thread({
             try {
                 java.io.BufferedReader(java.io.InputStreamReader(inputStream)).use { reader ->
-                    var line: String?
-                    while (reader.readLine().also { line = it } != null) {
+                    while (true) {
+                        val line = reader.readLine() ?: break
                         when (level) {
-                            AppLog.ERROR -> AppLog.e(tag, line!!)
-                            AppLog.WARN -> AppLog.w(tag, line!!)
-                            AppLog.DEBUG -> AppLog.d(tag, line!!)
-                            else -> AppLog.i(tag, line!!)
+                            AppLog.ERROR -> AppLog.e(tag, line)
+                            AppLog.WARN -> AppLog.w(tag, line)
+                            AppLog.DEBUG -> AppLog.d(tag, line)
+                            else -> AppLog.i(tag, line)
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                AppLog.w(tag, "pylsp stream ended: ${e.message}")
+            }
         }, "pylsp-$tag").apply {
             isDaemon = true
             start()
@@ -244,7 +244,7 @@ class PylspServerManager(private val context: Context) {
                     return true
                 }
             } catch (_: Exception) {
-                Thread.sleep(200)
+                Thread.sleep(50)
             }
         }
         AppLog.w(tag, "Timeout waiting for pylsp on $host:$port")
@@ -261,31 +261,31 @@ class PylspServerManager(private val context: Context) {
             // Null the reference BEFORE destroying so the monitor thread
             // sees it and breaks out instead of auto-restarting.
             pylspProcess = null
-            try {
-                process.destroy()
-                if (!waitForProcess(process, 2000)) {
-                    ProcessCompat.destroyForcibly(process)
-                }
-            } catch (e: InterruptedException) {
-                Thread.currentThread().interrupt()
-                ProcessCompat.destroyForcibly(process)
-            } catch (_: Exception) {
-                try { ProcessCompat.destroyForcibly(process) } catch (_: Exception) {}
-            }
+            terminateProcess(process)
             AppLog.i(tag, "pylsp stopped")
         }
     }
 
+    private fun terminateProcess(process: Process) {
+        try {
+            process.destroy()
+            if (waitForProcess(process, 2000)) return
+        } catch (failure: SecurityException) {
+            AppLog.w(tag, "Stopping pylsp failed", failure)
+        }
+        // ProcessCompat 在等待被打断时保留线程中断标记并返回 false。
+        try {
+            ProcessCompat.destroyForcibly(process)
+        } catch (failure: SecurityException) {
+            AppLog.w(tag, "Cannot force stop pylsp", failure)
+        } catch (failure: UnsupportedOperationException) {
+            AppLog.w(tag, "Force stop unsupported", failure)
+        }
+    }
+
     private fun waitForProcess(process: Process, timeoutMs: Long): Boolean {
-        if (timeoutMs <= 0) {
-            return try { process.exitValue(); true } catch (_: IllegalThreadStateException) { false }
-        }
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            try { process.exitValue(); return true } catch (_: IllegalThreadStateException) {}
-            Thread.sleep(50)
-        }
-        return try { process.exitValue(); true } catch (_: IllegalThreadStateException) { false }
+        if (timeoutMs <= 0) return !ProcessCompat.isAlive(process)
+        return ProcessCompat.waitFor(process, timeoutMs)
     }
 
 }

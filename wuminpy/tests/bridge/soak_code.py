@@ -9,7 +9,6 @@ import json
 import javabridge
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
-import wumin.proxy as pxy
 
 ROUNDS = __ROUNDS__
 PROXIES = __PROXIES__
@@ -43,16 +42,15 @@ for r in range(ROUNDS):
         obj = Cb()
         Thread(obj).run()
         ref = obj.__proxy__.ref
-        pyref = obj._py_ref
         javabridge.release_object(ref)
-        pxy._remove_python_object(pyref)
-        pxy._remove_python_object(ref)
         del obj
     gc.collect()
     javabridge.call_static("java.lang.System", "gc", [])
     javabridge.call_static("java.lang.System", "runFinalization", [])
     JavaClass("java.lang.Thread").sleep(200)
-    sample("round")
+    d = sample("round")
+    if d["python_proxies"] or d["python_java_to_py"] or d["callback_objects"]:
+        raise RuntimeError("release_object 后仍有残留: %r" % d)
     if (r + 1) % 5 == 0:
         javabridge.diag_callback_collect()
         d = sample("collect")

@@ -22,7 +22,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 全局崩溃捕获。见 docs/effect-system-plan.md 与「崩溃日志」页（CrashLogActivity）。
+ * 全局崩溃捕获。见 docs/archive/effect-system-plan.md 与「崩溃日志」页（CrashLogActivity）。
  *
  * <p>唯一职责：把一次未捕获异常落盘成一个文件，然后交给系统默认处理器结束进程。
  * 文件写在 {@code files/logs/crashes/crash_yyyyMMdd_HHmmss_SSS.txt}，

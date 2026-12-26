@@ -7,6 +7,7 @@ import com.wumin.logger.AppLog;
 
 import com.wumin.core.AppServices;
 import com.wumin.python.api.PythonExec;
+import com.wumin.python.runtime.PythonRuntimeManager;
 
 import org.json.JSONObject;
 
@@ -19,6 +20,8 @@ import java.io.Writer;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -33,6 +36,10 @@ public final class InlinePythonSession {
 
     /** 在主线程执行（脚本服务启动/停止需要 Looper）。 */
     private static <T> T onMain(java.util.concurrent.Callable<T> task) throws Exception {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            // 已在主线程：直接执行，不能再 post 后等自己（会等 15s 超时）
+            return task.call();
+        }
         final AtomicReference<T> value = new AtomicReference<>();
         final AtomicReference<Throwable> error = new AtomicReference<>();
         final CountDownLatch latch = new CountDownLatch(1);
@@ -62,30 +69,59 @@ public final class InlinePythonSession {
      */
     private static final int IDLE_TIMEOUT_SEC = 600;
 
-    private static int port = -1;
-    private static String scriptId;
+    private static volatile int port = -1;
+    private static volatile String scriptId;
+    /** 服务端边执行边写的部分输出文件；超时时读它取已输出的内容。 */
+    private static File partialFile;
 
     private InlinePythonSession() {
     }
 
-    public static synchronized boolean isRunning() {
-        return port > 0;
+    /**
+     * 会话保留槽位（:script_6）当前是否空闲。拿不到状态时返回 true，
+     * 由随后的 runSessionScript 自己给出拒绝原因。
+     */
+    private static boolean sessionSlotIdle() {
+        try {
+            android.os.Bundle b = com.wumin.python.ScriptProcessPool.status();
+            String detail = b == null ? null : b.getString("slots_detail");
+            if (detail == null || detail.isEmpty()) return true;
+            org.json.JSONArray arr = new org.json.JSONArray(detail);
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject s = arr.getJSONObject(i);
+                if (s.optBoolean("reserved", false)) {
+                    return "IDLE".equals(s.optString("state", ""));
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
-    public static synchronized int port() {
-        return port;
+    public static boolean isRunning() {
+        return port() > 0;
+    }
+
+    public static int port() {
+        int current = port;
+        return current > 0 && PythonRuntimeManager.getInstance().isSessionRunning(scriptId)
+                ? current : -1;
     }
 
     /** 确保会话已启动；启动脚本服务并等待 ready 文件。 */
     public static synchronized void ensureStarted(Context context) throws Exception {
         if (isRunning()) {
             try {
-                JSONObject r = sendOnce(port, "{\"code\": \"pass\\n\"}\n", 3000);
+                // 探活只读状态，避免每次执行前额外创建线程、编译代码并清空输出文件。
+                JSONObject r = sendOnce(port, "{\"cmd\":\"status\"}\n", 3000);
                 if (r.optBoolean("ok", false)) return;
             } catch (Exception ignored) {
             }
             stop(context);
         }
+        port = -1;
+        scriptId = null;
         File home = new File(context.getFilesDir(), "home");
         File ready = new File(context.getCacheDir(), "session_ready.txt");
         //noinspection ResultOfMethodCallIgnored
@@ -107,72 +143,169 @@ public final class InlinePythonSession {
 
     private static int startOn(Context context, File home, File ready, int candidate) throws Exception {
         File script = new File(home, "py_session.py");
-        String code = "import socket, json, io, contextlib, traceback, sys\n"
+        File partial = new File(ready.getParentFile(), "session_out.txt");
+        //noinspection ResultOfMethodCallIgnored
+        partial.delete();
+        String code = "import socket, json, io, contextlib, traceback, sys, threading, ctypes, time\n"
+                + "\n"
                 + "PORT = " + candidate + "\n"
                 + "IDLE = " + IDLE_TIMEOUT_SEC + "\n"
                 + "READY = " + pyStr(ready.getAbsolutePath()) + "\n"
+                + "OUT = " + pyStr(partial.getAbsolutePath()) + "\n"
+                + "\n"
                 + "srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n"
                 + "srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n"
                 + "srv.bind(('127.0.0.1', PORT))\n"
-                + "srv.listen(4)\n"
-                + "srv.settimeout(IDLE)\n"
+                + "srv.listen(8)\n"
+                + "srv.settimeout(1.0)\n"
                 + "open(READY, 'w').write(str(PORT))\n"
+                + "\n"
                 + "globs = {'__name__': '__main__'}\n"
+                + "state = {'worker': None, 'last': time.time()}\n"
+                + "\n"
+                + "def _interrupt(tid):\n"
+                + "    try:\n"
+                + "        ctypes.pythonapi.PyThreadState_SetAsyncExc.argtypes = [ctypes.c_ulong, ctypes.py_object]\n"
+                + "        ctypes.pythonapi.PyThreadState_SetAsyncExc.restype = ctypes.c_int\n"
+                + "        return ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(tid), ctypes.py_object(KeyboardInterrupt))\n"
+                + "    except Exception:\n"
+                + "        return 0\n"
+                + "\n"
+                + "class _Tee(io.StringIO):\n"
+                + "    def __init__(self, path):\n"
+                + "        super().__init__()\n"
+                + "        self._f = open(path, 'w', buffering=1, encoding='utf-8')\n"
+                + "    def write(self, s):\n"
+                + "        n = super().write(s)\n"
+                + "        try:\n"
+                + "            self._f.write(s)\n"
+                + "        except Exception:\n"
+                + "            pass\n"
+                + "        return n\n"
+                + "    def flush(self):\n"
+                + "        try:\n"
+                + "            super().flush()\n"
+                + "        except Exception:\n"
+                + "            pass\n"
+                + "        try:\n"
+                + "            self._f.flush()\n"
+                + "        except Exception:\n"
+                + "            pass\n"
+                + "\n"
+                + "def _run(code, conn):\n"
+                + "    me = threading.current_thread()\n"
+                + "    try:\n"
+                + "        try:\n"
+                + "            buf = _Tee(OUT)\n"
+                + "            with buf._f:\n"
+                + "                ok = True\n"
+                + "                try:\n"
+                + "                    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):\n"
+                + "                        exec(compile(code, '<session>', 'exec'), globs)\n"
+                + "                except BaseException:\n"
+                + "                    ok = False\n"
+                + "                    buf.write(traceback.format_exc())\n"
+                + "            result = {'ok': ok, 'output': buf.getvalue()}\n"
+                + "        except BaseException:\n"
+                + "            result = {'ok': False, 'output': traceback.format_exc()}\n"
+                + "        # 先释放执行权再回包，避免下一次请求误报忙碌。\n"
+                + "        if state['worker'] is me:\n"
+                + "            state['worker'] = None\n"
+                + "        _send(conn, result)\n"
+                + "    finally:\n"
+                + "        if state['worker'] is me:\n"
+                + "            state['worker'] = None\n"
+                + "        conn.close()\n"
+                + "\n"
+                + "def _send(conn, obj):\n"
+                + "    try:\n"
+                + "        conn.sendall((json.dumps(obj, ensure_ascii=False) + '\\n').encode('utf-8'))\n"
+                + "    except Exception:\n"
+                + "        pass\n"
+                + "\n"
+                + "def _serve(conn):\n"
+                + "    # 请求字节和源码只在处理当前连接时持有，会话空闲时仅保留用户全局变量。\n"
+                + "    handed_off = False\n"
+                + "    try:\n"
+                + "        conn.settimeout(5)\n"
+                + "        with conn.makefile('rb') as reader:\n"
+                + "            line = reader.readline()\n"
+                + "        if not line:\n"
+                + "            return\n"
+                + "        req = json.loads(line)\n"
+                + "        cmd = req.get('cmd')\n"
+                + "        w = state['worker']\n"
+                + "        if cmd == 'exit':\n"
+                + "            _send(conn, {'ok': True, 'output': ''})\n"
+                + "            return True\n"
+                + "        if cmd == 'interrupt':\n"
+                + "            n = _interrupt(w.ident) if w is not None and w.is_alive() else 0\n"
+                + "            _send(conn, {'ok': True, 'interrupted': int(n)})\n"
+                + "        elif cmd == 'status':\n"
+                + "            _send(conn, {'ok': True, 'busy': w is not None,\n"
+                + "                         'worker': w is not None and w.is_alive()})\n"
+                + "        elif w is not None:\n"
+                + "            _send(conn, {'ok': False, 'busy': True, 'output': ''})\n"
+                + "        else:\n"
+                + "            w = threading.Thread(target=_run, args=(req.get('code', ''), conn), daemon=True)\n"
+                + "            state['worker'] = w\n"
+                + "            try:\n"
+                + "                w.start()\n"
+                + "                handed_off = True\n"
+                + "            finally:\n"
+                + "                if not handed_off and state['worker'] is w:\n"
+                + "                    state['worker'] = None\n"
+                + "    except Exception:\n"
+                + "        _send(conn, {'ok': False, 'output': traceback.format_exc()})\n"
+                + "    finally:\n"
+                + "        if not handed_off:\n"
+                + "            conn.close()\n"
+                + "\n"
                 + "while True:\n"
                 + "    try:\n"
                 + "        conn, _ = srv.accept()\n"
-                + "    except TimeoutError:\n"
-                + "        break\n"
-                + "    try:\n"
-                + "        data = b''\n"
-                + "        while not data.endswith(b'\\n'):\n"
-                + "            chunk = conn.recv(65536)\n"
-                + "            if not chunk:\n"
-                + "                break\n"
-                + "            data += chunk\n"
-                + "        req = json.loads(data.decode('utf-8'))\n"
-                + "        if req.get('cmd') == 'exit':\n"
-                + "            conn.sendall(b'{\"ok\": true, \"output\": \"\"}\\n')\n"
+                + "    except (socket.timeout, TimeoutError):\n"
+                + "        if state['worker'] is None and time.time() - state['last'] > IDLE:\n"
                 + "            break\n"
-                + "        buf = io.StringIO()\n"
-                + "        ok = True\n"
-                + "        try:\n"
-                + "            with contextlib.redirect_stdout(buf):\n"
-                + "                exec(compile(req['code'], '<session>', 'exec'), globs)\n"
-                + "        except Exception:\n"
-                + "            ok = False\n"
-                + "            buf.write(traceback.format_exc())\n"
-                + "        resp = json.dumps({'ok': ok, 'output': buf.getvalue()}, ensure_ascii=False)\n"
-                + "    except Exception:\n"
-                + "        resp = json.dumps({'ok': False, 'output': traceback.format_exc()})\n"
-                + "    try:\n"
-                + "        conn.sendall((resp + '\\n').encode('utf-8'))\n"
-                + "    finally:\n"
-                + "        conn.close()\n";
+                + "        continue\n"
+                + "    state['last'] = time.time()\n"
+                + "    if _serve(conn):\n"
+                + "        break\n";
         try (Writer w = new OutputStreamWriter(new FileOutputStream(script), StandardCharsets.UTF_8)) {
             w.write(code);
         }
-        String id = onMain(() -> AppServices.require(PythonExec.class).runScript(script.getAbsolutePath(), false));
-        long deadline = System.currentTimeMillis() + 8000;
-        while (System.currentTimeMillis() < deadline) {
-            if (ready.isFile() && ready.length() > 0) {
-                Thread.sleep(50);
-                // 冒烟一次，确认能连通
-                sendOnce(candidate, "{\"code\": \"pass\\n\"}\n", 3000);
-                scriptId = id;
-                return candidate;
-            }
-            Thread.sleep(20);
+        // 上一个会话被判定作废（超时/异常）后，进程可能还在收尾（协作停止 + 强杀兜底），
+        // 先等保留槽位回到 IDLE 再拉起新会话，避免 runSessionScript 被 BUSY 拒绝导致回退。
+        long slotDeadline = System.currentTimeMillis() + 8000;
+        while (!sessionSlotIdle() && System.currentTimeMillis() < slotDeadline) {
+            Thread.sleep(100);
         }
-        final String timeoutId = id;
+        if (!sessionSlotIdle()) {
+            throw new IllegalStateException("会话保留槽位（:script_6）尚未释放（等待超时）");
+        }
+        String id = onMain(() -> AppServices.require(PythonExec.class)
+                .runSessionScript(script.getAbsolutePath(), false));
+        if (id == null) {
+            throw new IllegalStateException("会话保留槽位（:script_6）不可用，会话启动被拒绝");
+        }
+        long deadline = android.os.SystemClock.elapsedRealtime() + 8000;
         try {
-            onMain(() -> {
-                AppServices.require(PythonExec.class).stopScript(timeoutId);
-                return null;
-            });
-        } catch (Exception ignored) {
+            while (android.os.SystemClock.elapsedRealtime() < deadline) {
+                if (ready.isFile() && ready.length() > 0
+                        && PythonRuntimeManager.getInstance().isSessionRunning(id)) {
+                    JSONObject status = sendOnce(candidate, "{\"cmd\":\"status\"}\n", 3000);
+                    if (!status.optBoolean("ok")) throw new IllegalStateException("会话探测失败");
+                    scriptId = id;
+                    partialFile = partial;
+                    return candidate;
+                }
+                if (!PythonRuntimeManager.getInstance().isTrackedActive(id)) break;
+                Thread.sleep(20);
+            }
+            throw new IllegalStateException("会话启动超时或已退出");
+        } finally {
+            if (!id.equals(scriptId)) PythonRuntimeManager.getInstance().requestStop(id);
         }
-        throw new IllegalStateException("等待会话就绪超时");
     }
 
     /** 每个请求单独建连接（服务端一次请求一条连接）。 */
@@ -191,14 +324,135 @@ public final class InlinePythonSession {
         }
     }
 
-    private static boolean ping() throws Exception {
-        JSONObject r = request("pass\n", 3000);
-        return r.optBoolean("ok", false);
+    /** 在会话里执行代码；返回 {ok, output}。超时先尝试协作中断，成功则保留会话。 */
+    public static synchronized JSONObject exec(String code, long timeoutMs) throws Exception {
+        if (!isRunning()) throw new IllegalStateException("会话未启动");
+        try {
+            return request(code, timeoutMs);
+        } catch (java.net.SocketTimeoutException timeout) {
+            String partial = readPartialOutput();
+            boolean kept = tryInterruptAndWait();
+            JSONObject r = new JSONObject();
+            r.put("ok", false);
+            r.put("timeout", true);
+            String tail = partial;
+            if (!tail.isEmpty() && !tail.endsWith("\n")) tail += "\n";
+            if (kept) {
+                r.put("sessionReset", false);
+                r.put("interrupted", true);
+                r.put("output", tail + "常驻 Python 会话执行超时（" + timeoutMs
+                        + "ms），已中断当前代码，会话保留");
+                AppLog.w(TAG, "会话执行超时，已协作中断并保留会话（" + timeoutMs + "ms）");
+                return r;
+            }
+            // 阻塞在 C 调用（time.sleep / 原生库）里时异步异常打不断，会话状态不可信：
+            // 作废并让宿主停掉会话进程，下次 ensureStarted 重建。
+            invalidateLocked("执行超时且中断失败（" + timeoutMs + "ms）");
+            r.put("sessionReset", true);
+            r.put("interrupted", false);
+            r.put("output", tail + "常驻 Python 会话执行超时（" + timeoutMs + "ms），会话已作废重置");
+            return r;
+        } catch (Exception e) {
+            invalidateLocked("会话连接异常: " + e.getMessage());
+            throw e;
+        }
     }
 
-    /** 在会话里执行代码；返回 {ok, output}。 */
-    public static synchronized JSONObject exec(String code, long timeoutMs) throws Exception {
-        return request(code, timeoutMs);
+    /** 读超时那一刻会话已输出的部分内容（服务端边执行边写这个文件）。 */
+    private static String readPartialOutput() {
+        try {
+            File f = partialFile;
+            if (f == null || !f.isFile()) return "";
+            byte[] all;
+            if (f.length() > 256 * 1024) {
+                // 大文件只读尾部，避免把整份输出拉进内存
+                byte[] tail = new byte[128 * 1024];
+                try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r")) {
+                    long skip = f.length() - tail.length;
+                    raf.seek(skip);
+                    raf.readFully(tail);
+                }
+                all = tail;
+            } else {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream((int) Math.max(16, f.length()));
+                try (FileInputStream in = new FileInputStream(f)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                }
+                all = bos.toByteArray();
+            }
+            String s = new String(all, StandardCharsets.UTF_8);
+            if (s.length() > 64 * 1024) s = s.substring(s.length() - 64 * 1024);
+            return s;
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * 超时后先让会话自己中断当前代码（PyThreadState_SetAsyncExc 注入 KeyboardInterrupt）。
+     * 返回 true 表示确认会话已回到空闲，可以继续用；false 表示打不断，需作废重建。
+     * 纯 Python 死循环能立刻打断；阻塞在 time.sleep / 原生调用里的代码打不断，
+     * 会在这里等满宽限期后返回 false。
+     */
+    private static boolean tryInterruptAndWait() {
+        long deadline = System.currentTimeMillis() + 2000;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                JSONObject r = sendOnce(port, "{\"cmd\": \"interrupt\"}\n", 1000);
+                if (r.optInt("interrupted", 0) >= 1) {
+                    return waitIdle(1200);
+                }
+                if (idleNow()) return true;   // 刚好已结束或还没开始
+            } catch (Exception e) {
+                return false;
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static boolean idleNow() {
+        try {
+            JSONObject st = sendOnce(port, "{\"cmd\": \"status\"}\n", 800);
+            return !st.optBoolean("busy", true);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean waitIdle(long spinMs) {
+        long spin = System.currentTimeMillis() + spinMs;
+        while (System.currentTimeMillis() < spin) {
+            if (idleNow()) return true;
+            try {
+                Thread.sleep(40);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        return idleNow();
+    }
+
+    /** 作废当前会话：丢弃端口/脚本号，并请求宿主停掉旧会话进程（不在这里阻塞等待）。 */
+    private static void invalidateLocked(String reason) {
+        int deadPort = port;
+        String deadId = scriptId;
+        port = -1;
+        scriptId = null;
+        AppLog.w(TAG, "常驻会话作废: " + reason + (deadPort > 0 ? "（port " + deadPort + "）" : ""));
+        if (deadId != null) {
+            try {
+                onMain(() -> {
+                    AppServices.require(PythonExec.class).stopScript(deadId);
+                    return null;
+                });
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private static JSONObject request(String code, long timeoutMs) throws Exception {
@@ -210,7 +464,7 @@ public final class InlinePythonSession {
 
     public static synchronized void stop(Context context) {
         try {
-            if (port > 0) sendOnce(port, "{\"cmd\": \"exit\"}\n", 2000);
+            if (isRunning()) sendOnce(port, "{\"cmd\": \"exit\"}\n", 2000);
         } catch (Exception ignored) {
         }
         port = -1;
@@ -227,11 +481,13 @@ public final class InlinePythonSession {
         }
     }
 
-    public static synchronized JSONObject status() {
+    /** 状态快照：不拿类锁，避免与 ensureStarted/exec 的等待互相阻塞（监控页每 2s 调用）。 */
+    public static JSONObject status() {
         JSONObject o = new JSONObject();
         try {
-            o.put("running", isRunning());
-            o.put("port", port);
+            int p = port();
+            o.put("running", p > 0);
+            o.put("port", p);
         } catch (Exception ignored) {
         }
         return o;

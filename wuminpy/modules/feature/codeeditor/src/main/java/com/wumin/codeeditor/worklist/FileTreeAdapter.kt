@@ -79,6 +79,7 @@ class FileTreeAdapter(
         private val basePaddingTop = itemView.paddingTop
         private val basePaddingEnd = itemView.paddingEnd
         private val basePaddingBottom = itemView.paddingBottom
+
         // 缩进必须按 dp 换算。原来写的是 `getDepth(node) * 20`——20 是裸像素，
         // 在 440dpi 屏上每层只有 7.3dp，层级几乎读不出来；换到低密度屏又会变很宽。
         private val indentStepPx = itemView.resources.getDimensionPixelSize(R.dimen.code_tree_indent)
@@ -94,18 +95,7 @@ class FileTreeAdapter(
         fun bind(node: FileTreeNode, gitStatusMap: Map<String, FileStatus>) {
             tvName.text = node.name.ifBlank { node.file?.name ?: node.relativePath }
 
-            // 折叠箭头：文件夹给出明确的展开/折叠指示；
-            // 文件用 INVISIBLE 而不是 GONE，否则同级的文件名会比文件夹名左移 20dp。
-            if (node.isDirectory) {
-                ivExpand.visibility = View.VISIBLE
-                ivExpand.setImageResource(
-                    if (node.isExpanded) R.drawable.code_ic_chevron_down
-                    else R.drawable.code_ic_chevron_right
-                )
-            } else {
-                ivExpand.visibility = View.INVISIBLE
-            }
-
+            bindExpansion(node)
             // 根据是否删除设置样式
             if (node.isDeleted) {
                 tvName.paintFlags =
@@ -150,6 +140,14 @@ class FileTreeAdapter(
                 basePaddingEnd,
                 basePaddingBottom
             )
+        }
+
+        private fun bindExpansion(node: FileTreeNode) {
+            // 文件也保留箭头所占的宽度，保证同层名称对齐。
+            ivExpand.visibility = if (node.isDirectory) View.VISIBLE else View.INVISIBLE
+            if (!node.isDirectory) return
+            val icon = if (node.isExpanded) R.drawable.code_ic_chevron_down else R.drawable.code_ic_chevron_right
+            ivExpand.setImageResource(icon)
         }
 
         private fun getDepth(node: FileTreeNode): Int {

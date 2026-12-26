@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.Locale;
 
 import org.json.JSONArray;
@@ -32,9 +33,9 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.Toast;
@@ -60,20 +61,54 @@ public final class AppUpdateManager {
     private static final String KEY_SKIP_VERSION = "skip_version";
     /** 已经下载好、等用户在系统设置里授予「安装未知应用」后继续安装的包。 */
     private static final String KEY_PENDING_APK = "pending_apk";
-    private static final String KEY_PENDING_VERSION = "pending_version";
+    private static final AtomicLong DOWNLOAD_SEQUENCE = new AtomicLong();
 
     private final Activity activity;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Object checkLock = new Object();
 
     private ProgressDialog progressDialog;
-    private Future<?> downloadTask;
-    private volatile boolean cancelDownload;
+    private AlertDialog activeDialog;
+    private DownloadJob downloadJob;
+    private volatile boolean destroyed;
+    private boolean checking;
     /** 静默模式：不显示"正在检查"遮罩，没有更新时完全不打扰用户。 */
-    private boolean silent;
+    private volatile boolean silent;
+
+    /** 每次下载独立的取消令牌、线程与文件名；旧任务不能删除/覆盖新任务的产物。 */
+    private static final class DownloadJob {
+        final long id = DOWNLOAD_SEQUENCE.incrementAndGet();
+        volatile boolean cancelled;
+        volatile File tempFile;
+        volatile File targetFile;
+        volatile Future<?> task;
+        volatile ExecutorService executor;
+
+        void cancel() {
+            cancelled = true;
+            Future<?> running = task;
+            if (running != null) running.cancel(true);
+            ExecutorService pool = executor;
+            if (pool != null) pool.shutdownNow();
+        }
+    }
 
     public AppUpdateManager(Activity activity) {
         this.activity = activity;
+    }
+
+    /** Activity 销毁时调用：停止下载、关闭弹窗，避免窗口泄漏与销毁后弹窗。 */
+    public void onDestroy() {
+        destroyed = true;
+        DownloadJob job = downloadJob;
+        downloadJob = null;
+        if (job != null) job.cancel();
+        dismissProgress();
+        dismissAlert();
+    }
+
+    private boolean canShowUi() {
+        return !destroyed && !activity.isFinishing() && !activity.isDestroyed();
     }
 
     /** 手动检查：显示进度遮罩，无论有没有更新都给结果。 */
@@ -87,27 +122,85 @@ public final class AppUpdateManager {
     }
 
     private void check(boolean silentCheck) {
-        this.silent = silentCheck;
-        if (!silentCheck) {
-            showCheckingDialog();
+        if (destroyed || activity.isFinishing() || activity.isDestroyed()) {
+            return;
         }
-        executor.execute(() -> {
-            try {
-                ReleaseInfo release = fetchLatestRelease();
-                mainHandler.post(() -> handleRelease(release));
-            } catch (Exception e) {
-                AppLog.w(TAG, "check update failed", e);
-                mainHandler.post(() -> {
-                    dismissProgress();
-                    if (!silentCheck) {
-                        showMessage("检查更新失败", friendlyError(e));
-                    }
-                });
+        boolean start = false;
+        boolean promoted = false;
+        synchronized (checkLock) {
+            if (!checking) {
+                checking = true;
+                silent = silentCheck;
+                start = true;
+            } else if (!silentCheck && silent) {
+                // A manual request upgrades the in-flight startup check instead
+                // of being swallowed when the silent check finds no update.
+                silent = false;
+                promoted = true;
             }
-        });
+        }
+        if (promoted) {
+            if (canShowUi()) showCheckingDialog();
+            return;
+        }
+        if (!start) {
+            if (!silentCheck && canShowUi()) {
+                Toast.makeText(activity, "正在检查更新，请稍候", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        try {
+            if (!silentCheck) showCheckingDialog();
+            Thread thread = new Thread(() -> {
+                try {
+                    ReleaseInfo release = fetchLatestRelease();
+                    mainHandler.post(() -> finishCheckSuccess(release));
+                } catch (Throwable e) {
+                    AppLog.w(TAG, "check update failed", e);
+                    mainHandler.post(() -> finishCheckFailure(e));
+                }
+            }, "AppUpdate-check");
+            thread.start();
+        } catch (Throwable failure) {
+            resetCheck();
+            dismissProgress();
+            throw failure;
+        }
+    }
+
+    private void resetCheck() {
+        synchronized (checkLock) {
+            checking = false;
+        }
+    }
+
+    private void finishCheckSuccess(ReleaseInfo release) {
+        boolean wasSilent;
+        synchronized (checkLock) {
+            checking = false;
+            wasSilent = silent;
+        }
+        // handleRelease expects the check's silent mode, not the manual flag.
+        handleRelease(release, wasSilent);
+    }
+
+    private void finishCheckFailure(Throwable error) {
+        boolean manual;
+        synchronized (checkLock) {
+            checking = false;
+            manual = !silent;
+        }
+        dismissProgress();
+        if (manual && canShowUi()) {
+            showMessage("检查更新失败", friendlyError(error));
+        }
     }
 
     private void showCheckingDialog() {
+        dismissProgress();
+        if (!canShowUi()) {
+            return;
+        }
         progressDialog = new ProgressDialog(activity);
         progressDialog.setTitle("检查更新");
         progressDialog.setMessage("正在连接更新源...");
@@ -162,11 +255,16 @@ public final class AppUpdateManager {
         String apiUrl = String.format(Locale.US, source.latestApiUrl, source.owner, source.repo);
 
         HttpURLConnection connection = openConnection(apiUrl, source.acceptHeader);
-        int code = connection.getResponseCode();
-        String body = readString(code >= 200 && code < 300
-                ? connection.getInputStream()
-                : connection.getErrorStream());
-        connection.disconnect();
+        int code = -1;
+        String body = "";
+        try {
+            code = connection.getResponseCode();
+            body = readString(code >= 200 && code < 300
+                    ? connection.getInputStream()
+                    : connection.getErrorStream());
+        } finally {
+            connection.disconnect();
+        }
 
         if (code < 200 || code >= 300) {
             throw new IOException(source.name + " 返回 " + code + ": " + body);
@@ -231,13 +329,16 @@ public final class AppUpdateManager {
         return connection;
     }
 
-    private void handleRelease(ReleaseInfo release) {
+    private void handleRelease(ReleaseInfo release, boolean silentCheck) {
         dismissProgress();
+        if (!canShowUi()) {
+            return;
+        }
         String currentVersion = getCurrentVersionName();
         String remoteVersion = cleanVersion(release.tagName);
         int compare = compareVersions(release.tagName, currentVersion);
         if (compare <= 0) {
-            if (!silent) {
+            if (!silentCheck) {
                 StringBuilder text = new StringBuilder();
                 text.append("当前版本：").append(currentVersion);
                 if (compare < 0) {
@@ -249,7 +350,7 @@ public final class AppUpdateManager {
             return;
         }
 
-        if (silent && TextUtils.equals(remoteVersion, getSkippedVersion())) {
+        if (silentCheck && TextUtils.equals(remoteVersion, getSkippedVersion())) {
             AppLog.i(TAG, "skip update prompt for version " + remoteVersion);
             return;
         }
@@ -262,7 +363,7 @@ public final class AppUpdateManager {
         }
         if (!TextUtils.isEmpty(release.body)) {
             message.append("\n更新内容：\n")
-                    .append(limitText(formatReleaseNotes(release.body), silent ? 2000 : 1200));
+                    .append(limitText(formatReleaseNotes(release.body), silentCheck ? 2000 : 1200));
         } else {
             message.append("\n更新内容：发布页未填写更新说明。");
         }
@@ -271,7 +372,7 @@ public final class AppUpdateManager {
                 .setTitle("发现新版本 " + remoteVersion)
                 .setMessage(message.toString())
                 .setPositiveButton("下载更新", (dialog, which) -> downloadApk(release));
-        if (silent) {
+        if (silentCheck) {
             builder.setNegativeButton("本版本不更新", (dialog, which) -> setSkippedVersion(remoteVersion));
         } else {
             builder.setNegativeButton("稍后", null);
@@ -279,7 +380,7 @@ public final class AppUpdateManager {
         if (!TextUtils.isEmpty(release.htmlUrl)) {
             builder.setNeutralButton("发布页", (dialog, which) -> openUrl(release.htmlUrl));
         }
-        builder.show();
+        showAlert(builder);
     }
 
     /** Release 的 body 是 Markdown，弹窗里直接显示会看到 # ** 这类符号，先揉成纯文本。 */
@@ -309,7 +410,15 @@ public final class AppUpdateManager {
     }
 
     private void downloadApk(ReleaseInfo release) {
-        cancelDownload = false;
+        if (!canShowUi()) {
+            return;
+        }
+        dismissProgress();
+        dismissAlert();
+        DownloadJob previous = downloadJob;
+        if (previous != null) previous.cancel();
+        final DownloadJob job = new DownloadJob();
+        downloadJob = job;
         progressDialog = new ProgressDialog(activity);
         progressDialog.setTitle("下载更新");
         progressDialog.setMessage("准备下载...");
@@ -318,78 +427,136 @@ public final class AppUpdateManager {
         progressDialog.setMax(100);
         progressDialog.setCancelable(false);
         progressDialog.setButton(ProgressDialog.BUTTON_NEGATIVE, "取消", (dialog, which) -> {
-            cancelDownload = true;
-            if (downloadTask != null) {
-                downloadTask.cancel(true);
-            }
+            job.cancel();
+            if (downloadJob == job) downloadJob = null;
             dismissProgress();
         });
         progressDialog.show();
 
-        downloadTask = executor.submit(() -> {
-            File apkFile = null;
-            try {
-                apkFile = downloadReleaseAsset(release);
-                File finalApk = apkFile;
-                mainHandler.post(() -> {
-                    dismissProgress();
-                    verifyAndInstall(finalApk, release);
-                });
-            } catch (Exception e) {
-                AppLog.w(TAG, "download update failed", e);
-                File failedApk = apkFile;
-                if (failedApk != null && failedApk.exists() && !failedApk.delete()) {
-                    AppLog.w(TAG, "delete incomplete apk failed: " + failedApk);
-                }
-                if (!cancelDownload) {
-                    mainHandler.post(() -> {
-                        dismissProgress();
-                        showMessage("下载失败", friendlyError(e));
-                    });
-                }
-            }
+        final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+            Thread thread = new Thread(r, "AppUpdate-download");
+            thread.setDaemon(true);
+            return thread;
         });
+        job.executor = executor;
+        try {
+            job.task = executor.submit(() -> {
+                File apkFile = null;
+                try {
+                    apkFile = downloadReleaseAsset(release, job);
+                    final File finalApk = apkFile;
+                    mainHandler.post(() -> finishDownloadSuccess(job, finalApk, release));
+                } catch (Throwable e) {
+                    AppLog.w(TAG, "download update failed", e);
+                    deleteQuietly(apkFile);
+                    deleteQuietly(job.tempFile);
+                    deleteQuietly(job.targetFile);
+                    mainHandler.post(() -> finishDownloadFailure(job, e));
+                } finally {
+                    executor.shutdown();
+                }
+            });
+        } catch (Throwable failure) {
+            executor.shutdownNow();
+            if (downloadJob == job) downloadJob = null;
+            dismissProgress();
+            throw failure;
+        }
     }
 
-    private File downloadReleaseAsset(ReleaseInfo release) throws IOException {
+    private void finishDownloadSuccess(DownloadJob job, File apkFile, ReleaseInfo release) {
+        if (downloadJob != job) {
+            // A newer download (or onDestroy) already took ownership.
+            deleteQuietly(apkFile);
+            return;
+        }
+        downloadJob = null;
+        dismissProgress();
+        if (job.cancelled || destroyed) {
+            deleteQuietly(apkFile);
+            return;
+        }
+        if (canShowUi()) verifyAndInstall(apkFile, release);
+    }
+
+    private void finishDownloadFailure(DownloadJob job, Throwable error) {
+        if (downloadJob != job) return;
+        downloadJob = null;
+        if (job.cancelled || destroyed) return;
+        dismissProgress();
+        if (canShowUi()) showMessage("下载失败", friendlyError(error));
+    }
+
+    private File downloadReleaseAsset(ReleaseInfo release, DownloadJob job) throws IOException {
         File dir = new File(activity.getCacheDir(), "apk");
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("无法创建下载目录");
         }
 
-        String fileName = safeFileName("wuminpy-" + cleanVersion(release.tagName) + ".apk");
+        // Unique names mean a cancelled job still blocked in socket read can
+        // only ever clean up its own files, never the replacement download.
+        String fileName = safeFileName("wuminpy-" + cleanVersion(release.tagName) + "-" + job.id + ".apk");
         File tempFile = new File(dir, fileName + ".download");
         File targetFile = new File(dir, fileName);
-        if (tempFile.exists() && !tempFile.delete()) {
-            throw new IOException("无法清理旧的临时文件");
-        }
+        job.tempFile = tempFile;
+        job.targetFile = targetFile;
+        deleteQuietly(tempFile);
 
         HttpURLConnection connection = openConnection(release.downloadUrl);
-        int code = connection.getResponseCode();
-        if (code < 200 || code >= 300) {
-            String body = readString(connection.getErrorStream());
-            connection.disconnect();
-            throw new IOException("下载地址返回 " + code + ": " + body);
-        }
-
-        long total = connection.getContentLengthLong();
-        if (total <= 0) {
-            total = release.assetSize;
-        }
-
-        try (InputStream input = new BufferedInputStream(connection.getInputStream());
-             FileOutputStream output = new FileOutputStream(tempFile)) {
-            byte[] buffer = new byte[BUFFER_SIZE];
-            long downloaded = 0;
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                if (cancelDownload || Thread.currentThread().isInterrupted()) {
-                    throw new IOException("下载已取消");
-                }
-                output.write(buffer, 0, read);
-                downloaded += read;
-                postProgress(downloaded, total);
+        try {
+            if (job.cancelled) throw new IOException("下载已取消");
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) {
+                String body = readString(connection.getErrorStream());
+                throw new IOException("下载地址返回 " + code + ": " + body);
             }
+            if (job.cancelled) throw new IOException("下载已取消");
+
+            long total = connection.getContentLengthLong();
+            if (total <= 0) {
+                total = release.assetSize;
+            }
+
+            long downloaded = 0;
+            try (InputStream input = new BufferedInputStream(connection.getInputStream());
+                 FileOutputStream output = new FileOutputStream(tempFile)) {
+                byte[] buffer = new byte[BUFFER_SIZE];
+                int lastPercent = -1;
+                long lastPostMs = 0;
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    if (job.cancelled || destroyed || Thread.currentThread().isInterrupted()) {
+                        throw new IOException("下载已取消");
+                    }
+                    output.write(buffer, 0, read);
+                    downloaded += read;
+                    // 进度只按 1% 或 250ms 节流，避免大包下载时每 16KB 刷一次主线程
+                    if (total > 0) {
+                        int percent = (int) Math.min(100, downloaded * 100 / total);
+                        if (percent != lastPercent) {
+                            lastPercent = percent;
+                            postProgress(job, downloaded, total);
+                        }
+                    } else {
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastPostMs >= 250) {
+                            lastPostMs = now;
+                            postProgress(job, downloaded, total);
+                        }
+                    }
+                }
+            }
+
+            if (job.cancelled || destroyed) {
+                throw new IOException("下载已取消");
+            }
+            if (total > 0 && downloaded != total) {
+                throw new IOException("下载不完整：" + formatSize(downloaded) + " / " + formatSize(total));
+            }
+        } catch (IOException | RuntimeException e) {
+            // 取消或失败时清理半成品，避免缓存目录残留 .download 文件
+            deleteQuietly(tempFile);
+            throw e;
         } finally {
             connection.disconnect();
         }
@@ -406,9 +573,9 @@ public final class AppUpdateManager {
         return targetFile;
     }
 
-    private void postProgress(long downloaded, long total) {
+    private void postProgress(DownloadJob job, long downloaded, long total) {
         mainHandler.post(() -> {
-            if (progressDialog == null) {
+            if (downloadJob != job || job.cancelled || progressDialog == null || !canShowUi()) {
                 return;
             }
             if (total > 0) {
@@ -424,39 +591,44 @@ public final class AppUpdateManager {
     }
 
     private void verifyAndInstall(File apkFile, ReleaseInfo release) {
+        if (!canShowUi()) {
+            return;
+        }
         PackageInfo info = activity.getPackageManager()
                 .getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
         if (info == null) {
+            deleteQuietly(apkFile);
             showMessage("安装包无效", "系统无法解析下载的 APK。");
             return;
         }
         if (!activity.getPackageName().equals(info.packageName)) {
+            deleteQuietly(apkFile);
             showMessage("安装包不匹配",
                     "下载的 APK 包名是 " + info.packageName
                             + "\n当前应用包名是 " + activity.getPackageName());
             return;
         }
 
-        new AlertDialog.Builder(activity)
+        showAlert(new AlertDialog.Builder(activity)
                 .setTitle("下载完成")
                 .setMessage("版本 " + cleanVersion(release.tagName) + " 已下载完成，是否立即安装？")
                 .setNegativeButton("稍后", null)
-                .setPositiveButton("安装", (dialog, which) -> installApk(apkFile))
-                .show();
+                .setPositiveButton("安装", (dialog, which) -> installApk(apkFile)));
     }
 
     private void installApk(File apkFile) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !activity.getPackageManager().canRequestPackageInstalls()) {
+        if (!canShowUi()) {
+            return;
+        }
+        if (!activity.getPackageManager().canRequestPackageInstalls()) {
             // 记下已下载的包：用户去设置授权、回到 App 后由 resumePendingInstall() 续上安装
             markPendingInstall(apkFile);
-            new AlertDialog.Builder(activity)
+            showAlert(new AlertDialog.Builder(activity)
                     .setTitle("需要「安装未知应用」权限")
                     .setMessage("系统不允许本应用安装其他应用。\n"
                             + "打开设置，允许本应用安装应用后返回，会继续安装这个已下载好的版本。")
                     .setNegativeButton("稍后", null)
-                    .setPositiveButton("去授权", (dialog, which) -> openUnknownSourcesSettings())
-                    .show();
+                    .setPositiveButton("去授权", (dialog, which) -> openUnknownSourcesSettings()));
             return;
         }
 
@@ -464,6 +636,9 @@ public final class AppUpdateManager {
     }
 
     private void openUnknownSourcesSettings() {
+        if (!canShowUi()) {
+            return;
+        }
         try {
             Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + activity.getPackageName()));
@@ -475,6 +650,9 @@ public final class AppUpdateManager {
     }
 
     private void startInstaller(File apkFile) {
+        if (!canShowUi()) {
+            return;
+        }
         clearPendingInstall();
         try {
             Uri uri = FileProvider.getUriForFile(activity,
@@ -505,12 +683,14 @@ public final class AppUpdateManager {
     private void clearPendingInstall() {
         updatePrefs().edit()
                 .remove(KEY_PENDING_APK)
-                .remove(KEY_PENDING_VERSION)
                 .apply();
     }
 
     /** 从设置页返回后调用：权限已给就把刚才那个包接着装上。 */
     public void resumePendingInstall() {
+        if (!canShowUi()) {
+            return;
+        }
         String path = updatePrefs().getString(KEY_PENDING_APK, "");
         if (TextUtils.isEmpty(path)) {
             return;
@@ -520,8 +700,7 @@ public final class AppUpdateManager {
             clearPendingInstall();
             return;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !activity.getPackageManager().canRequestPackageInstalls()) {
+        if (!activity.getPackageManager().canRequestPackageInstalls()) {
             return;
         }
         clearPendingInstall();
@@ -529,19 +708,20 @@ public final class AppUpdateManager {
     }
 
     private void installPendingApk(File apkFile) {
-        new AlertDialog.Builder(activity)
+        if (!canShowUi()) {
+            return;
+        }
+        showAlert(new AlertDialog.Builder(activity)
                 .setTitle("安装更新")
                 .setMessage("安装包已经下载好了，现在安装吗？")
                 .setNegativeButton("稍后", (dialog, which) -> clearPendingInstall())
                 .setPositiveButton("安装", (dialog, which) -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                            && !activity.getPackageManager().canRequestPackageInstalls()) {
+                    if (!activity.getPackageManager().canRequestPackageInstalls()) {
                         openUnknownSourcesSettings();
                         return;
                     }
                     startInstaller(apkFile);
-                })
-                .show();
+                }));
     }
 
     private String getCurrentVersionName() {
@@ -643,6 +823,9 @@ public final class AppUpdateManager {
     }
 
     private void openUrl(String url) {
+        if (!canShowUi()) {
+            return;
+        }
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
@@ -651,21 +834,60 @@ public final class AppUpdateManager {
     }
 
     private void showMessage(String title, String message) {
-        new AlertDialog.Builder(activity)
+        if (!canShowUi()) {
+            return;
+        }
+        showAlert(new AlertDialog.Builder(activity)
                 .setTitle(title)
                 .setMessage(message)
-                .setPositiveButton("确定", null)
-                .show();
+                .setPositiveButton("确定", null));
+    }
+
+    /** Track every AlertDialog so Activity destruction cannot leak its window. */
+    private void showAlert(AlertDialog.Builder builder) {
+        if (!canShowUi()) return;
+        dismissAlert();
+        AlertDialog dialog = builder.create();
+        activeDialog = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (activeDialog == dialog) activeDialog = null;
+        });
+        dialog.show();
+    }
+
+    private void dismissAlert() {
+        AlertDialog dialog = activeDialog;
+        activeDialog = null;
+        if (dialog == null) return;
+        try {
+            if (dialog.isShowing()) dialog.dismiss();
+        } catch (Exception e) {
+            AppLog.w(TAG, "dismiss update dialog failed", e);
+        }
     }
 
     private void dismissProgress() {
-        if (progressDialog != null && progressDialog.isShowing()) {
-            progressDialog.dismiss();
-        }
+        ProgressDialog dialog = progressDialog;
         progressDialog = null;
+        if (dialog == null) {
+            return;
+        }
+        try {
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+        } catch (Exception e) {
+            AppLog.w(TAG, "dismiss progress dialog failed", e);
+        }
     }
 
-    private static String friendlyError(Exception e) {
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists() && !file.delete()) {
+            AppLog.w(TAG, "delete file failed: " + file);
+        }
+    }
+
+    private static String friendlyError(Throwable e) {
         String message = e.getMessage();
         if (TextUtils.isEmpty(message)) {
             return "未知错误：" + e.getClass().getSimpleName();

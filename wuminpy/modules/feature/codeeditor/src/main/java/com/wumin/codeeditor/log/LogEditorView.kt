@@ -4,14 +4,13 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.res.Configuration
+import com.wumin.codeeditor.R
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.text.LineBreaker
-import android.os.Build
 import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
@@ -75,29 +74,28 @@ class LogEditorView @JvmOverloads constructor(
         // 中文没有字形会回退到系统字体，但正文主体是英文堆栈，整体观感明显改善。
         // 优先用窄等宽 Inconsolata（字身比 JetBrainsMono 窄约 15%），
         // 拿不到时退回 JetBrainsMono，再不行用系统等宽。
-        typeface = runCatching {
-            Typeface.createFromAsset(context.assets, "fonts/Inconsolata.ttf")
-        }.recoverCatching {
-            Typeface.createFromAsset(context.assets, "fonts/JetBrainsMono-Regular.ttf")
-        }.getOrDefault(Typeface.MONOSPACE)
+        typeface = logTypeface("Inconsolata.ttf")
+            ?: logTypeface("JetBrainsMono-Regular.ttf")
+            ?: Typeface.MONOSPACE
     }
-    private val selectPaint = Paint().apply { color = 0x4033b5e5 }
+
+    private fun logTypeface(name: String): Typeface? =
+        runCatching { Typeface.createFromAsset(context.assets, "fonts/$name") }.getOrElse { failure ->
+            if (failure !is RuntimeException) throw failure
+            AppLog.w("LogEditorView", "无法加载日志字体 $name", failure)
+            null
+        }
+
+    private val selectPaint = Paint().apply { color = context.getColor(R.color.code_log_selection) }
 
     // 视觉增强 Paint
     private val separatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x18FFFFFF
+        color = context.getColor(R.color.code_log_separator)
         strokeWidth = 1f
-    }
-    private val errorBgPaint = Paint().apply {
-        color = 0x18FF4444
-    }
-    private val errorStripePaint = Paint().apply {
-        color = 0x55FF4444
-        strokeWidth = 3f
     }
     private val emptyTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 36f
-        color = 0xFF666666.toInt()
+        color = context.getColor(R.color.code_log_empty)
         textAlign = Paint.Align.CENTER
     }
 
@@ -127,8 +125,14 @@ class LogEditorView @JvmOverloads constructor(
     private val SCROLL_STEP = 25
     private var textWidth = 0
 
-    private var normalColor = 0xFFDDDDDD.toInt()
-    private var errorColor = 0xFFC0392B.toInt()
+    private val normalColor = context.getColor(R.color.code_log_normal)
+    private val errorColor = context.getColor(R.color.code_log_error)
+    private val aiColor = context.getColor(R.color.code_log_ai)
+    private val scriptColor = context.getColor(R.color.code_log_script)
+    private val pluginColor = context.getColor(R.color.code_log_plugin)
+    private val nativeColor = context.getColor(R.color.code_log_native)
+    private val systemColor = context.getColor(R.color.code_log_system)
+    private val timestampColor = context.getColor(R.color.code_log_timestamp)
 
     private data class Position(var line: Int, var offset: Int)
     val logCount: Int get() = logs.size
@@ -146,7 +150,8 @@ class LogEditorView @JvmOverloads constructor(
         handleWidth = (28 * density).toInt()
         handleHeight = (24 * density).toInt()
 
-        updateThemeColors()
+        val fallback = context.getColor(R.color.code_log_surface)
+        setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface, fallback))
     }
 
     fun setTextSize(sizeSp: Float) {
@@ -184,47 +189,6 @@ class LogEditorView @JvmOverloads constructor(
         return scrollY >= maxY - 5
     }
 
-    private fun isNightMode(): Boolean {
-        return (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    }
-
-    private fun updateThemeColors() {
-        setBackgroundColor(
-            themeColor(
-                com.google.android.material.R.attr.colorSurface,
-                if (isNightMode()) 0xFF1C1C1C.toInt() else 0xFFF5F5F5.toInt()
-            )
-        )
-        if (isNightMode()) {
-            normalColor = 0xFFEEEEEE.toInt()
-            errorColor = 0xFFFF7B72.toInt()
-            scriptColor = 0xFF7FA8D9.toInt()
-            aiColor = 0xFF6FBF8F.toInt()
-            pluginColor = 0xFFB79BE0.toInt()
-            systemColor = 0xFF9A9AA2.toInt()
-            timestampColor = 0xFF8A8A92.toInt()
-            separatorPaint.color = 0x18FFFFFF
-            errorBgPaint.color = 0x18FF4444
-            emptyTextPaint.color = 0xFF666666.toInt()
-        } else {
-            normalColor = 0xFF333333.toInt()
-            errorColor = 0xFFC0392B.toInt()
-            scriptColor = 0xFF4A6FA5.toInt()
-            aiColor = 0xFF3F8A5C.toInt()
-            pluginColor = 0xFF7B5EA7.toInt()
-            systemColor = 0xFF8A8A92.toInt()
-            timestampColor = 0xFF8A8A92.toInt()
-            separatorPaint.color = 0x18000000
-            errorBgPaint.color = 0x12FF0000
-            emptyTextPaint.color = 0xFFAAAAAA.toInt()
-        }
-        for (i in layouts.indices) {
-            layouts[i] = null
-            heights[i] = 0
-        }
-        invalidate()
-    }
-
     private fun themeColor(attr: Int, fallback: Int): Int {
         val value = TypedValue()
         if (!context.theme.resolveAttribute(attr, value, true)) {
@@ -234,15 +198,6 @@ class LogEditorView @JvmOverloads constructor(
     }
 
     private val timestampFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-    private var timestampColor = 0xFF8A8A92.toInt()
-
-    // 来源标签颜色
-    private var aiColor = 0xFF3F8A5C.toInt()        // AI 脚本 - 深青绿
-    private var scriptColor = 0xFF4A6FA5.toInt()    // 普通脚本 - 钢蓝（替代刺眼的 Material 蓝）
-    private var pluginColor = 0xFF7B5EA7.toInt()    // 插件 - 低饱和紫
-    private val nativeColor = 0xFF009688.toInt()    // Native - 青色
-    private var systemColor = 0xFF8A8A92.toInt()    // 系统 - 灰
-
     private fun getSourceColor(source: com.wumin.logger.LogSource): Int {
         return when (source) {
             com.wumin.logger.LogSource.AI_AGENT -> aiColor
@@ -282,16 +237,25 @@ class LogEditorView @JvmOverloads constructor(
         // 不允许"跑回左边"——换字体后前缀只剩约 300px，右列还有 ~750px，够用。
         val restIndent = textPaint.measureText(displayText.substring(0, textStart)).toInt()
         if (restIndent > 0 && hangingIndentEnabled) {
-            spannable.setSpan(object : LeadingMarginSpan2 {
-                // 第 1 行从 0 开始（前缀就在首行），其余行缩进到正文列
+            val hangingIndent = object : LeadingMarginSpan2 {
                 override fun getLeadingMarginLineCount(): Int = 1
                 override fun getLeadingMargin(firstLine: Boolean): Int = if (firstLine) 0 else restIndent
                 override fun drawLeadingMargin(
-                    c: Canvas?, p: Paint?, x: Int, dir: Int, top: Int, baseline: Int,
-                    bottom: Int, text: CharSequence?, start: Int, end: Int,
-                    first: Boolean, layout: Layout?
+                    c: Canvas?,
+                    p: Paint?,
+                    x: Int,
+                    dir: Int,
+                    top: Int,
+                    baseline: Int,
+                    bottom: Int,
+                    text: CharSequence?,
+                    start: Int,
+                    end: Int,
+                    first: Boolean,
+                    layout: Layout?
                 ) = Unit
-            }, 0, displayText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            spannable.setSpan(hangingIndent, 0, displayText.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
         return spannable
@@ -316,7 +280,7 @@ class LogEditorView @JvmOverloads constructor(
         var cells = 0
         val sb = StringBuilder()
         for (ch in raw) {
-            val w = if (ch.code > 0x2E80) 2 else 1
+            val w = if (ch.code > WIDE_CHAR_THRESHOLD) 2 else 1
             if (cells + w > TAG_CELLS) break
             cells += w
             sb.append(ch)
@@ -325,7 +289,7 @@ class LogEditorView @JvmOverloads constructor(
             while (cells + 2 > TAG_CELLS && sb.isNotEmpty()) {
                 val last = sb[sb.length - 1]
                 sb.deleteCharAt(sb.length - 1)
-                cells -= if (last.code > 0x2E80) 2 else 1
+                cells -= if (last.code > WIDE_CHAR_THRESHOLD) 2 else 1
             }
             sb.append("..")
             cells += 2
@@ -537,15 +501,15 @@ class LogEditorView @JvmOverloads constructor(
         val first = findFirstVisibleLine(scrollY)
         var top = if (first > 0) prefixHeights[first - 1] else 0
         val viewBottom = scrollY + height
+        val selection = orderedSelection()
         for (i in first until logs.size) {
             val h = ensureLayout(i)
             if (top > viewBottom) break
             val layout = layouts[i]!!
-            val isError = logs[i].isError
 
             canvas.save()
             canvas.translate(paddingLeft.toFloat(), top.toFloat())
-            drawSelectionForLine(canvas, i, top.toFloat(), h.toFloat())
+            if (selection != null) drawSelectionForLine(canvas, i, selection)
             layout.draw(canvas)
             canvas.restore()
 
@@ -575,11 +539,15 @@ class LogEditorView @JvmOverloads constructor(
         canvas.drawText(emptyText, cx, cy, emptyTextPaint)
     }
 
-    private fun drawSelectionForLine(canvas: Canvas, line: Int, top: Float, lineHeight: Float) {
-        val s = selAnchor ?: return
-        val e = selHead ?: return
-        val (start, end) = if (isBefore(s, e)) Pair(s, e) else Pair(e, s)
-        if (line < start.line || line > end.line) return
+    private fun orderedSelection(): Pair<Position, Position>? {
+        val anchor = selAnchor ?: return null
+        val head = selHead ?: return null
+        return if (isBefore(anchor, head)) anchor to head else head to anchor
+    }
+
+    private fun drawSelectionForLine(canvas: Canvas, line: Int, selection: Pair<Position, Position>) {
+        val (start, end) = selection
+        if (line !in start.line..end.line) return
         val layout = layouts[line] ?: return
         val lineCount = layout.lineCount
         val firstLine = if (line == start.line) {
@@ -605,10 +573,7 @@ class LogEditorView @JvmOverloads constructor(
     }
 
     private fun drawHandles(canvas: Canvas) {
-        val anchor = selAnchor ?: return
-        val head = selHead ?: return
-        val (leftPos, rightPos) = if (isBefore(anchor, head)) Pair(anchor, head)
-        else Pair(head, anchor)
+        val (leftPos, rightPos) = orderedSelection() ?: return
         getHandleCoords(leftPos)?.let { (x, y) ->
             canvas.save()
             val drawX = x + paddingLeft - handleWidth * 3 / 4f
@@ -653,7 +618,6 @@ class LogEditorView @JvmOverloads constructor(
         }
         val x = event.x
         val y = event.y
-        val globalY = y.toInt() + scrollY
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (isSelecting) {
@@ -697,9 +661,7 @@ class LogEditorView @JvmOverloads constructor(
                         }
                         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
 
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            actionMode?.invalidateContentRect()
-                        }
+                        actionMode?.invalidateContentRect()
                         invalidate()
                     }
                     autoScrollIfNeeded(y.toInt(), x)
@@ -718,7 +680,7 @@ class LogEditorView @JvmOverloads constructor(
                 stopAutoScroll()
                 if (draggingHandle != 0) {
                     draggingHandle = 0
-                    if (actionMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    if (actionMode != null) {
                         actionMode?.invalidateContentRect()
                     } else {
                         showActionMode()
@@ -817,18 +779,11 @@ class LogEditorView @JvmOverloads constructor(
         if (layout == null) {
             val entry = logs[i]
             val spannable = buildDisplaySpannable(entry)
-            layout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                StaticLayout.Builder.obtain(spannable, 0, spannable.length, textPaint, textWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE)
-                    .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-                    .setLineSpacing(0f, LINE_SPACING_MULTIPLIER).build()
-            } else {
-                @Suppress("DEPRECATION") StaticLayout(
-                    spannable, textPaint, textWidth, Layout.Alignment.ALIGN_NORMAL,
-                    LINE_SPACING_MULTIPLIER, 0f, false
-                )
-            }
+            layout = StaticLayout.Builder.obtain(spannable, 0, spannable.length, textPaint, textWidth)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE)
+                .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+                .setLineSpacing(0f, LINE_SPACING_MULTIPLIER).build()
             layouts[i] = layout
             heights[i] = layout.height
         }
@@ -952,6 +907,8 @@ class LogEditorView @JvmOverloads constructor(
     private companion object {
         /** 来源标签的固定显示宽度（半角位）。 */
         const val TAG_CELLS = 4
+        const val WIDE_CHAR_THRESHOLD = 0x2E80
+
         /** 行距系数：等宽字体默认行高偏松，日志要密一点才看得多。 */
         const val LINE_SPACING_MULTIPLIER = 0.92f
     }

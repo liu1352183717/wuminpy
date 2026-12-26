@@ -1,56 +1,33 @@
 package com.wumin.automation.tool;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import static com.wumin.automation.tool.AgentShellRuntime.*;
-import static com.wumin.automation.tool.AgentUiTree.*;
-
 import com.wumin.automation.AutoRuntime;
-import com.wumin.automation.AccessibilityBridge;
-import com.wumin.automation.AccessibilityBridges;
-import com.wumin.automation.ScreenCapture;
-import com.wumin.core.plugin.IPluginManager;
-import com.wumin.core.plugin.PluginDescriptor;
-import com.wumin.core.ServiceRegistry;
-import com.wumin.logger.LogEntry;
-import com.wumin.logger.LogManager;
 import com.wumin.core.AppServices;
+import com.wumin.logger.AppLog;
 import com.wumin.python.api.PythonExec;
 import com.wumin.wuminpy.components.ComponentManager;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.content.ClipboardManager;
-import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Bundle;
-import com.wumin.logger.AppLog;
-import android.view.accessibility.AccessibilityNodeInfo;
+
+import static com.wumin.automation.tool.AgentShellRuntime.*;
+import static com.wumin.automation.tool.AgentUiTree.*;
 
 /**
  * App 工具集（MCP）。
@@ -123,19 +100,9 @@ public final class AgentTools {
 
     // ================= 工具清单 =================
 
-
-
-
-
-
-
     // ================= MCP 分发 =================
 
-
-
-
     // ================= 调用实现 =================
-
 
     static String requireString(JSONObject a, String key) throws ParamException {
         String v = a.optString(key, "");
@@ -203,6 +170,8 @@ public final class AgentTools {
         if (intent == null) throw new ParamException("没有启动入口: " + pkg);
         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
+        // Keep the original settle window: a matching foreground package may be
+        // the old page (in-app launch) or a not-yet-drawn cold-start window.
         Thread.sleep(400);
         return ok("launched").put("package", pkg).put("foreground", safeForeground());
     }
@@ -211,29 +180,9 @@ public final class AgentTools {
 
     /** foreground→前台包名；all/空→不过滤；其它→原样。 */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /** 匹配结果：node 是命中的文字节点，click 是用于点击的节点（优先可点击祖先）。 */
 
-
-
-
-
-
     // ---------- 操作 ----------
-
 
     static JSONObject key(String key) throws Exception {
         if ("notifications".equals(key)) {
@@ -254,15 +203,7 @@ public final class AgentTools {
         return ok("back");
     }
 
-
-
-
-
     // ---------- 截图与视觉 ----------
-
-
-
-
 
     /** MCP 服务状态与局域网开关。 */
     static JSONObject mcpServer(Context context, JSONObject a) throws Exception {
@@ -323,19 +264,9 @@ public final class AgentTools {
         return out;
     }
 
-
-
     // ---------- 常驻 CV 进程 ----------
 
-
-
-
     // ---------- 常驻 OCR 进程 ----------
-
-
-
-
-
 
     static JSONObject runPythonAndParse(Context context, String py, long timeoutMs)
             throws Exception {
@@ -356,17 +287,16 @@ public final class AgentTools {
         return res;
     }
 
-
-
-
     // ---------- 执行 ----------
 
     static JSONObject pythonRun(String path, boolean debug) throws Exception {
         if (!new File(path).isFile()) throw new ParamException("文件不存在: " + path);
-        String scriptId = onMainThread(() -> AppServices.require(PythonExec.class).runScript(path, debug));
+        String scriptId = onMainThread(() ->
+                AppServices.require(PythonExec.class).runScript(path, debug, PythonExec.TYPE_MCP));
         JSONObject o = new JSONObject();
         o.put("ok", scriptId != null);
         o.put("scriptId", scriptId);
+        if (scriptId == null) o.put("error", "进程池已满（BUSY）或被拒绝");
         return o;
     }
 
@@ -376,17 +306,29 @@ public final class AgentTools {
         JSONObject o = new JSONObject();
         if ("reset".equals(action)) {
             com.wumin.python.ScriptProcessPool.forceReset(context);
-            InlinePythonSession.stop(context);
             o.put("ok", true);
             o.put("reset", true);
             return o;
         }
         android.os.Bundle b = com.wumin.python.ScriptProcessPool.status();
+        if ("diagnostics".equals(action)) {
+            o.put("ok", true);
+            o.put("diagnostics", com.wumin.python.runtime.PythonRuntimeManager
+                    .getInstance().diagnosticsJson());
+            return o;
+        }
         o.put("ok", true);
         o.put("slots", b.getInt("slots"));
+        o.put("general_slots", b.getInt("general_slots"));
+        o.put("session_slots", b.getInt("session_slots"));
         o.put("busy", b.getInt("busy"));
         o.put("free", b.getInt("free"));
         o.put("running", b.getInt("running"));
+        o.put("queued", b.getInt("queued"));
+        String slotsDetail = b.getString("slots_detail");
+        if (slotsDetail != null) o.put("slots_detail", new JSONArray(slotsDetail));
+        String tasks = b.getString("tasks");
+        if (tasks != null) o.put("tasks", new JSONArray(tasks));
         return o;
     }
 
@@ -428,7 +370,7 @@ public final class AgentTools {
                 + "        return v\n"
                 + "    ref = getattr(v, 'ref', None)\n"
                 // 引用可能是字符串句柄，也可能是 C 侧的原生持有者（不可 JSON 序列化），
-                // 统一转成 "OBJREF:类名@指针" 文本再返回。
+                // 仅返回句柄诊断文本，该文本不能用于后续调用。
                 + "    if ref is not None and not isinstance(ref, str):\n"
                 + "        ref = repr(ref)\n"
                 + "    return {'ref': ref, 'repr': repr(v)[:300]}\n"
@@ -467,6 +409,36 @@ public final class AgentTools {
         return res;
     }
 
+    /**
+     * 主进程里被降级成默认值的 Python 回调异常：附到结果上，让调用方知道
+     * “这次返回里可能有假值”，而不是静默吞掉。
+     *
+     * automation 只依赖 :python（python-bridge 是 implementation，不导出），
+     * 所以这里用反射取，避免为了一个状态查询去改模块依赖图。
+     */
+    @SuppressWarnings("unchecked")
+    private static void attachDegradedCallbacks(JSONObject sr) {
+        try {
+            Class<?> cls = Class.forName("com.wumin.python.PythonSubclassFactory");
+            Object v = cls.getMethod("drainCallbackErrors").invoke(null);
+            if (!(v instanceof java.util.List)) {
+                return;
+            }
+            java.util.List<String> degraded = (java.util.List<String>) v;
+            if (degraded.isEmpty()) {
+                return;
+            }
+            org.json.JSONArray arr = new org.json.JSONArray();
+            for (String line : degraded) {
+                arr.put(line);
+            }
+            sr.put("callback_errors", arr);
+            sr.put("callback_degraded", degraded.size());
+        } catch (Throwable ignored) {
+            // 桥接层不在（例如独立运行时包），就没有降级可报
+        }
+    }
+
     /** 在主线程执行（脚本服务需要 Looper）。 */
     private static <T> T onMainThread(java.util.concurrent.Callable<T> task) throws Exception {
         final java.util.concurrent.atomic.AtomicReference<T> value =
@@ -496,15 +468,37 @@ public final class AgentTools {
     /** 在内嵌解释器里执行代码（可用 javabridge 调 Java；通过结果文件回传）。 */
     static JSONObject pythonEvalInApp(Context context, String code, long timeoutMs)
             throws Exception {
-        try {
-            InlinePythonSession.ensureStarted(context);
-            JSONObject sr = InlinePythonSession.exec(code, timeoutMs);
-            sr.put("engine", "app");
-            sr.put("session", true);
-            return sr;
-        } catch (Exception sessionError) {
-            AppLog.w("AgentTools", "常驻会话不可用，回退一次性脚本: " + sessionError.getMessage());
-        }
+        return CallbackErrorScope.executeWithStartupFallback(
+                () -> {
+                    InlinePythonSession.ensureStarted(context);
+                    return null;
+                },
+                () -> {
+                    JSONObject result;
+                    try {
+                        result = InlinePythonSession.exec(code, timeoutMs);
+                    } catch (java.net.SocketTimeoutException timeout) {
+                        result = new JSONObject();
+                        result.put("ok", false);
+                        result.put("timeout", true);
+                        result.put("sessionReset", true);
+                        result.put("output", "常驻 Python 会话执行超时（" + timeoutMs
+                                + "ms），会话已作废重置");
+                    }
+                    result.put("session", true);
+                    return result;
+                },
+                () -> pythonEvalInAppFallback(context, code, timeoutMs),
+                result -> {
+                    result.put("engine", "app");
+                    attachDegradedCallbacks(result);
+                },
+                startupError -> AppLog.w("AgentTools",
+                        "常驻会话启动失败，回退一次性脚本: " + startupError.getMessage()));
+    }
+
+    private static JSONObject pythonEvalInAppFallback(Context context, String code, long timeoutMs)
+            throws Exception {
         File dir = new File(context.getCacheDir(), "eval_app");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("无法创建临时目录");
         long stamp = System.currentTimeMillis();
@@ -529,10 +523,15 @@ public final class AgentTools {
         }
         String id;
         try {
-            id = onMainThread(() -> AppServices.require(PythonExec.class).runScript(script.getAbsolutePath(), false));
+            id = onMainThread(() -> AppServices.require(PythonExec.class)
+                    .runScript(script.getAbsolutePath(), false, PythonExec.TYPE_MCP));
         } catch (Exception e) {
             script.delete();
             throw new IllegalStateException("内嵌解释器不可用: " + e.getMessage());
+        }
+        if (id == null) {
+            script.delete();
+            throw new IllegalStateException("进程池已满，无法执行内嵌代码");
         }
         long deadline = System.currentTimeMillis() + Math.max(1000, timeoutMs);
         JSONObject out = null;
@@ -561,7 +560,6 @@ public final class AgentTools {
             out.put("timeout", true);
             out.put("output", "内嵌执行超时（" + timeoutMs + "ms）");
         }
-        out.put("engine", "app");
         script.delete();
         result.delete();
         return out;
@@ -585,7 +583,6 @@ public final class AgentTools {
             script.delete();
         }
     }
-
 
     /** 单引号包裹，防止路径中的空格/特殊字符破坏命令。 */
     static String shellQuote(String s) {
@@ -615,44 +612,15 @@ public final class AgentTools {
 
     /** 构造与 .bashrc 等价的执行环境；不依赖 .bashrc，避免 App 更新后路径过期。 */
 
-
-
-
     // ---------- 异步任务 ----------
-
-
-
-
-
-
 
     /** 杀进程组：SIGTERM → 等待 → SIGKILL，避免子进程残留。 */
 
-
-
-
-
     // ---------- 持久终端会话 ----------
-
-
-
-
-
-
-
-
-
 
     // ---------- 日志 / 插件 ----------
 
-
-
-
-
     // ---------- 组件 ----------
-
-
-
 
     // ---------- 文件 / 网络 ----------
 
@@ -670,12 +638,9 @@ public final class AgentTools {
         }
     }
 
-
-
-
     static JSONObject httpFetch(JSONObject a) throws Exception {
         String url = requireString(a, "url");
-        String method = a.optString("method", "GET").toUpperCase();
+        String method = a.optString("method", "GET").toUpperCase(Locale.ROOT);
         long timeout = Math.min(60_000, Math.max(1000, a.optLong("timeout_ms", 15000)));
         int maxBytes = Math.min(2_000_000, Math.max(1024, a.optInt("max_bytes", 200000)));
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
@@ -733,10 +698,6 @@ public final class AgentTools {
         }
     }
 
-
-
-
-
     static JSONObject eventsRecent(JSONObject a) throws Exception {
         JSONArray events = com.wumin.automation.EventCenter.recent(
                 a.optString("type", ""), Math.min(200, Math.max(1, a.optInt("limit", 30))));
@@ -763,16 +724,6 @@ public final class AgentTools {
         com.wumin.automation.EventCenter.emit(requireString(a, "type"), data == null ? new JSONObject() : data);
         return ok("event-emitted");
     }
-
-
-
-
-
-
-
-
-
-
 
     static String js(String s) {
         StringBuilder b = new StringBuilder("\"");

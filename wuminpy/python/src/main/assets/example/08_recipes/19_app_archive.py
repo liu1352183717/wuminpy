@@ -5,8 +5,8 @@ import shutil
 import time
 from datetime import datetime
 
-import wumin_adapt as adapt
-from wumin.intent import launch_package
+import wumin.util.adapt as adapt
+from wumin.util.intent import launch_package
 
 PACKAGES = {
     "com.wumin.wuminpy": "WuminPy",

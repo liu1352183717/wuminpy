@@ -13,7 +13,7 @@ version: 1.0
 | `android_bridge`    | 需要从 Python 调用任意 Java/Android API | javabridge、JavaClass、JavaReflector、类型映射   |
 | `ui_subclass`       | 需要创建自定义 View 并拦截回调方法             | PythonSubclassFactory、onDraw、onTouchEvent |
 | `dynamic_tools`     | 需要为 AI Agent 添加新的可调用工具           | JSON 配置规范、执行器类型、参数定义、工具管理                    |
-| `phone_automation`  | 需要 AI 直接操控手机（点击、滑动、输入等）          | wumin_auto、11个手机操作工具、典型操作流程                 |
+| `phone_automation`  | 需要 AI 直接操控手机（点击、滑动、输入等）          | wumin.auto、11个手机操作工具、典型操作流程                 |
 | `script_management` | 需要启动/停止脚本或理解进程通信                 | PythonRunner、ScriptManager、广播、外部模块        |
 | `troubleshooting`   | 遇到异常、工具不生效或脚本崩溃                  | 常见错误诊断、日志分析、调试清单                          |
 

@@ -66,8 +66,8 @@ public class FilePickerDialogFragment extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        // 使用 ComponentDialog 或普通的 Dialog
-        return new Dialog(requireContext(), getTheme()) {
+        // 宿主主题已叠效果/背景/主色；再叠对话框 overlay 才有 28dp 圆角底板与主题文字色。
+        return new Dialog(createThemedBaseContext(), com.wumin.core.R.style.ThemeOverlay_Wuminpy_Dialog) {
             @Override
             public void onBackPressed() {
                 // 1. 获取当前路径和根路径
@@ -190,14 +190,28 @@ public class FilePickerDialogFragment extends DialogFragment {
             holder.icon.setImageResource(item.getIconRes());
             holder.name.setText(item.getName());
 
-            // 设置选中效果：如果当前项是选中的，添加背景色，否则恢复默认
-            int bgColor = holder.itemView.getContext().getColor(
-                    position == selectedPosition ? R.color.app_selected_item_bg : android.R.color.transparent);
+            // 选中态跟随主题主色容器（不再是固定蓝色），文字/图标同步换成同档前景色；
+            // 未选中恢复卡片默认的 colorSurface 底、colorOnSurface 字与 colorPrimary 图标。
+            boolean selected = position == selectedPosition;
+            int bgColor = com.google.android.material.color.MaterialColors.getColor(
+                    holder.itemView,
+                    selected ? com.google.android.material.R.attr.colorPrimaryContainer
+                            : com.google.android.material.R.attr.colorSurface);
+            int textColor = com.google.android.material.color.MaterialColors.getColor(
+                    holder.itemView,
+                    selected ? com.google.android.material.R.attr.colorOnPrimaryContainer
+                            : com.google.android.material.R.attr.colorOnSurface);
+            int iconTint = com.google.android.material.color.MaterialColors.getColor(
+                    holder.itemView,
+                    selected ? com.google.android.material.R.attr.colorOnPrimaryContainer
+                            : androidx.appcompat.R.attr.colorPrimary);
             if (holder.itemView instanceof MaterialCardView) {
                 ((MaterialCardView) holder.itemView).setCardBackgroundColor(bgColor);
             } else {
                 holder.itemView.setBackgroundColor(bgColor);
             }
+            holder.name.setTextColor(textColor);
+            holder.icon.setImageTintList(android.content.res.ColorStateList.valueOf(iconTint));
 
             holder.itemView.setOnClickListener(v -> {
                 // 先通知外部点击事件（更新 selectedFile 和按钮状态）
@@ -240,5 +254,16 @@ public class FilePickerDialogFragment extends DialogFragment {
                 name = v.findViewById(R.id.name);
             }
         }
+    }
+
+    /**
+     * 对话框的基础 Context：先用 {@link com.wumin.core.ui.ThemedContext#wrap} 把效果、背景、
+     * 主色 overlay 全部叠到宿主主题上（DialogFragment#getTheme() 解析到的框架 dialog 主题不含这些），
+     * 再由 Dialog 的两参构造器内部用 ContextThemeWrapper 叠上
+     * {@code ThemeOverlay.Wuminpy.Dialog}（28dp 圆角底板 + 主题文字色）。
+     * 用全限定名引用 :ui-kit / :host-config 的符号，避免依赖 :app 的非传递 R。
+     */
+    private android.content.Context createThemedBaseContext() {
+        return com.wumin.core.ui.ThemedContext.wrap(requireContext());
     }
 }

@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -314,7 +315,7 @@ final class AgentUiTree {
         if (tree == null) return null;
         JSONArray windows = tree.optJSONArray("windows");
         if (windows == null) return null;
-        String target = needle.toLowerCase();
+        String target = needle.toLowerCase(Locale.ROOT);
         int[] counter = new int[]{index};
         for (int i = 0; i < windows.length(); i++) {
             JSONObject w = windows.optJSONObject(i);
@@ -331,7 +332,7 @@ final class AgentUiTree {
         JSONObject clickable = node.optBoolean("clickable", false) ? node : lastClickable;
         boolean matched = false;
         for (String k : new String[]{"text", "contentDescription", "resourceId"}) {
-            String v = node.optString(k, "").toLowerCase();
+            String v = node.optString(k, "").toLowerCase(Locale.ROOT);
             if (v.isEmpty()) continue;
             if (exact ? v.equals(target) : v.contains(target)) {
                 matched = true;
@@ -357,7 +358,7 @@ final class AgentUiTree {
     static JSONObject findNodeIn(JSONObject node, String target, boolean exact) {
         if (node == null) return null;
         for (String k : new String[]{"text", "contentDescription", "resourceId"}) {
-            String v = node.optString(k, "").toLowerCase();
+            String v = node.optString(k, "").toLowerCase(Locale.ROOT);
             if (v.isEmpty()) continue;
             if (exact ? v.equals(target) : v.contains(target)) return node;
         }

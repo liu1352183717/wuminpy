@@ -2,6 +2,8 @@ package com.wumin.merminal.composable
 
 import android.graphics.Typeface
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -26,7 +28,7 @@ fun Terminal(
     typeface: Typeface? = null, // 新增参数
 ) {
     val context = LocalContext.current
-    val focusRequester = FocusRequester()
+    val focusRequester = remember { FocusRequester() }
     val terminalView = remember {
         TerminalView(context).apply {
             isFocusable = true
@@ -45,7 +47,7 @@ fun Terminal(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
-    Scaffold(bottomBar = {
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = {
         ShortcutKey(shortcutKeyController = shortcutKeyController, onPressKey = {
             terminalView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, it))
             terminalView.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, it))
@@ -56,9 +58,12 @@ fun Terminal(
         AndroidView(
             factory = {
                 terminalView
-            }, modifier = modifier
+            },
+            modifier = modifier
+                .fillMaxSize()
                 .focusRequester(focusRequester)
-                .padding(it), update = { terminalView ->
+                .padding(it),
+            update = { terminalView ->
                 terminalView.setBackgroundColor(colorScheme.background.toArgb())
 
                 // 设置字体（如果传入）
@@ -67,23 +72,25 @@ fun Terminal(
                 }
                 val viewClient =
                     TermViewClient(context, terminalView, session, shortcutKeyController)
-                session.colorScheme = (
-                        com.wumin.merminal.core.TerminalColorScheme().apply {
-                            updateWith(
-                                colorScheme.text.toArgb(),
-                                colorScheme.background.toArgb(),
-                                colorScheme.cursor.toArgb(),
-                                mutableMapOf()
-                            )
-                        })
+                session.colorScheme = colorScheme.toEmulatorColors()
                 terminalView.setEnableWordBasedIme(false)
                 terminalView.setTerminalViewClient(viewClient)
                 terminalView.attachSession(session)
                 terminalView.requestFocus()
-            })
-
+            }
+        )
     }
 }
+
+private fun TerminalColorScheme.toEmulatorColors() =
+    com.wumin.merminal.core.TerminalColorScheme().apply {
+        updateWith(
+            this@toEmulatorColors.text.toArgb(),
+            this@toEmulatorColors.background.toArgb(),
+            this@toEmulatorColors.cursor.toArgb(),
+            mutableMapOf()
+        )
+    }
 
 @Composable
 fun rememberSessionController(

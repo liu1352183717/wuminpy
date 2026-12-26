@@ -1,4 +1,4 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Minimal plugin template.
 
 Copy this file as a plugin entry script and replace the exported functions.
@@ -6,7 +6,7 @@ Copy this file as a plugin entry script and replace the exported functions.
 
 import time
 
-from wumin_plugin import PluginBridge, export, on_activate, on_deactivate, on_event, on_tick, send_event, update_status, wait_forever
+from wumin.plugin import PluginBridge, export, on_activate, on_deactivate, on_event, on_tick, send_event, update_status, wait_forever
 
 
 started_at = 0.0

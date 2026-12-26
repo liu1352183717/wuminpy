@@ -12,13 +12,17 @@ import com.wumin.core.plugin.IHostServiceProvider;
 import com.wumin.core.plugin.IPluginManager;
 import com.wumin.core.PythonNavigation;
 import com.wumin.core.ScriptRuntime;
+import com.wumin.core.ShizukuBridge;
 import com.wumin.core.ApkBuildNavigation;
 import com.wumin.core.TerminalNavigation;
+import com.wumin.core.VirtualUiDebug;
 import com.wumin.merminal.TerminalNavigationImpl;
 import com.wumin.wuminpy.apkbuilder.ApkBuildNavigationImpl;
+import com.wumin.virtualui.UiDebugManager;
 import com.wumin.python.api.PythonExec;
 import com.wumin.python.PythonNavigationImpl;
 import com.wumin.python.ScriptManager;
+import com.wumin.shizuku.ShizukuBridgeImpl;
 import com.wumin.wuminpy.plugin.PluginManager;
 
 import android.content.Context;
@@ -44,6 +48,7 @@ final class AppServiceInstaller {
         AppServices.register(TerminalNavigation.class, new TerminalNavigationImpl());
         AppServices.register(ApkBuildNavigation.class, new ApkBuildNavigationImpl());
         AppServices.register(PythonNavigation.class, new PythonNavigationImpl());
+        AppServices.register(VirtualUiDebug.class, new UiDebugManager());
     }
 
     private static void installRuntimeServices(Context context) {
@@ -57,6 +62,8 @@ final class AppServiceInstaller {
         AppServices.register(CoderNavigation.class, coderNavigation);
 
         scriptManager.init(context);
+
+        AppServices.register(ShizukuBridge.class, new ShizukuBridgeImpl(context));
     }
 
     private static void installPluginServices(Context context) {

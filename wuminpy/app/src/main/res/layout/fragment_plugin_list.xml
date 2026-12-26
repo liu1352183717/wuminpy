@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/Widget.Wuminpy.ThemeSectionLabel"
+        android:paddingStart="20dp"
+        android:paddingTop="@dimen/space_8"
+        android:paddingEnd="20dp"
+        android:paddingBottom="@dimen/space_8"
+        android:text="已发现插件" />
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefresh"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler_plugins"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingStart="20dp"
+                android:paddingTop="@dimen/space_4"
+                android:paddingEnd="20dp"
+                android:paddingBottom="@dimen/space_16"
+                tools:listitem="@layout/item_plugin" />
+
+            <!-- 空态：套用 Widget.Wuminpy.EmptyState，PluginListFragment 只切换容器可见性 -->
+            <LinearLayout
+                android:id="@+id/empty_view"
+                style="@style/Widget.Wuminpy.EmptyState"
+                android:layout_gravity="center"
+                tools:visibility="visible">
+
+                <ImageView
+                    style="@style/Widget.Wuminpy.EmptyStateIcon"
+                    android:src="@drawable/nav_plugin" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.EmptyStateTitle"
+                    android:text="暂未发现插件" />
+
+                <TextView
+                    style="@style/Widget.Wuminpy.EmptyStateDesc"
+                    android:text="下拉刷新或点击导入" />
+            </LinearLayout>
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

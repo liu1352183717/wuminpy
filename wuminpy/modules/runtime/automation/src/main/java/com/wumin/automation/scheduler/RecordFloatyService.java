@@ -41,12 +41,8 @@ public class RecordFloatyService extends Service {
 
     public static void start(Context context) {
         try {
-            Intent intent = new Intent(context, RecordFloatyService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent);
-            } else {
-                context.startService(intent);
-            }
+            // 不再用 startForegroundService：状态并入全 App 唯一的前台通知
+            context.startService(new Intent(context, RecordFloatyService.class));
         } catch (Exception ignored) {
         }
     }
@@ -66,11 +62,7 @@ public class RecordFloatyService extends Service {
     public void onCreate() {
         super.onCreate();
         running = true;
-        createChannel();
-        try {
-            startForeground(NOTIFY_ID, buildNotification());
-        } catch (Exception ignored) {
-        }
+        com.wumin.core.ServiceNotificationCenter.attach(this, "record", "悬浮录制已开启");
         if (!Settings.canDrawOverlays(this)) {
             toast("请先授予悬浮窗权限");
             stopSelf();
@@ -87,6 +79,7 @@ public class RecordFloatyService extends Service {
 
     @Override
     public void onDestroy() {
+        com.wumin.core.ServiceNotificationCenter.detach(this, "record");
         running = false;
         handler.removeCallbacksAndMessages(null);
         removeButton();
@@ -214,39 +207,6 @@ public class RecordFloatyService extends Service {
             Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
         } catch (Exception ignored) {
         }
-    }
-
-    private void createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationManager nm =
-                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "录制控制", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("悬浮录制按钮运行中");
-        nm.createNotificationChannel(channel);
-    }
-
-    private Notification buildNotification() {
-        PendingIntent pending = null;
-        try {
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
-            }
-            pending = PendingIntent.getActivity(this, 0,
-                    new Intent().setClassName(this, "com.wumin.wuminpy.MainActivity"), flags);
-        } catch (Exception ignored) {
-        }
-        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(this, CHANNEL_ID)
-                : new Notification.Builder(this);
-        builder.setSmallIcon(android.R.drawable.presence_video_online)
-                .setContentTitle("悬浮录制")
-                .setContentText("点悬浮按钮开始/停止录制")
-                .setOngoing(true);
-        if (pending != null) builder.setContentIntent(pending);
-        return builder.build();
     }
 
     private int dp(int value) {

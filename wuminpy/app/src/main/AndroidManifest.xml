@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.ACCEPT_HANDOVER" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BLOBS_ACROSS_USERS" />
     <uses-permission android:name="android.permission.ACCESS_CHECKIN_PROPERTIES" />
@@ -238,7 +239,9 @@
     <uses-permission android:name="android.permission.PROVIDE_OWN_AUTOFILL_SUGGESTIONS" />
     <uses-permission android:name="android.permission.PROVIDE_REMOTE_CREDENTIALS" />
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- 自动化/脚本需要按包名枚举、启动并检查已安装应用。 -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.RANGING" />
     <uses-permission android:name="android.permission.READ_ASSISTANT_APP_SEARCH_DATA" />
     <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE" />
@@ -344,6 +347,7 @@
         <package android:name="com.example.plugin.installedhello" />
         <package android:name="com.example.plugin.clipboard" />
         <package android:name="com.example.plugin.network" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
@@ -365,7 +369,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustNothing"
             android:theme="@style/Theme.Wuminpy.NoActionBar"
             tools:ignore="RedundantLabel">
@@ -393,11 +397,6 @@
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
 
         <activity
-            android:name=".components.ComponentsActivity"
-            android:exported="false"
-            android:label="组件管理"
-            android:theme="@style/Theme.Wuminpy.NoActionBar" />
-        <activity
             android:name=".MoreActivity"
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
         <activity
@@ -409,15 +408,33 @@
             android:label="定时与事件"
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
         <activity
+            android:name="com.wumin.automation.runtime.RuntimeManagerActivity"
+            android:label="运行时管理"
+            android:theme="@style/Theme.Wuminpy.NoActionBar" />
+        <activity
             android:name="com.wumin.wuminpy.apkbuilder.BuildApkActivity"
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
 
         <service
             android:name="com.wumin.floating.FloatingWindowService"
             android:exported="false" />
+        <!-- The host starts the AI agent in its own process with its own notification. -->
+        <service
+            android:name="com.wumin.python.PythonAIAgentService"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="用户在悬浮助手中启动的 Python 智能体会话及交互式工具执行" />
+        </service>
         <service
             android:name="com.wumin.service.ForegroundService"
-            android:foregroundServiceType="dataSync" />
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="aggregated_service_status" />
+        </service>
         <service
             android:name="com.wumin.automation.events.NotificationWatcher"
             android:label="WuminPy 通知读取"
@@ -439,12 +456,31 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- 保活恢复依赖 app 层的聚合前台服务与 MCP，放在 app 模块避免 automation 反向依赖。 -->
+        <receiver
+            android:name="com.wumin.wuminpy.events.KeepAliveBootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 周期守护 / 一次性恢复 Job：仅系统 JobScheduler 可绑定。 -->
+        <service
+            android:name="com.wumin.wuminpy.keepalive.KeepAliveGuardJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name="com.wumin.automation.tool.McpKeepAliveService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -462,10 +498,48 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
             <activity
             android:name=".ui.AccentPresetsActivity"
             android:exported="false"
             android:label="@string/accent_page_title"
-            android:theme="@style/Theme.Wuminpy.AccentPresets" />    </application>
+            android:theme="@style/Theme.Wuminpy.AccentPresets" />
+
+        <!-- 虚拟屏 Python UI 调试：只存在于宿主 App，运行在独立的 :ui_virtual 进程。 -->
+        <service
+            android:name="com.wumin.virtualui.VirtualUiDebugService"
+            android:exported="false"
+            android:process=":ui_virtual"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="虚拟屏 Python UI 调试会话（仅启动瞬间使用前台契约）" />
+        </service>
+
+        <!-- 悬浮 Activity Python UI 调试：服务在 :ui_script 进程，别名套对话框主题。 -->
+        <service
+            android:name="com.wumin.virtualui.FloatingUiDebugService"
+            android:exported="false"
+            android:process=":ui_script"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="悬浮 Activity Python UI 调试会话（仅启动瞬间使用前台契约）" />
+        </service>
+        <activity
+            android:name="com.wumin.virtualui.FloatingPythonUiActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|density"
+            android:exported="false"
+            android:process=":ui_script"
+            android:theme="@style/Theme.Wuminpy.FloatingUi" />
+
+    </application>
 
 </manifest>

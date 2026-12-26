@@ -17,7 +17,7 @@ import java.util.Locale;
 
 /**
  * 操作录制：把无障碍事件（点击/输入/滚动/切应用）记成 JSON Lines，
- * 停止时生成可运行的 wumin_auto 脚本。
+ * 停止时生成可运行的 wumin.auto 脚本。
  */
 public final class Recorder {
 

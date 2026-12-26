@@ -2,8 +2,8 @@
 """悬浮窗示例：在其他应用之上显示一个可拖动的小面板。"""
 import time
 
-import wumin_ui.floaty as floaty
-from wumin_ui import LinearLayout, TextView
+import wumin.ui.floaty as floaty
+from wumin.ui import LinearLayout, TextView
 
 if not floaty.check_permission():
     print("需要「显示在其他应用上层」权限，正在打开设置…")

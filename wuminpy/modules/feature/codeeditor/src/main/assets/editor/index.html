@@ -40,16 +40,21 @@
     user-select: text;
     min-height: 100%;
     touch-action: manipulation;
-    caret-color: #528bff;
+    caret-color: var(--wm-caret, #528bff);
   }
 
   .cm-editor .cm-cursor {
-    border-left-color: #528bff !important;
+    border-left-color: var(--wm-caret, #528bff) !important;
   }
 
   .cm-editor .cm-content::selection,
   .cm-editor .cm-content *::selection {
-    background: rgba(82, 139, 255, 0.3);
+    background: var(--wm-selection, rgba(82, 139, 255, 0.3));
+  }
+
+  /* 选区层位于文本行之下：有选区时让出当前行底色，避免盖住小选区高亮 */
+  .cm-editor.wm-selecting .cm-line.cm-activeLine {
+    background-color: transparent !important;
   }
 
 
@@ -102,6 +107,7 @@
     background: rgba(255, 235, 59, 0.25) !important;
   }
 </style>
+  <script src="./document.js"></script>
   <script type="module" crossorigin src="./index.C_Hniy9A.js"></script>
 </head>
 <body>

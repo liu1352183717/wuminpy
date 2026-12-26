@@ -5,7 +5,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.StyleRes;
 
 /**
- * 一条界面效果的完整描述。见 docs/effect-system-plan.md §3.2。
+ * 一条界面效果的完整描述。见 docs/archive/effect-system-plan.md §3.2。
  *
  * <p>整个效果系统只有这一个数据结构是"效果的形状"。新增效果 = 加资源 + 在
  * {@link EffectRegistry} 里加一条，页面代码、抽屉菜单、开关分发都不需要动。</p>

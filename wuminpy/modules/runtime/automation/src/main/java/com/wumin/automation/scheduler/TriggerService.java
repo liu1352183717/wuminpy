@@ -39,12 +39,9 @@ public class TriggerService extends Service {
     public static void start(Context context) {
         if (running) return;
         try {
-            Intent intent = new Intent(context, TriggerService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent);
-            } else {
-                context.startService(intent);
-            }
+            // 不再用 startForegroundService：本服务不再自己挂通知，
+            // 状态由 ServiceNotificationCenter 合并进唯一的前台通知。
+            context.startService(new Intent(context, TriggerService.class));
         } catch (Exception ignored) {
         }
     }
@@ -60,11 +57,7 @@ public class TriggerService extends Service {
     public void onCreate() {
         super.onCreate();
         running = true;
-        createChannel();
-        try {
-            startForeground(NOTIFY_ID, buildNotification());
-        } catch (Exception ignored) {
-        }
+        notifyAggregate();
     }
 
     @Override
@@ -77,6 +70,7 @@ public class TriggerService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        com.wumin.core.ServiceNotificationCenter.detach(this, "trigger");
         ticker.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
@@ -114,36 +108,9 @@ public class TriggerService extends Service {
         }
     }
 
-    private void createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationManager nm =
-                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "定时任务", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("定时与事件触发器运行中");
-        nm.createNotificationChannel(channel);
-    }
-
-    private Notification buildNotification() {
-        PendingIntent pending = null;
-        try {
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
-            }
-            pending = PendingIntent.getActivity(this, 0,
-                    new Intent().setClassName(this, "com.wumin.wuminpy.MainActivity"), flags);
-        } catch (Exception ignored) {
-        }
-        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(this, CHANNEL_ID)
-                : new Notification.Builder(this);
-        builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle("定时任务运行中")
-                .setContentText(enabledCount + " 个触发器已启用")
-                .setOngoing(true);
-        if (pending != null) builder.setContentIntent(pending);
-        return builder.build();
+    private void notifyAggregate() {
+        // 触发数量变化时刷新聚合通知正文
+        com.wumin.core.ServiceNotificationCenter.attach(this, "trigger",
+                enabledCount > 0 ? ("定时任务 " + enabledCount + " 个") : "定时任务");
     }
 }

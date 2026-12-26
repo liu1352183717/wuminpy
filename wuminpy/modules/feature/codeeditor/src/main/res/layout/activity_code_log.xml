@@ -4,164 +4,176 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
     android:orientation="vertical"
     tools:ignore="ResourceName">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <!-- 根容器被 BaseHostActivity 刷成 colorSurface；内层给日志页统一的主题底色。 -->
+    <LinearLayout
+        android:id="@+id/log_page"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        app:elevation="0dp">
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurfaceContainerLow"
+        android:orientation="vertical">
 
-        <com.google.android.material.appbar.MaterialToolbar
-        android:layout_width="match_parent"
-        android:layout_height="38dp"
-        android:background="@android:color/transparent"
-        app:title="日志"
-        app:titleTextColor="?attr/colorPrimary">
-
+        <!--
+            紧凑主题页头：日志正文优先，不套 30sp 二级页大标题。
+            保留 btnCloseLog / spinner_level_filter / btn_log_clear / btn_log_export 原 ID 与行为。
+        -->
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="end"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <Spinner
-                android:id="@+id/spinner_level_filter"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:dropDownWidth="wrap_content" />
-
-            <ImageView
-                android:id="@+id/btn_log_clear"
-                android:layout_width="40dp"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="清空"
-                android:padding="9dp"
-                android:src="@drawable/code_ic_log_clear"
-                app:tint="?attr/colorPrimary" />
-
-            <ImageView
-                android:id="@+id/btn_log_export"
-                android:layout_width="40dp"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="导出"
-                android:padding="9dp"
-                android:src="@drawable/code_ic_copy"
-                app:tint="?attr/colorPrimary" />
-
-            <ImageView
-                android:id="@+id/btnCloseLog"
-                android:layout_width="40dp"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="关闭"
-                android:padding="9dp"
-                android:src="@drawable/code_ic_close"
-                app:tint="?attr/colorPrimary" />
-        </LinearLayout>
-        </com.google.android.material.appbar.MaterialToolbar>
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:fillViewport="false"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/tab_category_group"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
-            <TextView
-                android:id="@+id/tab_log_all"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="全部"
-                android:textSize="13sp" />
+            <ImageButton
+                android:id="@+id/btnCloseLog"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_theme_round_button"
+                android:contentDescription="关闭"
+                android:elevation="2dp"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/code_ic_close"
+                app:tint="?attr/colorOnSurface" />
 
             <TextView
-                android:id="@+id/tab_log_script"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="普通脚本"
-                android:textSize="13sp" />
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="日志"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tab_log_ai"
+            <com.wumin.core.ui.ThemeSpinner
+                android:id="@+id/spinner_level_filter"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="AI 脚本"
-                android:textSize="13sp" />
+                android:layout_height="40dp"
+                android:dropDownWidth="wrap_content" />
 
-            <TextView
-                android:id="@+id/tab_log_plugin"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="插件"
-                android:textSize="13sp" />
+            <ImageButton
+                android:id="@+id/btn_log_clear"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="清空"
+                android:padding="12dp"
+                android:src="@drawable/code_ic_log_clear"
+                app:tint="?attr/colorPrimary" />
 
-            <TextView
-                android:id="@+id/tab_log_system"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="系统"
-                android:textSize="13sp" />
+            <ImageButton
+                android:id="@+id/btn_log_export"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="导出"
+                android:padding="12dp"
+                android:src="@drawable/code_ic_copy"
+                app:tint="?attr/colorPrimary" />
         </LinearLayout>
-    </HorizontalScrollView>
 
-    <View
-        android:id="@+id/tab_indicator"
-        android:layout_width="48dp"
-        android:layout_height="2dp"
-        android:background="?attr/colorPrimary" />
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:fillViewport="false"
+            android:scrollbars="none">
 
-    <com.wumin.codeeditor.log.LogEditorView
-        android:id="@+id/log_editor_view"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:paddingStart="10dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="4dp" />
+            <LinearLayout
+                android:id="@+id/tab_category_group"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
 
-    <TextView
-        android:id="@+id/tv_log_count"
-        android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:background="@android:color/transparent"
-        android:gravity="center"
-        android:text="共 0 条"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="11sp" />
+                <TextView
+                    android:id="@+id/tab_log_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="全部"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tab_log_script"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="普通脚本"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tab_log_ai"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="AI 脚本"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tab_log_plugin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="插件"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tab_log_system"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="系统"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <View
+            android:id="@+id/tab_indicator"
+            android:layout_width="48dp"
+            android:layout_height="2dp"
+            android:background="?attr/colorPrimary" />
+
+        <com.wumin.codeeditor.log.LogEditorView
+            android:id="@+id/log_editor_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tv_log_count"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:background="@android:color/transparent"
+            android:gravity="center"
+            android:text="共 0 条"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="11sp" />
+    </LinearLayout>
 </LinearLayout>

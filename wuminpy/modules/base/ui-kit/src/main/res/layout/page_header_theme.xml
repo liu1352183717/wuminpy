@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    主题风格二级页页头：圆形返回 + 30sp 页内大标题 + 13sp 副标题。
+    使用方 <include layout="@layout/page_header_theme"/> 后用
+    R.id.btn_page_back / tv_page_title / tv_page_subtitle 接线。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <ImageButton
+        android:id="@+id/btn_page_back"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:background="@drawable/bg_theme_round_button"
+        android:contentDescription="@string/theme_page_back"
+        android:elevation="2dp"
+        android:padding="11dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_theme_page_back"
+        app:tint="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/tv_page_title"
+        style="@style/Widget.Wuminpy.ThemePageTitle"
+        tools:text="更多设置" />
+
+    <TextView
+        android:id="@+id/tv_page_subtitle"
+        style="@style/Widget.Wuminpy.ThemePageSubtitle"
+        tools:text="环境、日志与脚本路径" />
+</LinearLayout>

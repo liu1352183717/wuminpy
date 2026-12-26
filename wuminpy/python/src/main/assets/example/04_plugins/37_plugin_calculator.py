@@ -1,7 +1,7 @@
-# @require: wumin_plugin
+# @require: wumin.plugin
 """Calculator plugin example using exported RPC methods."""
 
-from wumin_plugin import export
+from wumin.plugin import export
 
 
 @export

@@ -1,11 +1,11 @@
 package com.wumin.wuminpy;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import org.junit.Test;
 
 import com.wumin.wuminpy.drawer.DrawerMenuConfig;
 
-import org.junit.Test;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class DrawerSwitchActionTableTest {
     @Test
@@ -18,7 +18,6 @@ public class DrawerSwitchActionTableTest {
                 DrawerMenuConfig.ID_PERM_BATTERY,
                 DrawerMenuConfig.ID_PERM_BACKGROUND_POPUP,
                 DrawerMenuConfig.ID_FLOATING,
-                DrawerMenuConfig.ID_NOTIFICATION,
                 DrawerMenuConfig.ID_THEME_FOLLOW_SYSTEM,
                 DrawerMenuConfig.ID_THEME_LIGHT,
                 DrawerMenuConfig.ID_THEME_NIGHT,

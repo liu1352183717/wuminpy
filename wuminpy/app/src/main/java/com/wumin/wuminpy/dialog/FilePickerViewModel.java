@@ -14,12 +14,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class FilePickerViewModel extends ViewModel {
 
     private final MutableLiveData<List<FileItem>> files = new MutableLiveData<>();
     private final MutableLiveData<File> currentPath = new MutableLiveData<>();
     private File rootDir;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "FilePicker-load");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicInteger loadGeneration = new AtomicInteger();
+    private volatile boolean cleared;
 
     // 定义常见压缩文件扩展名（小写，包含双扩展名）
     private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList(
@@ -40,12 +52,16 @@ public class FilePickerViewModel extends ViewModel {
         loadFiles(root);
     }
     public void loadFiles(File directory) {
-        if (!directory.exists() || !directory.isDirectory()) {
-            files.setValue(Collections.emptyList());
+        final int generation = loadGeneration.incrementAndGet();
+        if (cleared) return;
+        if (directory == null || !directory.exists() || !directory.isDirectory()) {
+            files.postValue(Collections.emptyList());
             return;
         }
 
-        new Thread(() -> {
+        try {
+            loader.execute(() -> {
+            if (cleared || generation != loadGeneration.get()) return;
             File[] children = directory.listFiles();
             List<FileItem> itemList = new ArrayList<>();
             if (children != null) {
@@ -55,7 +71,7 @@ public class FilePickerViewModel extends ViewModel {
                         itemList.add(createFileItem(file));
                     } else {
                         // 文件：只添加常见压缩格式
-                        String name = file.getName().toLowerCase();
+                        String name = file.getName().toLowerCase(Locale.ROOT);
                         for (String ext : ALLOWED_EXTENSIONS) {
                             if (name.endsWith(ext)) {
                                 itemList.add(createFileItem(file));
@@ -72,9 +88,13 @@ public class FilePickerViewModel extends ViewModel {
                     return o1.getName().compareToIgnoreCase(o2.getName());
                 });
             }
+            if (cleared || generation != loadGeneration.get()) return;
             files.postValue(itemList);
             currentPath.postValue(directory);
-        }).start();
+            });
+        } catch (RejectedExecutionException ignored) {
+            // ViewModel was cleared between the generation check and execute().
+        }
     }
 
     private FileItem createFileItem(File file) {
@@ -100,10 +120,19 @@ public class FilePickerViewModel extends ViewModel {
 
     public void navigateUp() {
         File cur = currentPath.getValue();
-        AppLog.d("FilePickerViewModel",cur.getAbsolutePath());
-        if (cur != null && cur.getParentFile() != null && cur.getParentFile().exists()) {
-            loadFiles(cur.getParentFile());
+        if (cur != null) {
+            AppLog.d("FilePickerViewModel", cur.getAbsolutePath());
+            if (cur.getParentFile() != null && cur.getParentFile().exists()) {
+                loadFiles(cur.getParentFile());
+            }
         }
+    }
 
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        cleared = true;
+        loadGeneration.incrementAndGet();
+        loader.shutdownNow();
     }
 }

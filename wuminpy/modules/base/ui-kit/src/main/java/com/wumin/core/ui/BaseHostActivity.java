@@ -34,7 +34,7 @@ import androidx.core.view.WindowInsetsCompat;
  *       避免「状态栏一条、顶栏一条、内容一条」的多段底色。</li>
  * </ol>
  *
- * <p>脚本宿主（PythonUIActivity / PythonUI2Activity）与终端页自己画满屏，覆写
+ * <p>脚本宿主（PythonUIActivity）与终端页自己画满屏，覆写
  * {@link #paintsPageBackground()} 返回 false 即可跳过第 3 步。</p>
  */
 public abstract class BaseHostActivity extends AppCompatActivity {
@@ -140,15 +140,7 @@ public abstract class BaseHostActivity extends AppCompatActivity {
         // 日间模式也可能选 ink/navy 这种深色背景档，深浅由 ThemeRuntime 单独同步给 AppCompat，
         // 两者解耦，否则日间 + 深背景时会把主色偷偷换成夜间档。
         int mode = AppConfig.INSTANCE.getThemeMode();
-        if (mode == ThemeRuntime.MODE_DARK) {
-            return true;
-        }
-        if (mode == ThemeRuntime.MODE_LIGHT) {
-            return false;
-        }
-        return (getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        return ThemeRuntime.nightPalette(mode);
     }
 
     /** 应用用户选择的日/夜背景 overlay；只覆盖 surface 系，不影响效果层。 */

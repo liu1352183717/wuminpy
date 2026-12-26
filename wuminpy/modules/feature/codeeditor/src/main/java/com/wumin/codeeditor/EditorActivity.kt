@@ -8,7 +8,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -19,6 +18,7 @@ import android.webkit.WebView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -35,6 +35,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.wumin.codeeditor.worklist.FileTreeAdapter
 import com.wumin.codeeditor.worklist.FileTreeNode
+import com.wumin.codeeditor.worklist.insertMissingFiles
 import com.wumin.core.AppConfig.lspEnabled
 import com.wumin.codeeditor.log.LogEditorView
 import com.wumin.codeeditor.log.LogViewModel
@@ -45,13 +46,19 @@ import android.widget.ArrayAdapter
 import android.widget.AdapterView
 import android.widget.Spinner
 import com.wumin.codeeditor.debug.DebuggerController
-import com.wumin.codeeditor.debug.DapClient
+import com.wumin.core.debug.DapClient
 import com.wumin.core.ScriptRuntime
 import com.wumin.core.ServiceRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 class EditorActivity : BaseHostActivity() {
 
@@ -63,7 +70,13 @@ class EditorActivity : BaseHostActivity() {
     private lateinit var coderNavigationImpl: CoderNavigationImpl
     private lateinit var drawerLayout: DrawerLayout
 
-    private var currentFilePath: String? = null
+    private lateinit var documents: EditorDocuments
+    private val currentFilePath: String? get() = documents.path
+    private var debugLoad: Job? = null
+    private var preparingDebug = false
+    private var draftGeneration = 0L
+    private var pendingDraft: Job? = null
+    private var dirtyRecheck: Job? = null
     private var isContentModified = false
     private lateinit var logViewModel: LogViewModel
 
@@ -76,8 +89,19 @@ class EditorActivity : BaseHostActivity() {
 
     companion object {
         private const val SAFE_CONTENT_SIZE = 1024 * 1024
+        private const val DIRTY_RECHECK_MS = 300L
+        private const val FALLBACK_TEXT_SP = 13f
+        private const val FALLBACK_PADDING_PX = 48
         private const val PREF_EDITOR_THEME = "editor_theme"
         private const val THEME_SYSTEM = "system"
+        private const val COLOR_BYTE_MASK = 0xFF
+        private const val COLOR_CHANNEL_MAX = 255
+        private const val COLOR_RED_SHIFT = 16
+        private const val COLOR_GREEN_SHIFT = 8
+        private const val COLOR_ALPHA_SHIFT = 24
+        private const val COLOR_RGB_MASK = 0xFFFFFF
+        private const val SELECTION_MIX_RATIO = 0.30
+        private const val DARK_BG_LUMINANCE = 0.5
 
         private val EDITABLE_EXTENSIONS = setOf(
             "py", "java", "kt", "js", "ts", "jsx", "tsx", "html", "css", "json",
@@ -87,8 +111,8 @@ class EditorActivity : BaseHostActivity() {
         )
 
         private val UI_APP_SNIPPET = """
-from wumin.context import show_toast
-from wumin_ui import App, Button, State, Text, VStack
+from wumin.util.context import show_toast
+from wumin.ui import App, Button, State, Text, VStack
 
 
 app = App()
@@ -165,14 +189,14 @@ LazyTextList(
         """.trimIndent()
 
         private val UI_TOAST_SNIPPET = """
-from wumin.context import show_toast
+from wumin.util.context import show_toast
 
 show_toast("message")
         """.trimIndent()
 
         private val UI_DIALOG_SNIPPET = """
-from wumin.context import show_toast
-from wumin_ui import Button, confirm, show_floating
+from wumin.util.context import show_toast
+from wumin.ui import Button, confirm, show_floating
 
 
 Button(
@@ -221,9 +245,6 @@ app.on_back(lambda: print("[ui] back", flush=True))
             }
         })
 
-        // 打开文件
-        currentFilePath = intent.getStringExtra("file_path")
-
         initViews()
         initWebViewManager()
         setupDebugger()
@@ -236,8 +257,6 @@ app.on_back(lambda: print("[ui] back", flush=True))
         setupKeyboardDetection()
 
 
-        currentFilePath?.let { loadFile(it) }
-        checkDraft()
 
         // 侧边栏打开按钮
         findViewById<View>(R.id.btn_file).setOnClickListener {
@@ -356,24 +375,15 @@ app.on_back(lambda: print("[ui] back", flush=True))
     }
 
     private fun openFileInEditor(path: String) {
-        // 如果当前打开的就是该文件，无需重新加载
-        if (currentFilePath == path) {
+        if (documents.loaded && currentFilePath == path && displayedFilePath == path) {
             drawerLayout.closeDrawer(GravityCompat.START)
             return
         }
-        // 保存当前修改（如果有）
-        if (isContentModified) {
-            // 可选：提示保存
-            saveFile()
+        if (debuggerController.isDebugging || preparingDebug || debugLoad?.isActive == true) {
+            Toast.makeText(this, "请先结束调试", Toast.LENGTH_SHORT).show()
+            return
         }
-        currentFilePath = path
         loadFile(path)
-        // 通知 LSP 更新文档 URI
-        if (lspEnabled) {
-            webViewManager.updateLspDocumentUri("file://$path")
-        }
-        // 关闭侧边栏
-        drawerLayout.closeDrawer(GravityCompat.START)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -390,28 +400,13 @@ app.on_back(lambda: print("[ui] back", flush=True))
 
         webViewManager = EditorWebViewManager(
             webView = webView,
-            onEditorReadyCallback = {
-                syncEditorTheme()
-                applyEditorFontSize()
-                if (lspEnabled) {
-                    val docUri = currentFilePath?.let { "file://$it" }
-                    val pluginSettings = AppConfig.getLspPluginSettingsJson()
-                    webViewManager.enableLSP(AppConfig.lspServer, docUri, pluginSettings)
-                } else {
-                    webViewManager.disableLSP()
-                }
-                currentFilePath?.let { loadFile(it) }
-                // On first open there's no cursor — focus after content loads
-                webView.postDelayed({ webViewManager.focusEditor() }, 400)
-            },
+            onEditorReadyCallback = ::onEditorReady,
             onCursorChangedCallback = { line, column ->
                 findViewById<TextView>(R.id.tvCursorPos)?.text = "Ln $line, Col $column"
             },
             onDocChangedCallback = {
                 if (!::webViewManager.isInitialized) return@EditorWebViewManager
-                isContentModified = true
-                updateTitle()
-                findViewById<MaterialButton>(R.id.btn_code_save)?.isEnabled = true
+                if (!isContentModified) markModified(true)
             },
             onUndoRedoStateChangedCallback = { canUndo, canRedo ->
                 findViewById<MaterialButton>(R.id.btn_code_undo)?.isEnabled = canUndo
@@ -419,8 +414,18 @@ app.on_back(lambda: print("[ui] back", flush=True))
             }
         )
 
+        documents = EditorDocuments(
+            intent.getStringExtra("file_path"), webViewManager,
+            fileManager::readFile, fileManager::writeFile, ::confirmLargeSave
+        ) { path ->
+            clearDraft(path)
+            markModified(false)
+            gitIntegration?.refreshStatus()
+        }
+        findViewById<MaterialButton>(R.id.btn_code_save)?.isEnabled = false
+
         // WebView 渲染进程起不来时不会报错，只会一直白屏：超时后显示可操作的错误态。
-        webViewManager.startReadyWatchdog(4000L) { showEditorUnavailable() }
+        webViewManager.startReadyWatchdog { showEditorUnavailable() }
         updateTitle()
 
         webViewManager.setOnLspStatusChangedCallback { status ->
@@ -436,12 +441,28 @@ app.on_back(lambda: print("[ui] back", flush=True))
         }
     }
 
+    private fun onEditorReady() {
+        syncEditorTheme()
+        applyEditorFontSize()
+        if (lspEnabled) {
+            val docUri = currentFilePath?.let { "file://$it" }
+            val pluginSettings = AppConfig.getLspPluginSettingsJson()
+            webViewManager.enableLSP(AppConfig.lspServer, docUri, pluginSettings)
+        } else {
+            webViewManager.disableLSP()
+        }
+        currentFilePath?.let {
+            webViewManager.setReadOnly(true)
+            loadFile(it, reload = true)
+        }
+    }
+
     private fun initBottomSheet() {
         val bottomSheet = findViewById<FrameLayout>(R.id.bottomSheetContainer)
         val logEditorView = findViewById<LogEditorView>(R.id.log_view)
         val dragHandle = findViewById<View>(R.id.dragHandle)
         bottomSheetLogManager = BottomSheetLogManager(bottomSheet, logEditorView, dragHandle, this)
-        bottomSheetLogManager.onVisibilityChanged = { visible, heightPx ->
+        bottomSheetLogManager.onVisibilityChanged = { visible, _ ->
             // Hide symbol bars when panel is visible
             val symVisibility = if (visible) View.GONE else View.VISIBLE
             findViewById<View>(R.id.symbolBar1)?.visibility = symVisibility
@@ -498,7 +519,7 @@ app.on_back(lambda: print("[ui] back", flush=True))
     }
 
     private fun handleBackPress() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+        val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
                     drawerLayout.isDrawerOpen(GravityCompat.START) -> drawerLayout.closeDrawer(
@@ -506,11 +527,15 @@ app.on_back(lambda: print("[ui] back", flush=True))
                     )
 
                     bottomSheetLogManager.isShowing() -> bottomSheetLogManager.hide()
-                    isContentModified -> showSaveDialog()
-                    else -> finish()
+                    documents.busy || preparingDebug -> return
+                    !documents.loaded || debuggerController.isDebugging || debugLoad?.isActive == true -> finish()
+                    else -> documentAction {
+                        if (webViewManager.modified()) showSaveDialog() else finish()
+                    }
                 }
             }
-        })
+        }
+        onBackPressedDispatcher.addCallback(this, callback)
     }
 
     private fun showSaveDialog() {
@@ -525,7 +550,7 @@ app.on_back(lambda: print("[ui] back", flush=True))
 
     private fun discardChangesAndFinish() {
         discardingChanges = true
-        currentFilePath?.let { getDraftFile(it).delete() }
+        currentFilePath?.let { clearDraft(it) }
         isContentModified = false
         finish()
     }
@@ -542,7 +567,7 @@ app.on_back(lambda: print("[ui] back", flush=True))
         overlay.findViewById<View>(R.id.btn_editor_retry)?.setOnClickListener {
             overlay.visibility = View.GONE
             webViewManager.reloadEditor()
-            webViewManager.startReadyWatchdog(4000L) { showEditorUnavailable() }
+            webViewManager.startReadyWatchdog { showEditorUnavailable() }
         }
         overlay.findViewById<View>(R.id.btn_editor_plaintext)?.setOnClickListener {
             showPlainTextFallback()
@@ -566,9 +591,10 @@ app.on_back(lambda: print("[ui] back", flush=True))
             val text = TextView(this@EditorActivity).apply {
                 this.text = content
                 typeface = android.graphics.Typeface.MONOSPACE
-                textSize = 13f
+                textSize = FALLBACK_TEXT_SP
                 setTextIsSelectable(true)
-                setPadding(48, 48, 48, 48)
+                val padding = FALLBACK_PADDING_PX
+                setPadding(padding, padding, padding, padding)
             }
             val scroll = android.widget.ScrollView(this@EditorActivity).apply { addView(text) }
             AlertDialog.Builder(this@EditorActivity)
@@ -579,19 +605,70 @@ app.on_back(lambda: print("[ui] back", flush=True))
         }
     }
 
-    private fun loadFile(path: String) {
-        displayedFilePath = path
+    private fun documentAction(action: suspend EditorDocuments.() -> Unit) {
+        if (isFinishing || isDestroyed) return
+        if (preparingDebug || debuggerController.isDebugging || debugLoad?.isActive == true) return
         lifecycleScope.launch {
-            val result = fileManager.readFile(path)
-            if (result.isSuccess) {
-                webViewManager.setEditorContent(result.getOrNull() ?: "") {
-                    isContentModified = false
-                    updateTitle()
-                    findViewById<MaterialButton>(R.id.btn_code_save)?.isEnabled = false
-                }
-            } else {
-                Toast.makeText(this@EditorActivity, "读取文件失败", Toast.LENGTH_LONG).show()
+            try {
+                documents.perform(action)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: IOException) {
+                documentFailed(error)
+            } catch (error: SecurityException) {
+                documentFailed(error)
+            } catch (error: IllegalStateException) {
+                documentFailed(error)
             }
+        }
+    }
+
+    private suspend fun documentFailed(error: Exception) {
+        if (documents.loaded) markModified(readModifiedOr(fallback = true))
+        Toast.makeText(this, error.message ?: "文件操作失败", Toast.LENGTH_LONG).show()
+    }
+
+    private suspend fun readModifiedOr(fallback: Boolean): Boolean {
+        return try {
+            webViewManager.modified()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: IOException) {
+            android.util.Log.w("EditorActivity", "读取编辑器修改状态失败", error)
+            fallback
+        } catch (error: IllegalStateException) {
+            android.util.Log.w("EditorActivity", "编辑器已不可用", error)
+            fallback
+        }
+    }
+
+    private fun markModified(modified: Boolean) {
+        isContentModified = modified
+        // The bundled editor coalesces onDocChanged events for 250 ms.
+        dirtyRecheck?.cancel()
+        if (!modified) {
+            dirtyRecheck = lifecycleScope.launch {
+                delay(DIRTY_RECHECK_MS)
+                if (documents.busy || debuggerController.isDebugging) return@launch
+                val stillModified = readModifiedOr(fallback = false)
+                if (!documents.busy && !debuggerController.isDebugging && stillModified) markModified(true)
+            }
+        }
+        findViewById<MaterialButton>(R.id.btn_code_save)?.isEnabled = modified
+        updateTitle()
+    }
+
+    private fun loadFile(target: String, reload: Boolean = false) {
+        documentAction {
+            if (!open(target, reload || (loaded && displayedFilePath == null))) return@documentAction
+            displayedFilePath = target
+            webViewManager.setBreakpoints(debuggerController.getBreakpoints(target).toList())
+            webViewManager.setReadOnly(false)
+            markModified(false)
+            if (lspEnabled) webViewManager.updateLspDocumentUri("file://$target")
+            drawerLayout.closeDrawer(GravityCompat.START)
+            webViewManager.focusEditor()
+            checkDraft()
         }
     }
 
@@ -604,7 +681,7 @@ app.on_back(lambda: print("[ui] back", flush=True))
             } else if (node.isDirectory) {
                 // 目录已在适配器内部处理展开/折叠，这里不需要额外操作
             } else {
-                openFileInEditor(node.file!!.absolutePath)
+                node.file?.absolutePath?.let { openFileInEditor(it) }
             }
         }
         recyclerView.adapter = fileTreeAdapter
@@ -638,10 +715,10 @@ app.on_back(lambda: print("[ui] back", flush=True))
     }
 
     private fun loadFileTree() {
-        if (workspaceRoot == null) return
+        val workspace = workspaceRoot ?: return
         lifecycleScope.launch(Dispatchers.IO) {
-            val rootNodes = buildFileTreeWithGitStatus(workspaceRoot!!)
-            expandPathToCurrentFile(rootNodes, workspaceRoot!!)
+            val rootNodes = buildFileTreeWithGitStatus(workspace)
+            expandPathToCurrentFile(rootNodes, workspace)
             val statusMap = gitIntegration?.getFileStatusMap() ?: emptyMap()
             withContext(Dispatchers.Main) {
                 fileTreeAdapter.setRootNodes(rootNodes)
@@ -658,15 +735,12 @@ app.on_back(lambda: print("[ui] back", flush=True))
      */
     private fun expandPathToCurrentFile(nodes: List<FileTreeNode>, workspace: File) {
         val current = currentFilePath ?: return
-        val relative = runCatching {
-            File(current).relativeTo(workspace).path
-        }.getOrNull() ?: return
-        if (relative.startsWith("..")) return  // 当前文件不在工作区内
+        val relative = File(current).relativeToOrNull(workspace) ?: return
+        if (relative.startsWith("..")) return
 
         var level: List<FileTreeNode> = nodes
-        for (part in relative.split("/")) {
-            val node = level.firstOrNull { it.name == part } ?: return
-            if (!node.isDirectory) return  // 走到文件本身，结束
+        for (part in relative.path.split(File.separatorChar)) {
+            val node = level.firstOrNull { it.name == part && it.isDirectory } ?: return
             node.isExpanded = true
             level = node.children
         }
@@ -681,7 +755,7 @@ app.on_back(lambda: print("[ui] back", flush=True))
         val missingPaths =
             statusMap.filter { it.value.type == com.wumin.git.StatusType.MISSING }.keys
         // 3. 将缺失文件节点插入到 realTree 中
-        insertMissingNodes(realTree, missingPaths, root)
+        realTree.insertMissingFiles(missingPaths)
         return realTree
     }
 
@@ -721,115 +795,24 @@ app.on_back(lambda: print("[ui] back", flush=True))
         return listOf(node)
     }
 
-    // 将已删除文件节点插入到现有树中
-    private fun insertMissingNodes(
-        rootNodes: MutableList<FileTreeNode>,
-        missingPaths: Set<String>,
-        workspaceRoot: File
-    ) {
-        for (path in missingPaths) {
-            val parts = path.split("/")
-            val fileName = parts.last()
-            val parentRelativePath = parts.dropLast(1).joinToString("/")
-            if (parentRelativePath.isEmpty()) {
-                // 根级文件，直接添加到 rootNodes
-                val exists = rootNodes.any { it.name == fileName && it.isDeleted }
-                if (!exists) {
-                    rootNodes.add(FileTreeNode(
-                        file = null,
-                        name = fileName,
-                        isDirectory = false,
-                        relativePath = path,
-                        isDeleted = true
-                    ))
-                }
-            } else {
-                val parentNode = findNodeByRelativePath(rootNodes, parentRelativePath)
-                if (parentNode != null) {
-                    val exists = parentNode.children.any { it.name == fileName && it.isDeleted }
-                    if (!exists) {
-                        parentNode.addChild(FileTreeNode(
-                            file = null,
-                            name = fileName,
-                            isDirectory = false,
-                            relativePath = path,
-                            isDeleted = true
-                        ))
-                    }
-                }
-            }
-        }
-    }
+    private fun saveFile() = documentAction { save() }
 
-    // 根据相对路径查找节点（递归）
-    private fun findNodeByRelativePath(
-        nodes: List<FileTreeNode>,
-        relativePath: String
-    ): FileTreeNode? {
-        if (relativePath.isEmpty()) return nodes.firstOrNull()
-        val parts = relativePath.split("/")
-        var currentNodes = nodes
-        for (part in parts) {
-            val found = currentNodes.firstOrNull { it.name == part && it.isDirectory }
-            if (found == null) return null
-            if (part == parts.last()) return found
-            currentNodes = found.children
-        }
-        return null
-    }
-
-
-    private fun saveFile() {
-        webViewManager.getEditorContent { content ->
-            performSave(content, onSuccess = null)
-        }
-    }
-
-    private fun performSave(content: String, onSuccess: (() -> Unit)?) {
-        val targetPath = currentFilePath ?: run {
-            Toast.makeText(this, "保存失败：未指定文件路径", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (content.length > SAFE_CONTENT_SIZE) {
-            AlertDialog.Builder(this)
+    private suspend fun confirmLargeSave(content: String): Boolean {
+        if (content.length <= SAFE_CONTENT_SIZE) return true
+        return suspendCancellableCoroutine { continuation ->
+            val dialog = AlertDialog.Builder(this)
                 .setTitle("文件较大")
                 .setMessage("当前文件超过 1MB，保存过程可能稍慢，是否继续？")
-                .setPositiveButton("确定") { _, _ ->
-                    saveInBackground(content, targetPath, onSuccess)
-                }
+                .setPositiveButton("确定") { _, _ -> if (continuation.isActive) continuation.resume(true) }
                 .setNegativeButton("取消", null)
+                .setOnDismissListener { if (continuation.isActive) continuation.resume(false) }
                 .show()
-        } else {
-            saveInBackground(content, targetPath, onSuccess)
+            continuation.invokeOnCancellation { runOnUiThread { dialog.dismiss() } }
         }
     }
 
-    private fun saveInBackground(content: String, path: String, onSuccess: (() -> Unit)?) {
-        lifecycleScope.launch {
-            val result = fileManager.writeFile(path, content)
-            withContext(Dispatchers.Main) {
-                if (result.isSuccess) {
-                    isContentModified = false
-                    updateTitle()
-                    findViewById<MaterialButton>(R.id.btn_code_save)?.isEnabled = false
-                    getDraftFile(path).delete()
-                    onSuccess?.invoke()
-                    gitIntegration?.refreshStatus()  // 刷新Git状态
-                } else {
-                    Toast.makeText(
-                        this@EditorActivity,
-                        "保存失败: ${result.exceptionOrNull()?.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-    }
-
-    private fun saveFileAndFinish() {
-        webViewManager.getEditorContent { content ->
-            performSave(content) { finish() }
-        }
+    private fun saveFileAndFinish() = documentAction {
+        if (save()) finish()
     }
 
     private fun runCode() {
@@ -848,18 +831,14 @@ app.on_back(lambda: print("[ui] back", flush=True))
             Toast.makeText(this, "正在停止脚本…", Toast.LENGTH_SHORT).show()
             return
         }
-        webViewManager.getEditorContent { content ->
-            if (currentFilePath.isNullOrEmpty()) {
-                Toast.makeText(this, "请先保存文件再运行", Toast.LENGTH_SHORT).show()
-                return@getEditorContent
-            }
-            performSave(content) {
+        documentAction {
+            val target = path ?: return@documentAction
+            if (save()) {
                 bottomSheetLogManager.show()
-                coderNavigationImpl.runPythonFile(this, currentFilePath!!)
+                coderNavigationImpl.runPythonFile(this@EditorActivity, target)
             }
         }
     }
-
 
     private fun updateRunButtonState(running: Boolean) {
         val button = findViewById<MaterialButton>(R.id.btn_code_run) ?: return
@@ -871,23 +850,72 @@ app.on_back(lambda: print("[ui] back", flush=True))
     private fun updateTitle() {
         val fileName = currentFilePath?.let { File(it).name } ?: "未命名"
         supportActionBar?.title = "${if (isContentModified) "* " else ""}$fileName"
-        findViewById<TextView>(R.id.tvFileName)?.text = fileName
+        findViewById<TextView>(R.id.tvFileName)?.text = if (isContentModified) "* $fileName" else fileName
     }
 
     private fun syncEditorTheme() {
         val prefs = getSharedPreferences("editor_prefs", MODE_PRIVATE)
         val themeName = prefs.getString(PREF_EDITOR_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
-        webViewManager.setEditorTheme(resolveEditorTheme(themeName))
+        applyEditorTheme(themeName)
     }
 
-    private fun resolveEditorTheme(themeName: String): String {
-        if (themeName != THEME_SYSTEM) return themeName
-        return if (isNightMode()) "dark" else "light"
+    /** 固定主题走 CodeMirror 内置表；「跟随应用主题」按当前 Accent/Bg overlay 动态生成。 */
+    private fun applyEditorTheme(themeName: String) {
+        if (themeName == THEME_SYSTEM) {
+            webViewManager.setAppTheme(buildEditorPalette())
+        } else {
+            webViewManager.setEditorTheme(themeName)
+        }
     }
 
-    private fun isNightMode(): Boolean {
-        val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return nightMode == Configuration.UI_MODE_NIGHT_YES
+    private fun buildEditorPalette(): org.json.JSONObject {
+        val bg = resolveThemeColor("colorSurface", 0)
+        val fg = resolveThemeColor("colorOnSurface", 0)
+        val muted = resolveThemeColor("colorOnSurfaceVariant", 0)
+        val accent = resolveThemeColor("colorPrimary", 0)
+        val container = resolveThemeColor("colorSurfaceContainer", 0)
+        val containerHigh = resolveThemeColor("colorSurfaceContainerHigh", 0)
+        val outline = resolveThemeColor("colorOutlineVariant", 0)
+        val accentContainer = resolveThemeColor("colorPrimaryContainer", 0)
+        val onAccentContainer = resolveThemeColor("colorOnPrimaryContainer", 0)
+        val colors = org.json.JSONObject()
+            .put("bg", themeHex(bg))
+            .put("fg", themeHex(fg))
+            .put("muted", themeHex(muted))
+            .put("accent", themeHex(accent))
+            .put("container", themeHex(container))
+            .put("containerHigh", themeHex(containerHigh))
+            .put("outline", themeHex(outline))
+            .put("accentContainer", themeHex(accentContainer))
+            .put("onAccentContainer", themeHex(onAccentContainer))
+            .put("selection", themeHex(mixThemeColor(bg, accent, SELECTION_MIX_RATIO)))
+            .put("line", themeHex(container))
+        val darkBg = android.graphics.Color.luminance(bg) < DARK_BG_LUMINANCE
+        return org.json.JSONObject().put("dark", darkBg).put("colors", colors)
+    }
+
+    private fun resolveThemeColor(attrName: String, fallback: Int): Int {
+        val attrId = resources.getIdentifier(attrName, "attr", packageName)
+        if (attrId == 0) return fallback
+        val tv = android.util.TypedValue()
+        return if (theme.resolveAttribute(attrId, tv, true)) tv.data else fallback
+    }
+
+    private fun themeHex(color: Int): String =
+        String.format(java.util.Locale.US, "#%06X", color and COLOR_RGB_MASK)
+
+    private fun mixThemeColor(base: Int, overlay: Int, ratio: Double): Int {
+        val br = (base shr COLOR_RED_SHIFT) and COLOR_BYTE_MASK
+        val bg = (base shr COLOR_GREEN_SHIFT) and COLOR_BYTE_MASK
+        val bb = base and COLOR_BYTE_MASK
+        val or = (overlay shr COLOR_RED_SHIFT) and COLOR_BYTE_MASK
+        val og = (overlay shr COLOR_GREEN_SHIFT) and COLOR_BYTE_MASK
+        val ob = overlay and COLOR_BYTE_MASK
+        val r = Math.round(br + (or - br) * ratio).toInt().coerceIn(0, COLOR_CHANNEL_MAX)
+        val g = Math.round(bg + (og - bg) * ratio).toInt().coerceIn(0, COLOR_CHANNEL_MAX)
+        val b = Math.round(bb + (ob - bb) * ratio).toInt().coerceIn(0, COLOR_CHANNEL_MAX)
+        return (COLOR_BYTE_MASK shl COLOR_ALPHA_SHIFT) or
+            (r shl COLOR_RED_SHIFT) or (g shl COLOR_GREEN_SHIFT) or b
     }
 
     private fun hideKeyboard() {
@@ -1072,18 +1100,6 @@ app.on_back(lambda: print("[ui] back", flush=True))
                         webViewManager.setReadOnly(true)
                         webViewManager.setNestedScrollingEnabled(false)
                     }
-                    DapClient.State.TERMINATED -> {
-                        toolbar.visibility = View.GONE
-                        webViewManager.clearDebugLine()
-                        webViewManager.setReadOnly(false)
-                        webViewManager.setNestedScrollingEnabled(true)
-                        bottomSheetLogManager.hideDebugTabs()
-                        restoreOriginalFileAfterDebug()
-                    }
-                    DapClient.State.DISCONNECTED -> {
-                        // Transient disconnects during DAP connect retries; don't alter panel or read-only state.
-                        webViewManager.clearDebugLine()
-                    }
                     else -> {}
                 }
             }
@@ -1092,11 +1108,9 @@ app.on_back(lambda: print("[ui] back", flush=True))
         debuggerController.onStoppedAtLine = { line, filePath ->
             runOnUiThread {
                 if (line > 0) {
-                    if (filePath.isNotEmpty() && filePath != displayedFilePath) {
-                        // Debugger landed in a different file — load it with its breakpoints
-                        displayedFilePath = filePath
-                        val bps = debuggerController.getBreakpoints(filePath)
-                        webViewManager.loadDebugFile(filePath, line, bps.toList())
+                    if (filePath.isNotEmpty() &&
+                        (filePath != displayedFilePath || debugLoad?.isActive == true)) {
+                        showDebugFile(filePath, line)
                     } else {
                         webViewManager.highlightDebugLine(line)
                         webViewManager.gotoLine(line)
@@ -1124,9 +1138,15 @@ app.on_back(lambda: print("[ui] back", flush=True))
             }
         }
 
+        debuggerController.onBreakpointsChanged = {
+            displayedFilePath?.let { path ->
+                webViewManager.setBreakpoints(debuggerController.getBreakpoints(path).toList())
+            }
+        }
+
         // Wire breakpoint toggle from JS gutter clicks
         webViewManager.setOnToggleBreakpointCallback { line, enabled ->
-            val path = currentFilePath ?: return@setOnToggleBreakpointCallback
+            val path = displayedFilePath ?: return@setOnToggleBreakpointCallback
             if (enabled) debuggerController.addBreakpoint(path, line)
             else debuggerController.removeBreakpoint(path, line)
         }
@@ -1161,7 +1181,8 @@ app.on_back(lambda: print("[ui] back", flush=True))
             Toast.makeText(this, "请先保存文件再调试", Toast.LENGTH_SHORT).show()
             return
         }
-        webViewManager.setReadOnly(true)
+        if (preparingDebug || documents.busy || debuggerController.isDebugging) return
+        preparingDebug = true
 
         val rootView = findViewById<View>(android.R.id.content)
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -1170,15 +1191,16 @@ app.on_back(lambda: print("[ui] back", flush=True))
         val doStart = Runnable {
             if (!pending) return@Runnable
             pending = false
-            bottomSheetLogManager.showDebugTabs()
-            webViewManager.setNestedScrollingEnabled(false)
-            webViewManager.getEditorContent { content ->
-                performSave(content) {
-                    displayedFilePath = currentFilePath
-                    val bps = debuggerController.getBreakpoints(currentFilePath!!)
-                    webViewManager.setBreakpoints(bps.toList())
-                    debuggerController.startDebug(currentFilePath!!)
-                }
+            preparingDebug = false
+            documentAction {
+                val target = path ?: return@documentAction
+                if (!save()) return@documentAction
+                webViewManager.setReadOnly(true)
+                bottomSheetLogManager.showDebugTabs()
+                webViewManager.setNestedScrollingEnabled(false)
+                displayedFilePath = target
+                webViewManager.setBreakpoints(debuggerController.getBreakpoints(target).toList())
+                debuggerController.startDebug(target)
             }
         }
 
@@ -1209,25 +1231,41 @@ app.on_back(lambda: print("[ui] back", flush=True))
         rootView.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
     }
 
+    private fun showDebugFile(path: String, line: Int) {
+        debugLoad?.cancel()
+        displayedFilePath = path
+        debugLoad = lifecycleScope.launch {
+            val text = fileManager.readFile(path).getOrNull()
+            if (text == null || !webViewManager.replace(text, force = true)) {
+                displayedFilePath = null
+                Toast.makeText(this@EditorActivity, "调试文件加载失败", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            webViewManager.setBreakpoints(debuggerController.getBreakpoints(path).toList())
+            webViewManager.highlightDebugLine(line)
+            webViewManager.gotoLine(line)
+        }
+    }
+
     private fun restoreOriginalFileAfterDebug() {
         val original = currentFilePath ?: return
-        if (displayedFilePath != original) {
-            displayedFilePath = original
-            lifecycleScope.launch {
-                val result = fileManager.readFile(original)
-                if (result.isSuccess) {
-                    webViewManager.setEditorContent(result.getOrNull() ?: "") {
-                        isContentModified = false
-                        updateTitle()
-                        findViewById<MaterialButton>(R.id.btn_code_save)?.isEnabled = false
-                        // Restore breakpoints for the original file after content loads
-                        val bps = debuggerController.getBreakpoints(original)
-                        if (bps.isNotEmpty()) {
-                            webViewManager.setBreakpoints(bps.toList())
-                        }
-                    }
-                }
+        if (displayedFilePath == original && debugLoad?.isActive != true) {
+            webViewManager.setReadOnly(false)
+            return
+        }
+        debugLoad?.cancel()
+        debugLoad = lifecycleScope.launch {
+            val text = fileManager.readFile(original).getOrNull()
+            if (text == null || !webViewManager.replace(text, force = true)) {
+                displayedFilePath = null
+                documents.invalidate()
+                Toast.makeText(this@EditorActivity, "原文件加载失败，请重新打开", Toast.LENGTH_LONG).show()
+                return@launch
             }
+            displayedFilePath = original
+            markModified(false)
+            webViewManager.setBreakpoints(debuggerController.getBreakpoints(original).toList())
+            webViewManager.setReadOnly(false)
         }
     }
 
@@ -1249,24 +1287,17 @@ app.on_back(lambda: print("[ui] back", flush=True))
                 }
                 R.id.debug_popup_breakpoint -> {
                     webViewManager.getCurrentLine { line ->
-                        val path = currentFilePath
-                        if (path != null) {
-                            // Toggle: if breakpoint exists, remove; if not, add
-                            val bps = debuggerController.getBreakpoints(path)
-                            if (bps.contains(line)) {
-                                debuggerController.removeBreakpoint(path, line)
-                                webViewManager.setBreakpoints(debuggerController.getBreakpoints(path).toList())
-                            } else {
-                                debuggerController.addBreakpoint(path, line)
-                                webViewManager.setBreakpoints(debuggerController.getBreakpoints(path).toList())
-                            }
+                        val path = displayedFilePath ?: return@getCurrentLine
+                        if (line in debuggerController.getBreakpoints(path)) {
+                            debuggerController.removeBreakpoint(path, line)
+                        } else {
+                            debuggerController.addBreakpoint(path, line)
                         }
                     }
                     true
                 }
                 R.id.debug_popup_del_all_breakpoint -> {
-                    debuggerController.clearAllBreakpoints(currentFilePath)
-                    webViewManager.setBreakpoints(emptyList())
+                    displayedFilePath?.let { debuggerController.clearAllBreakpoints(it) }
                     Toast.makeText(this, "已清除所有断点", Toast.LENGTH_SHORT).show()
                     true
                 }
@@ -1288,11 +1319,117 @@ app.on_back(lambda: print("[ui] back", flush=True))
                 R.id.other_popup_search_python -> searchPackage("python")
                 R.id.other_popup_search_java -> searchPackage("java")
                 R.id.other_popup_build -> buildSingleFileApk()
+                R.id.other_popup_run_preview -> showRunPreviewChooser()
                 else -> {}
             }
             true
         }
         popup.show()
+    }
+
+    /** 「运行预览」统一入口：默认悬浮界面；可选虚拟屏（默认/自定义分辨率）。 */
+    @Suppress("TooGenericExceptionCaught")
+    private fun showRunPreviewChooser() {
+        val items = arrayOf(
+            "悬浮界面（默认，可拖动·可弹窗·可输入）",
+            "虚拟屏 1080×1920@420",
+            "虚拟屏（自定义宽高 DPI）…",
+        )
+        AlertDialog.Builder(this)
+            .setTitle("运行预览")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> openVirtualUiPreview("float")
+                    1 -> openVirtualUiPreview("virtual")
+                    else -> showCustomVirtualDialog()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun showCustomVirtualDialog() {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        box.setPadding(pad, pad, pad, 0)
+        fun field(hint: String, value: String): EditText {
+            val e = EditText(this)
+            e.hint = hint
+            e.setText(value)
+            e.inputType = InputType.TYPE_CLASS_NUMBER
+            box.addView(e)
+            return e
+        }
+        val widthField = field("宽（320-2048）", "1080")
+        val heightField = field("高（320-4096）", "1920")
+        val dpiField = field("DPI（120-640）", "420")
+        AlertDialog.Builder(this)
+            .setTitle("虚拟屏分辨率")
+            .setView(box)
+            .setPositiveButton("运行") { _, _ ->
+                val w = widthField.text.toString().trim().toIntOrNull()
+                val h = heightField.text.toString().trim().toIntOrNull()
+                val d = dpiField.text.toString().trim().toIntOrNull()
+                if (w == null || h == null || d == null) {
+                    Toast.makeText(this, "请输入整数", Toast.LENGTH_SHORT).show()
+                } else {
+                    openVirtualUiPreview("virtual", w, h, d)
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /**
+     * 统一运行预览：mode=float 走对话框主题悬浮 Activity（默认交互入口）；
+     * mode=virtual 走独立的 :ui_virtual 进程（VirtualDisplay + Presentation + 悬浮预览），
+     * 可传宽高/DPI 自定义分辨率（0 = 默认 1080×1920@420）。实现走 core-api 的 VirtualUiDebug。
+     */
+    @Suppress("TooGenericExceptionCaught") // UI 边界：任何启动失败都转成 Toast，不能让编辑器崩
+    private fun openVirtualUiPreview(mode: String, width: Int = 0, height: Int = 0, dpi: Int = 0) {
+        val path = currentFilePath ?: run {
+            Toast.makeText(this, "没有打开的文件", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!path.endsWith(".ui.py")) {
+            Toast.makeText(this, "UI 调试只支持 .ui.py 界面脚本", Toast.LENGTH_SHORT).show()
+            return
+        }
+        documentAction {
+            if (!save()) return@documentAction
+            val api = ServiceRegistry.INSTANCE.getOrNull(com.wumin.core.VirtualUiDebug::class.java)
+            if (api == null) {
+                Toast.makeText(this@EditorActivity, "当前构建不提供 UI 调试", Toast.LENGTH_SHORT).show()
+                return@documentAction
+            }
+            val launching = if (mode == "float") "正在启动悬浮界面…" else "正在启动虚拟屏预览…"
+            Toast.makeText(this@EditorActivity, launching, Toast.LENGTH_SHORT).show()
+            val message = withContext(Dispatchers.IO) {
+                try {
+                    val result = org.json.JSONObject(
+                        api.start(this@EditorActivity, path, false, mode, width, height, dpi),
+                    )
+                    if (result.optBoolean("ok", false)) {
+                        val session = result.optJSONObject("session")
+                        val sessionMode = session?.optString("mode", mode) ?: mode
+                        if (sessionMode == "float") {
+                            "悬浮界面已启动（拖标题移动，─/＋ 或右下角 ◢ 缩放，✕ 关闭；可直接打字/弹窗）"
+                        } else if (session != null && session.optBoolean("previewShowing", false)) {
+                            "虚拟屏预览已启动（可拖动标题移动，点 — 最小化，✕ 关闭）"
+                        } else {
+                            "虚拟屏已运行（预览未显示：缺悬浮窗权限；View 树/截图/MCP 仍可用）"
+                        }
+                    } else {
+                        "启动失败：" + result.optString("error", "未知错误")
+                    }
+                } catch (t: Throwable) {
+                    "启动失败：" + (t.message ?: t.javaClass.simpleName)
+                }
+            }
+            Toast.makeText(this@EditorActivity, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     /**
@@ -1312,7 +1449,8 @@ app.on_back(lambda: print("[ui] back", flush=True))
         }
         // ServiceRegistry 是 Java enum，取不到时用 getOrNull 而不是让它抛异常
         val nav = com.wumin.core.ServiceRegistry.INSTANCE.getOrNull(
-            com.wumin.core.ApkBuildNavigation::class.java)
+            com.wumin.core.ApkBuildNavigation::class.java
+        )
         if (nav == null) {
             Toast.makeText(this, "打包入口未就绪", Toast.LENGTH_SHORT).show()
             return
@@ -1386,7 +1524,7 @@ app.on_back(lambda: print("[ui] back", flush=True))
                 ) { dialog, which ->
                     val theme = options[which]
                     prefs.edit().putString(PREF_EDITOR_THEME, theme).apply()
-                    webViewManager.setEditorTheme(resolveEditorTheme(theme))
+                    applyEditorTheme(theme)
                     dialog.dismiss()
                 }
                 .setNegativeButton("取消", null)
@@ -1400,32 +1538,30 @@ app.on_back(lambda: print("[ui] back", flush=True))
             Toast.makeText(this, "没有打开的文件", Toast.LENGTH_SHORT).show()
             return
         }
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch {
             val file = File(path)
-            val fileSize = if (file.exists()) file.length() else 0L
+            val fileSize = withContext(Dispatchers.IO) { file.length() }
             val sizeStr = when {
                 fileSize < 1024 -> "${fileSize} B"
                 fileSize < 1024 * 1024 -> "${fileSize / 1024} KB"
                 else -> "${"%.1f".format(fileSize.toDouble() / (1024 * 1024))} MB"
             }
-            withContext(Dispatchers.Main) {
-                webViewManager.getEditorContent { content ->
-                    val charCount = content.length
-                    val lineCount = content.lines().size
-                    // Count non-whitespace runs as approximate "words"
-                    val wordCount = content.split(Regex("\\s+")).filter { it.isNotEmpty() }.size
-                    val msg = "文件: ${file.name}\n" +
-                            "大小: $sizeStr\n" +
-                            "字符: $charCount\n" +
-                            "单词: $wordCount\n" +
-                            "行数: $lineCount"
-                    AlertDialog.Builder(this@EditorActivity)
-                        .setTitle("文件信息")
-                        .setMessage(msg)
-                        .setPositiveButton("确定", null)
-                        .show()
-                }
+            val stats = webViewManager.documentStats()
+            if (path != currentFilePath) return@launch
+            if (stats == null) {
+                Toast.makeText(this@EditorActivity, "读取文件信息失败", Toast.LENGTH_SHORT).show()
+                return@launch
             }
+            val msg = "文件: ${file.name}\n" +
+                    "大小: $sizeStr\n" +
+                    "字符: ${stats.chars}\n" +
+                    "单词: ${stats.words}\n" +
+                    "行数: ${stats.lines}"
+            AlertDialog.Builder(this@EditorActivity)
+                .setTitle("文件信息")
+                .setMessage(msg)
+                .setPositiveButton("确定", null)
+                .show()
         }
     }
 
@@ -1544,7 +1680,8 @@ app.on_back(lambda: print("[ui] back", flush=True))
 
     override fun onPause() {
         super.onPause()
-        if (!discardingChanges && isContentModified && currentFilePath != null) {
+        if (isFinishing || discardingChanges || !documents.loaded) return
+        if (!debuggerController.isDebugging && displayedFilePath == currentFilePath) {
             saveDraft()
         }
     }
@@ -1556,51 +1693,68 @@ app.on_back(lambda: print("[ui] back", flush=True))
         }
     }
 
+    private fun clearDraft(path: String) {
+        draftGeneration++
+        pendingDraft?.cancel()
+        getDraftFile(path).delete()
+    }
+
     private fun saveDraft() {
         val path = currentFilePath ?: return
-        webViewManager.getEditorContent { content ->
-            lifecycleScope.launch(Dispatchers.IO) {
+        val generation = ++draftGeneration
+        pendingDraft?.cancel()
+        pendingDraft = lifecycleScope.launch {
+            try {
+                val content = webViewManager.draftContent() ?: return@launch
+                if (generation != draftGeneration || path != currentFilePath) return@launch
+                var temp: File? = null
                 try {
-                    val draftFile = getDraftFile(path)
-                    draftFile.writeText(content, Charsets.UTF_8)
-                } catch (_: Exception) {}
+                    withContext(Dispatchers.IO) {
+                        val file = File.createTempFile("editor_draft_", ".tmp", cacheDir)
+                        temp = file
+                        file.writeText(content, Charsets.UTF_8)
+                    }
+                    if (generation == draftGeneration && path == currentFilePath) {
+                        if (temp?.renameTo(getDraftFile(path)) != true) throw java.io.IOException("草稿写入失败")
+                    }
+                } finally {
+                    temp?.delete()
+                }
+            } catch (error: java.io.IOException) {
+                android.util.Log.w("EditorActivity", "无法保存编辑草稿", error)
             }
         }
     }
 
     private fun checkDraft() {
         val path = currentFilePath ?: return
+        val generation = draftGeneration
         if (isShowingDraftDialog) return
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch {
             val draftFile = getDraftFile(path)
-            if (!draftFile.exists() || draftFile.length() == 0L) return@launch
-            val draftTime = draftFile.lastModified()
-            val srcTime = File(path).lastModified()
-            if (draftTime <= srcTime) return@launch
-            withContext(Dispatchers.Main) {
-                if (isShowingDraftDialog) return@withContext
-                isShowingDraftDialog = true
-                AlertDialog.Builder(this@EditorActivity)
-                    .setTitle("恢复未保存内容")
-                    .setMessage("检测到上次编辑的草稿。是否恢复？")
-                    .setPositiveButton("恢复") { _, _ ->
-                        isShowingDraftDialog = false
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            val content = draftFile.readText(Charsets.UTF_8)
-                            withContext(Dispatchers.Main) {
-                                webViewManager.setEditorContent(content)
-                                isContentModified = true
-                                updateTitle()
-                            }
+            val available = withContext(Dispatchers.IO) {
+                draftFile.isFile && draftFile.lastModified() > File(path).lastModified()
+            }
+            if (!available || generation != draftGeneration || path != currentFilePath) return@launch
+            if (documents.busy || isShowingDraftDialog || isFinishing) return@launch
+            isShowingDraftDialog = true
+            AlertDialog.Builder(this@EditorActivity)
+                .setTitle("恢复未保存内容")
+                .setMessage("检测到上次编辑的草稿。是否恢复？")
+                .setPositiveButton("恢复") { _, _ ->
+                    documentAction {
+                        if (generation != draftGeneration || currentFilePath != path) return@documentAction
+                        val content = fileManager.readFile(draftFile.path).getOrThrow()
+                        if (webViewManager.replace(content, force = false, draft = true)) {
+                            markModified(true)
+                        } else {
+                            Toast.makeText(this@EditorActivity, "内容已变化，未覆盖当前编辑", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    .setNegativeButton("丢弃") { _, _ ->
-                        isShowingDraftDialog = false
-                        draftFile.delete()
-                    }
-                    .setOnDismissListener { isShowingDraftDialog = false }
-                    .show()
-            }
+                }
+                .setNegativeButton("丢弃") { _, _ -> clearDraft(path) }
+                .setOnDismissListener { isShowingDraftDialog = false }
+                .show()
         }
     }
 
@@ -1610,14 +1764,12 @@ app.on_back(lambda: print("[ui] back", flush=True))
     }
 
     override fun onDestroy() {
-        if (::debuggerController.isInitialized) debuggerController.release()
+        if (::debuggerController.isInitialized) {
+            debuggerController.release()
+        }
         webViewManager.onDestroy()
         gitIntegration?.close()
         coderNavigationImpl.destroy()
-        cacheDir.listFiles()?.forEach {
-            val name = it.name
-            if (name.startsWith("temp_") || name.startsWith("editor_content_")) it.delete()
-        }
         super.onDestroy()
     }
 }

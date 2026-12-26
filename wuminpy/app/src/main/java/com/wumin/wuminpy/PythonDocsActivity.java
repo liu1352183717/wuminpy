@@ -8,6 +8,7 @@ import android.view.Window;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 
 public class PythonDocsActivity extends com.wumin.core.ui.BaseHostActivity {
 
@@ -26,8 +27,13 @@ public class PythonDocsActivity extends com.wumin.core.ui.BaseHostActivity {
         }
         binding = ActivityPythonDocsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        applyPageChrome();
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_title)).setText("Python 文档");
+        ((TextView) findViewById(com.wumin.core.ui.R.id.tv_page_subtitle))
+                .setText("Python 语言与标准库参考");
+        findViewById(com.wumin.core.ui.R.id.btn_page_back).setOnClickListener(v -> finish());
+
         webView = binding.webView;
         webView.setWebViewClient(new WebViewClient());
 

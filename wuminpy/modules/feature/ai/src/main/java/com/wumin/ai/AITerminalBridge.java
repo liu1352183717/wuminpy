@@ -2,7 +2,6 @@ package com.wumin.ai;
 
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import com.wumin.logger.AppLog;
 
 import com.wumin.core.AppContext;
@@ -95,20 +94,10 @@ public class AITerminalBridge {
             });
             readerThread.start();
 
-            // 等待进程结束或超时（Process.waitFor(long,TimeUnit)/destroyForcibly 需 API 26，minSdk 24 做版本守卫）
-            boolean finished;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                finished = process.waitFor(timeout, TimeUnit.MILLISECONDS);
-            } else {
-                process.waitFor();
-                finished = true;
-            }
+            // 等待进程结束或超时
+            boolean finished = process.waitFor(timeout, TimeUnit.MILLISECONDS);
             if (!finished) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    process.destroyForcibly();
-                } else {
-                    process.destroy();
-                }
+                process.destroyForcibly();
                 readerThread.join(1000);
                 synchronized (output) {
                     output.append("\n⚠️ 命令超时 (").append(timeout).append("ms)，已强制终止");
@@ -168,7 +157,6 @@ public class AITerminalBridge {
                 return "OK";
             }
 
-            // ── 通道 2: 跨进程 Broadcast ─────���────────────────────
             Intent intent = new Intent(ACTION_TERMINAL_COMMAND);
             intent.setPackage(ctx.getPackageName());
             intent.putExtra("command", displayCmd);

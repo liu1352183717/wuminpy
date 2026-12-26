@@ -24,7 +24,7 @@
         "com.wumin.core.UiUtils"
       ]
     },
-    "wumin_ui": {
+    "wumin.ui": {
       "type": "ui",
       "scope": "common_ui",
       "description": "Python UI framework built on the Java-Python bridge",
@@ -43,31 +43,10 @@
         "com.wumin.core.AppContext"
       ]
     },
-    "wumin_ui2": {
-      "type": "ui",
-      "scope": "common_ui",
-      "description": "Independent declarative native UI renderer",
-      "always_include": true,
-      "depends": [
-        "wumin"
-      ],
-      "subpackages": [],
-      "java_modules": [
-        "python-bridge",
-        "runtime-shared"
-      ],
-      "template_java_classes": [
-        "com.wumin.ui2.PythonUI2Activity",
-        "com.wumin.ui2.PythonUI2Renderer",
-        "com.wumin.ui2.PythonUI2EventSink",
-        "com.wumin.ui2.PythonUI2Control",
-        "com.wumin.ui2.PythonUI2ControlRegistry"
-      ]
-    },
-    "wumin_ai": {
+    "wumin.ai": {
       "type": "bridge",
       "scope": "host_only",
-      "packaging_error": "wumin_ai is host-only and cannot be packaged into standalone APK.",
+      "packaging_error": "wumin.ai is host-only and cannot be packaged into standalone APK.",
       "description": "AI agent framework: LLM clients, MCP protocol, tools, skills",
       "always_include": false,
       "depends": [
@@ -83,9 +62,9 @@
         "python"
       ],
       "template_java_classes": [],
-      "note": "Java classes (AIAgentBridge, etc.) are NOT in template. Scripts using wumin_ai must run in the main app."
+      "note": "Java classes (AIAgentBridge, etc.) are NOT in template. Scripts using wumin.ai must run in the main app."
     },
-    "wumin_auto": {
+    "wumin.auto": {
       "type": "bridge",
       "scope": "template_optional",
       "template_feature": "accessibility",
@@ -102,35 +81,35 @@
         "python-bridge",
         "runtime-shared"
       ],
-      "note": "The single standalone template already contains the Java accessibility operation runtime. This Python package is copied only when scripts import or require wumin_auto."
+      "note": "The single standalone template already contains the Java accessibility operation runtime. This Python package is copied only when scripts import or require wumin.auto."
     },
-    "wumin_auto.inspector": {
+    "wumin.auto.inspector": {
       "type": "bridge",
       "scope": "host_only",
-      "packaging_error": "wumin_auto.inspector is host-only and cannot be packaged into standalone APK. Use wumin_auto operation APIs for packaged apps.",
+      "packaging_error": "wumin.auto.inspector is host-only and cannot be packaged into standalone APK. Use wumin.auto operation APIs for packaged apps.",
       "description": "Legacy host-only accessibility node inspector entry",
       "always_include": false,
       "depends": [
-        "wumin_auto"
+        "wumin.auto"
       ],
       "java_modules": [
         "auto-inspector"
       ]
     },
-    "wumin_auto_inspector": {
+    "wumin.auto_inspector": {
       "type": "bridge",
       "scope": "host_only",
-      "packaging_error": "wumin_auto_inspector is host-only and cannot be packaged into standalone APK. Use wumin_auto operation APIs for packaged apps.",
+      "packaging_error": "wumin.auto_inspector is host-only and cannot be packaged into standalone APK. Use wumin.auto operation APIs for packaged apps.",
       "description": "Host-only accessibility floating node inspector",
       "always_include": false,
       "depends": [
-        "wumin_auto"
+        "wumin.auto"
       ],
       "java_modules": [
         "auto-inspector"
       ]
     },
-    "wumin_plugin": {
+    "wumin.plugin": {
       "type": "bridge",
       "scope": "template_optional",
       "template_feature": "plugin",
@@ -149,7 +128,7 @@
         "runtime-shared",
         "python-bridge"
       ],
-      "note": "The single standalone template already contains plugin-runtime and a lightweight PythonPluginBridge. This Python package is copied only when scripts import or require wumin_plugin. Packaged APKs can bundle apk_local plugins under assets/plugins."
+      "note": "The single standalone template already contains plugin-runtime and a lightweight PythonPluginBridge. This Python package is copied only when scripts import or require wumin.plugin. Packaged APKs can bundle apk_local plugins under assets/plugins."
     }
   },
   "obfuscation_note": "standalone-template builds its own DEX without obfuscation. The main app can be obfuscated; packaged APKs are unaffected. See app/proguard-rules.pro for keep rules.",

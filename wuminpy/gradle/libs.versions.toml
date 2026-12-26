@@ -27,6 +27,7 @@ lifecycleService = "2.10.0"
 coreAnimation = "1.0.0"
 uiGraphics = "1.10.5"
 coreVersion = "1.17.0"
+shizuku = "13.1.5"
 
 
 [libraries]
@@ -69,6 +70,8 @@ androidx-lifecycle-service = { group = "androidx.lifecycle", name = "lifecycle-s
 androidx-core-animation = { group = "androidx.core", name = "core-animation", version.ref = "coreAnimation" }
 androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "uiGraphics" }
 core = { group = "androidx.core", name = "core", version.ref = "coreVersion" }
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -4,7 +4,7 @@ import csv
 import io
 import json
 
-from wumin import files
+from wumin.util import files
 
 
 def main():

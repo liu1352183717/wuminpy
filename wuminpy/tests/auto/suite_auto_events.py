@@ -18,8 +18,8 @@ def check(name, fn):
 hits = {"click": 0, "scroll": 0, "window": 0}
 
 try:
-    import wumin_auto as auto
-    from wumin_auto import events
+    import wumin.auto as auto
+    from wumin.auto import events
 
     check("service.ready", lambda: auto.is_service_ready())
     check("waitFor", lambda: auto.waitFor(2000) is True)

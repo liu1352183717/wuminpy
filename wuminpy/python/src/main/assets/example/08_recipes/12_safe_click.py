@@ -2,7 +2,7 @@
 """配方：安全点击——包名白名单 + 危险词黑名单 + 点击前二次确认。"""
 import time
 
-import wumin_auto as auto
+import wumin.auto as auto
 
 ALLOW_PACKAGES = {
     "com.wumin.wuminpy",

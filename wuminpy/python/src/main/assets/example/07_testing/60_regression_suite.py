@@ -26,29 +26,29 @@ def _wumin():
 
 @check("android package")
 def _android():
-    from wumin import android
+    from wumin.util import android
     return bool(android.package_name())
 
 
 @check("files path")
 def _files():
-    from wumin import files
+    from wumin.util import files
     return files.path("examples", "x.txt").endswith("x.txt")
 
 
 @check("ui import")
 def _ui():
-    return importlib.import_module("wumin_ui") is not None
+    return importlib.import_module("wumin.ui") is not None
 
 
 @check("auto import")
 def _auto():
-    return importlib.import_module("wumin_auto") is not None
+    return importlib.import_module("wumin.auto") is not None
 
 
 @check("plugin import")
 def _plugin():
-    return importlib.import_module("wumin_plugin") is not None
+    return importlib.import_module("wumin.plugin") is not None
 
 
 def main():

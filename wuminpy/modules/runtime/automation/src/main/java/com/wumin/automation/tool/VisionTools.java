@@ -3,6 +3,7 @@ package com.wumin.automation.tool;
 import android.content.Context;
 
 import org.json.JSONObject;
+import java.util.Locale;
 
 /** B 阶段第三批（前半）：视觉 / OCR / 模型类工具。 */
 final class VisionTools {
@@ -28,7 +29,7 @@ final class VisionTools {
             }
 
             @Override public JSONObject execute(Context context, JSONObject a) throws Exception {
-                if (a.optString("model", "").toLowerCase().endsWith(".pt")) {
+                if (a.optString("model", "").toLowerCase(Locale.ROOT).endsWith(".pt")) {
                     return AgentVisionRuntime.ptDetect(context, a);
                 }
                 return AgentVisionRuntime.visionDetect(context, a);
