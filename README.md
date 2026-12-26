@@ -2,9 +2,8 @@
 
 在 Android 上直接写 Python。
 
-内置 CPython 3.14 运行时、终端模拟器、代码编辑器，以及一套声明式 Python UI
-（`wumin.ui` / `wumin_ui2`）——写几行 Python 就能在手机上跑出界面，
-也能把脚本打包成独立 APK。
+内置 CPython 3.14 运行时、终端模拟器、代码编辑器、调试与自动化工具，以及统一的声明式 Python UI
+`wumin.ui`。写几行 Python 就能在手机上跑出界面，也能把脚本打包成独立 APK。
 
 - 源码版本 [3.0.0](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
 - **系统要求**：Android 8.0（API 26）及以上，**仅 arm64-v8a**
@@ -27,10 +26,10 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 ## 能做什么
 
 - **直接跑 Python**：交互式解释器、脚本文件、标准库齐全，可 pip 装纯 Python 包。
-- **写界面**：`wumin.ui` / `wumin_ui2` 是声明式 UI，`Button`、`VStack`、`Slider`
-  这些控件用 Python 直接描述，改一行代码就能看到界面变化。
-- **终端与编辑器**：内置 merminal（真 PTY，带 coreutils）和代码编辑器，支持语法高亮。
-- **无障碍自动化**：基于 Android 无障碍服务做点击、滑动、找控件，写自动化脚本。
+- **写界面**：统一的 `wumin.ui` 提供主题令牌、Material 控件、Lazy 布局、导航、转场、XML include/merge 和页面状态恢复。
+- **终端与编辑器**：内置 merminal（真 PTY，带 coreutils）、代码编辑器、LSP 补全与 DAP 断点调试；支持 Shizuku 终端命令代理。
+- **自动化与 MCP**：通过无障碍服务做点击、滑动、找控件；内置 MCP 工具供 AI/自动化客户端调用，支持 Agent 工具和悬浮/虚拟屏 UI 调试。
+- **调试与资源观测**：编辑器、MCP 可共享调试会话与断点；`runtime_get_resources` 可查看任务运行中及结束清理后的资源计数。
 - **打包成 APK**：把脚本和运行时一起打成独立的 APK 发给别人。
 - **插件**：宿主支持插件扩展（`wuminpy/plugins/` 有样例）。
 
@@ -54,17 +53,19 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 
 ## 仓库说明（请先读这一段）
 
-本仓以「**应用层源码 + 框架编译产物**」的方式发行，不是全量源码仓：
+本仓公开**应用层与 Python 框架源码**；低层原生桥接实现以预编译二进制提供：
 
 | 部分 | 形态 | 位置 |
 | --- | --- | --- |
 | 应用层：宿主、编辑器、终端、AI、自动化、插件 SDK、示例 | **源码** | `wuminpy/app`、`wuminpy/modules`、`wuminpy/plugins` 等 |
-| Python 框架包（`wumin`、`wumin.ui`、`wumin_ui2`、`wumin.auto` …） | **字节码**（`.pyc`） | `wuminpy/python/prebuilt/framework/` |
-| 桥接层（`libwuminpy.so`、`libmerminal.so`、`assets/bin/*`） | **预编译二进制** | `wuminpy/python/src/main/jniLibs/`、`wuminpy/modules/feature/merminal/prebuilt/assets/` |
+| Python 框架包（`wumin`、`wumin.ui`、`wumin.auto`、`wumin.ai` …） | **源码** | `wuminpy/python/src/main/assets/python/` |
+| 桥接 Java 封装与插件 SDK | **源码** | `wuminpy/modules/bridge/` |
+| 原生桥接（`libwuminpy.so`、`libmerminal.so`、`assets/bin/*` 等） | **预编译二进制** | `wuminpy/python/src/main/jniLibs/`、`wuminpy/modules/feature/merminal/prebuilt/assets/` |
 | CPython 运行时（约 108 MB / 6400+ 文件） | **Release 附件** | 用 `wuminpy/tools/fetch_prefix.py` 拉取到 `prefix/` |
 
-也就是说：可以直接使用、可以读改应用层与示例、可以照着插件 SDK 写插件；
-但**框架实现与桥接层 C/C++ 不以源码形式提供**，无法从本仓还原。
+也就是说：可以直接阅读、修改应用层、Python 框架和示例，按插件 SDK 写插件；
+`wumin.bridge` / `wumin.proxy` / `wumin.jtypes` / `wumin.runtime` 等 Cython/C++ 底层实现
+不在此公开仓提供源码，使用随包预编译 `libwuminpy.so`。若修改底层原生桥接，需要对应的私有原生源码与工具链。
 
 ## 从源码构建
 
@@ -105,18 +106,18 @@ cd wuminpy
 
 ```bash
 cd wuminpy
-./gradlew checkNoHardcodedColors checkRuntimeModularization checkPageShell :app:testDebugUnitTest
+./gradlew check
 python tools/quality_gate.py
 ```
 
 `quality_gate.py` 会额外校验：模块依赖边界、standalone 模板里的 `.so`
 与 `jniLibs` 是否逐字节一致、随包二进制是否被剥掉符号等。
 
-### 5. 说明：框架默认用预编译产物
+### 5. 说明：Python 框架采用源码分发
 
-Gradle 默认从 `wuminpy/python/prebuilt/framework/` 取字节码，所以公开树可以直接构建。
-`-Ppython.framework=source` 会改成从 `python/src/main/assets/python/` 取源码——
-该目录**只有内部开发仓才有**，公开树里是空的。
+`python/src/main/assets/python/` 下的框架源码直接进入 APK；只有底层桥接模块编译在 `libwuminpy.so` 中。
+公开仓已包含构建所需的原生库，无需重新编译 native 即可构建普通 Debug/Release 包。
+修改普通 Python 源码后需提升 `app/build.gradle.kts` 的 `ASSET_BUNDLE_VERSION`。
 
 ## 目录结构
 
@@ -126,10 +127,10 @@ pydroid/
 │   ├── app/                  ← 宿主 App（Activity、主题、更新检查…）
 │   ├── modules/              ← 业务模块：api / base / bridge / runtime / feature
 │   │   └── feature/merminal/ ← 终端；prebuilt/assets 里是二进制运行时
-│   ├── python/               ← 桥接模块
-│   │   ├── prebuilt/framework/   ← 框架字节码（.pyc）
-│   │   ├── src/main/jniLibs/     ← libwuminpy.so
-│   │   └── src/main/assets/bin/  ← python3 等预编译工具
+│   ├── python/               ← Python 框架与原生桥接
+│   │   ├── src/main/assets/python/  ← wumin.* 全部 Python 源码、示例与技能
+│   │   ├── src/main/jniLibs/        ← 预编译 libwuminpy.so
+│   │   └── src/main/assets/bin/     ← python3 等预编译工具
 │   ├── standalone-template/  ← 打包 APK 用的模板工程
 │   ├── plugins/              ← 内置插件样例
 │   ├── tests/ tools/ scripts/

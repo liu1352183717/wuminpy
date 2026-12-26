@@ -2,9 +2,9 @@
 
 Write Python directly on Android.
 
-Bundled CPython 3.14 runtime, a terminal emulator, a code editor, and a declarative
-Python UI toolkit (`wumin.ui` / `wumin_ui2`) — a few lines of Python give you a real UI
-on the phone, and scripts can be packaged into standalone APKs.
+Bundled CPython 3.14 runtime, a terminal emulator, a code editor, debugging and automation
+tools, and the unified declarative Python UI toolkit `wumin.ui` — a few lines of Python give
+you a real UI on the phone, and scripts can be packaged into standalone APKs.
 
 - Source version [3.0.0](wuminpy/app/build.gradle.kts) · Package `com.wumin.wuminpy`
 - **Requirements**: Android 8.0 (API 26)+, **arm64-v8a only**
@@ -19,21 +19,22 @@ on the phone, and scripts can be packaged into standalone APKs.
 | GitHub | <https://github.com/liu1352183717/wuminpy/releases/latest> |
 | Gitee (China) | <https://gitee.com/liu1352183717/wuminpy/releases/latest> |
 
-Every release ships two assets:
-
-- `app-release.apk` — install it and you are done, nothing else is needed.
-- `prefix-python3.14-arm64-v8a.zip` — the CPython runtime, **only needed when building from source**.
+Every release ships `app-release.apk` — install it and you are done, nothing else is needed.
+The CPython runtime (`prefix-python3.14-arm64-v8a.zip`) is attached only when the runtime
+changes (currently the `v2.6.4` release) and is needed only when building from source.
 
 ## What it does
 
 - **Run Python directly**: interactive interpreter, script files, full standard library,
   `pip` works for pure-Python packages.
-- **Build UIs**: `wumin.ui` / `wumin_ui2` are declarative — `Button`, `VStack`, `Slider`
-  and friends are described in Python, one edit and the screen updates.
-- **Terminal and editor**: merminal (a real PTY with coreutils) and a code editor with
-  syntax highlighting.
-- **Accessibility automation**: tap, swipe and find widgets through the Android
-  accessibility service — automation scripts in plain Python.
+- **Build UIs**: the unified `wumin.ui` provides theme tokens, Material controls, lazy layouts,
+  navigation, transitions, XML include/merge and page-state restoration.
+- **Terminal and editor**: merminal (a real PTY with coreutils), a code editor, LSP completion
+  and DAP breakpoint debugging, plus Shizuku-backed terminal command delegation.
+- **Automation and MCP**: tap, swipe and find widgets through Android accessibility; built-in MCP
+  tools for AI/automation clients, Agent tools and floating/virtual-screen UI debugging.
+- **Debugging and resource insights**: editor and MCP share debug sessions/breakpoints;
+  `runtime_get_resources` reports live resource counters and post-cleanup snapshots.
 - **Package as APK**: bundle a script together with the runtime into a standalone APK.
 - **Plugins**: the host supports plugin extensions (`wuminpy/plugins/` has samples).
 
@@ -58,19 +59,21 @@ with sources under `wuminpy/python/src/main/assets/example/`.
 
 ## About this repository (please read first)
 
-This repository ships **application source plus compiled framework artifacts** —
-it is not a full source drop:
+This repository publishes **application and Python framework sources**; the low-level native
+bridge is supplied as a prebuilt binary:
 
 | Part | Form | Location |
 | --- | --- | --- |
 | Application layer: host, editor, terminal, AI, automation, plugin SDK, examples | **source** | `wuminpy/app`, `wuminpy/modules`, `wuminpy/plugins`, … |
-| Python framework packages (`wumin`, `wumin.ui`, `wumin_ui2`, `wumin.auto`, …) | **bytecode** (`.pyc`) | `wuminpy/python/prebuilt/framework/` |
-| Bridge layer (`libwuminpy.so`, `libmerminal.so`, `assets/bin/*`) | **prebuilt binaries** | `wuminpy/python/src/main/jniLibs/`, `wuminpy/modules/feature/merminal/prebuilt/assets/` |
+| Python framework packages (`wumin`, `wumin.ui`, `wumin.auto`, `wumin.ai`, …) | **source** | `wuminpy/python/src/main/assets/python/` |
+| Bridge Java wrappers and plugin SDK | **source** | `wuminpy/modules/bridge/` |
+| Native bridge (`libwuminpy.so`, `libmerminal.so`, `assets/bin/*`, etc.) | **prebuilt binaries** | `wuminpy/python/src/main/jniLibs/`, `wuminpy/modules/feature/merminal/prebuilt/assets/` |
 | CPython runtime (~108 MB / 6400+ files) | **release asset** | fetched into `prefix/` by `wuminpy/tools/fetch_prefix.py` |
 
-In other words: use it, read and modify the application layer and examples, write plugins
-against the SDK — but the framework implementation and the C/C++ bridge are **not provided
-as source**, and cannot be reconstructed from this repository.
+In other words: you can read and modify the application layer, Python framework and examples,
+and write plugins against the SDK. The Cython/C++ implementation behind `wumin.bridge`,
+`wumin.proxy`, `wumin.jtypes` and `wumin.runtime` is not included as source in this public
+repository; builds use the bundled precompiled `libwuminpy.so`.
 
 ## Building from source
 
@@ -112,7 +115,7 @@ Release signing: keep the keystore outside the repository and configure
 
 ```bash
 cd wuminpy
-./gradlew checkNoHardcodedColors checkRuntimeModularization checkPageShell :app:testDebugUnitTest
+./gradlew check
 python tools/quality_gate.py
 ```
 
@@ -120,12 +123,12 @@ python tools/quality_gate.py
 between the `.so` files in the standalone template and `jniLibs`, and that shipped
 binaries have their symbols stripped.
 
-### 5. Note: the framework defaults to prebuilt bytecode
+### 5. Note: the Python framework ships as source
 
-Gradle takes the bytecode from `wuminpy/python/prebuilt/framework/`, which is why the
-public tree builds as-is. `-Ppython.framework=source` switches to the sources under
-`python/src/main/assets/python/` — that directory **only exists in the internal
-development repository** and is empty here.
+The framework files under `python/src/main/assets/python/` go directly into the APK; only the
+low-level bridge is compiled into `libwuminpy.so`. The public repository includes the native
+libraries needed for ordinary Debug/Release builds, so rebuilding native code is not required.
+After modifying ordinary Python sources, increment `ASSET_BUNDLE_VERSION` in `app/build.gradle.kts`.
 
 ## Layout
 
@@ -135,10 +138,10 @@ pydroid/
 │   ├── app/                  ← host app (activities, theme, update check…)
 │   ├── modules/              ← domain modules: api / base / bridge / runtime / feature
 │   │   └── feature/merminal/ ← terminal; prebuilt/assets holds the binary runtime
-│   ├── python/               ← bridge module
-│   │   ├── prebuilt/framework/   ← framework bytecode (.pyc)
-│   │   ├── src/main/jniLibs/     ← libwuminpy.so
-│   │   └── src/main/assets/bin/  ← prebuilt tools such as python3
+│   ├── python/               ← Python framework and native bridge
+│   │   ├── src/main/assets/python/  ← all wumin.* Python sources, examples and skills
+│   │   ├── src/main/jniLibs/        ← prebuilt libwuminpy.so
+│   │   └── src/main/assets/bin/     ← prebuilt tools such as python3
 │   ├── standalone-template/  ← template project used to package APKs
 │   ├── plugins/              ← bundled plugin samples
 │   ├── tests/ tools/ scripts/

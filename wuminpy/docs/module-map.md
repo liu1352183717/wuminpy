@@ -28,7 +28,7 @@ core-api 的 `VirtualUiDebug`（编辑器、MCP 工具 `vdisplay_*` 共用）。
 `FloatingUiHost` + `FloatingPythonUiActivity`（继承 `PythonUIActivity`、清单套对话框主题
 `Theme.Wuminpy.FloatingUi`）——真 Activity token，原生弹窗/输入法可用，可拖动/缩放；与虚拟屏
 共用调试 socket/`UiDebugTarget`/MCP 工具（vdisplay_run 的 mode=float|virtual）。详见
-[虚拟屏调试](virtual-ui-debug.md)。
+虚拟屏调试的内部开发说明（不随公开仓发布）。
 
 ### `:standalone-template`
 
