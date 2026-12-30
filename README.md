@@ -5,11 +5,24 @@
 内置 CPython 3.14 运行时、终端模拟器、代码编辑器、调试与自动化工具，以及统一的声明式 Python UI
 `wumin.ui`。写几行 Python 就能在手机上跑出界面，也能把脚本打包成独立 APK。
 
+<p align="left">
+  <a href="https://github.com/liu1352183717/wuminpy/releases/latest"><img src="https://img.shields.io/github/v/release/liu1352183717/wuminpy?style=flat-square&label=release" alt="Release"></a>
+  <a href="https://github.com/liu1352183717/wuminpy/releases"><img src="https://img.shields.io/github/downloads/liu1352183717/wuminpy/total?style=flat-square&label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/liu1352183717/wuminpy/stargazers"><img src="https://img.shields.io/github/stars/liu1352183717/wuminpy?style=flat-square&label=stars" alt="Stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/liu1352183717/wuminpy?style=flat-square" alt="License"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/CPython-3.14-3776AB?style=flat-square&logo=python&logoColor=white" alt="CPython 3.14">
+</p>
+
 - 源码版本 [3.1.0](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
 - **系统要求**：Android 8.0（API 26）及以上，**仅 arm64-v8a**
 - **许可证**：[MIT](LICENSE)
 
-[English](README.en.md) | **简体中文** · [使用手册](wuminpy/docs/使用手册.md) · [开发文档](wuminpy/docs/README.md)
+[English](README.en.md) | **简体中文** · [在线文档](https://liu1352183717.github.io/wuminpy/) · [使用手册](wuminpy/docs/使用手册.md) · [开发文档](wuminpy/docs/README.md)
+
+<p align="center">
+  <img src="wuminpy/docs/screenshots/demo-controls.gif" width="72%" alt="用 Python 在 Android 上写界面">
+</p>
 
 ## 下载
 
@@ -22,6 +35,14 @@
 
 CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的那一版提供**（目前挂在 `v2.6.4`），
 从源码构建时由 `wuminpy/tools/fetch_prefix.py` 按 `wuminpy/tools/prefix.lock` 自动取，不用手动找版本。
+
+## 30 秒上手
+
+1. 下载并安装 `app-release.apk`（[GitHub](https://github.com/liu1352183717/wuminpy/releases/latest) / [Gitee](https://gitee.com/liu1352183717/wuminpy/releases/latest)）。
+2. 打开 App 的「例子」，运行示例脚本或 `.ui.py` 页面。
+3. 需要操作其他 App 时，在系统设置中开启 WuminPy 无障碍服务。
+
+完整步骤见 [使用手册](wuminpy/docs/使用手册.md)。
 
 ## 能做什么
 
@@ -36,6 +57,18 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 - **界面体验**：玻璃 HUD 悬浮球、启动画面与 Android 12+ SplashScreen 衔接。
 - **打包成 APK**：把脚本和运行时一起打成独立的 APK 发给别人。
 - **插件**：宿主支持插件扩展（`wuminpy/plugins/` 有样例）。
+
+## 为什么是 WuminPy
+
+| 你想要的 | WuminPy 的组合 |
+| --- | --- |
+| 在手机上写完整 Python 应用 | CPython 3.14、编辑器、终端、LSP 补全与 DAP 调试 |
+| 不写 Android 也能做原生界面 | 声明式 `wumin.ui`：主题、控件、Lazy 列表、导航与转场 |
+| 让 Python 操作手机 | 无障碍自动化、悬浮节点检查、事件与 MCP 工具 |
+| 离线学习与查阅 | 内置 Python / UI 学习指南、产品介绍与桥接 API 文档 |
+| 分享给别人 | 把脚本和运行时打包成独立 APK |
+
+适合 Python 学习者、自动化脚本作者，以及想把脚本做成手机应用的开发者。
 
 ## 截图
 
@@ -150,6 +183,10 @@ pydroid/
   选「本版本不更新」会记住该版本，出现更高版本时才再提示。
 - 更新源同时查 Gitee 与 GitHub，取版本号更高的那一个（两个源发布进度可能不一致）。
 - 当前版本更新记录见 [CHANGELOG](wuminpy/CHANGELOG.md)，各版本详细说明在仓库的 `release-notes-v*.md`。
+
+## 支持项目
+
+如果 WuminPy 对你有帮助，欢迎到 [GitHub 仓库](https://github.com/liu1352183717/wuminpy) 点一个 Star，或在 Issues 里反馈问题和建议。
 
 ## 反馈
 

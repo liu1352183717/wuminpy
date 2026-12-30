@@ -9,6 +9,7 @@ import com.wumin.automation.assist.VoiceAssistBroker;
 import com.wumin.core.AppConfig;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -91,10 +92,36 @@ public class MoreActivity extends com.wumin.core.ui.BaseHostActivity {
             startActivity(intent);
         });
 
+        findViewById(R.id.about_github).setOnClickListener(v ->
+                openExternal("https://github.com/liu1352183717/wuminpy"));
+        findViewById(R.id.about_share).setOnClickListener(v -> shareProject());
+
         findViewById(R.id.crash_log_entry).setOnClickListener(v ->
                 startActivity(new Intent(this, com.wumin.codeeditor.CrashLogActivity.class)));
 
         findViewById(R.id.voice_assist_entry).setOnClickListener(v -> onVoiceAssistClicked());
+    }
+
+    private void openExternal(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "无法打开浏览器", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void shareProject() {
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "WuminPy");
+            send.putExtra(Intent.EXTRA_TEXT,
+                    "WuminPy：在 Android 上写 Python 的应用\n"
+                            + "https://github.com/liu1352183717/wuminpy");
+            startActivity(Intent.createChooser(send, "分享 WuminPy"));
+        } catch (Exception e) {
+            Toast.makeText(this, "无法调起分享", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void updateAssistStatus() {

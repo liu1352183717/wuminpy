@@ -6,11 +6,24 @@ Bundled CPython 3.14 runtime, a terminal emulator, a code editor, debugging and 
 tools, and the unified declarative Python UI toolkit `wumin.ui` — a few lines of Python give
 you a real UI on the phone, and scripts can be packaged into standalone APKs.
 
+<p align="left">
+  <a href="https://github.com/liu1352183717/wuminpy/releases/latest"><img src="https://img.shields.io/github/v/release/liu1352183717/wuminpy?style=flat-square&label=release" alt="Release"></a>
+  <a href="https://github.com/liu1352183717/wuminpy/releases"><img src="https://img.shields.io/github/downloads/liu1352183717/wuminpy/total?style=flat-square&label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/liu1352183717/wuminpy/stargazers"><img src="https://img.shields.io/github/stars/liu1352183717/wuminpy?style=flat-square&label=stars" alt="Stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/liu1352183717/wuminpy?style=flat-square" alt="License"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/CPython-3.14-3776AB?style=flat-square&logo=python&logoColor=white" alt="CPython 3.14">
+</p>
+
 - Source version [3.1.0](wuminpy/app/build.gradle.kts) · Package `com.wumin.wuminpy`
 - **Requirements**: Android 8.0 (API 26)+, **arm64-v8a only**
 - **License**: [MIT](LICENSE)
 
-**English** | [简体中文](README.md) · [User guide (Chinese)](wuminpy/docs/使用手册.md) · [Developer docs (Chinese)](wuminpy/docs/README.md)
+**English** | [简体中文](README.md) · [Online docs](https://liu1352183717.github.io/wuminpy/) · [User guide (Chinese)](wuminpy/docs/使用手册.md) · [Developer docs (Chinese)](wuminpy/docs/README.md)
+
+<p align="center">
+  <img src="wuminpy/docs/screenshots/demo-controls.gif" width="72%" alt="Writing an Android UI in Python">
+</p>
 
 ## Download
 
@@ -22,6 +35,14 @@ you a real UI on the phone, and scripts can be packaged into standalone APKs.
 Every release ships `app-release.apk` — install it and you are done, nothing else is needed.
 The CPython runtime (`prefix-python3.14-arm64-v8a.zip`) is attached only when the runtime
 changes (currently the `v2.6.4` release) and is needed only when building from source.
+
+## Quick start
+
+1. Download and install `app-release.apk` ([GitHub](https://github.com/liu1352183717/wuminpy/releases/latest) / [Gitee](https://gitee.com/liu1352183717/wuminpy/releases/latest)).
+2. Open "Examples" in the app and run a sample script or `.ui.py` page.
+3. To control other apps, enable the WuminPy accessibility service in Android settings.
+
+Full walkthrough: [User manual](wuminpy/docs/使用手册.md) (Chinese).
 
 ## What it does
 
@@ -47,6 +68,18 @@ changes (currently the `v2.6.4` release) and is needed only when building from s
 - **Interface polish**: glass HUD floating ball, launch screen and Android 12+ SplashScreen handoff.
 - **Package as APK**: bundle a script together with the runtime into a standalone APK.
 - **Plugins**: the host supports plugin extensions (`wuminpy/plugins/` has samples).
+
+## Why WuminPy
+
+| What you want | What WuminPy combines |
+| --- | --- |
+| A full Python workflow on a phone | CPython 3.14, editor, terminal, LSP completion and DAP debugging |
+| Native UI without writing Android code | Declarative `wumin.ui`: themes, controls, lazy lists, navigation and transitions |
+| Let Python control the phone | Accessibility automation, on-screen node inspector, events and MCP tools |
+| Offline learning and reference | Built-in Python/UI guides, product overview and bridge API docs |
+| Share with others | Package a script and the runtime into a standalone APK |
+
+Made for Python learners, automation script authors, and developers who want to turn scripts into phone apps.
 
 ## Screenshots
 
@@ -168,6 +201,10 @@ pydroid/
   different times).
 - Current release records are in [CHANGELOG](wuminpy/CHANGELOG.md); per-version details are in
   the repository's `release-notes-v*.md` files.
+
+## Support the project
+
+If WuminPy helps you, please consider starring the [GitHub repository](https://github.com/liu1352183717/wuminpy) or opening an issue with feedback and suggestions.
 
 ## Feedback
 
