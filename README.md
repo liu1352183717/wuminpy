@@ -26,11 +26,14 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 ## 能做什么
 
 - **直接跑 Python**：交互式解释器、脚本文件、标准库齐全，可 pip 装纯 Python 包。
-- **写界面**：统一的 `wumin.ui` 提供主题令牌、Material 控件、Lazy 布局、导航、转场、XML include/merge 和页面状态恢复。
+- **写界面**：统一的 `wumin.ui` 提供主题令牌、Material 控件、Lazy 布局、导航、转场、XML include/merge、批次合并与页面状态恢复。
+- **系统悬浮窗**：`from wumin import floaty`，普通脚本与界面页共用一套入口；支持拖动/吸边、显示/隐藏、多窗口，脚本结束时自动回收。
 - **终端与编辑器**：内置 merminal（真 PTY，带 coreutils）、代码编辑器、LSP 补全与 DAP 断点调试；支持 Shizuku 终端命令代理。
-- **自动化与 MCP**：通过无障碍服务做点击、滑动、找控件；内置 MCP 工具供 AI/自动化客户端调用，支持 Agent 工具和悬浮/虚拟屏 UI 调试。
+- **自动化与 MCP**：通过无障碍服务做点击、滑动、找控件和悬浮节点检查；内置 MCP 工具供 AI/自动化客户端调用，支持 Agent 工具和悬浮/虚拟屏 UI 调试。
 - **调试与资源观测**：编辑器、MCP 可共享调试会话与断点；`runtime_get_resources` 可查看任务运行中及结束清理后的资源计数。
-- **离线文档中心**：App 内直接查看 WuminPy 产品介绍、真机截图与桥接框架 API 文档，完全离线，跟随当前主色、背景和日夜模式；主页面顶部文档图标是唯一入口。
+- **离线学习文档**：App 内直接查看从第一行 Python 到 `wumin.ui` 的学习路线（Python 基础 8 章、Wumin UI 10 章）、产品介绍、真机截图与桥接框架 API 文档；完全离线，跟随当前主色、背景和日夜模式。
+- **扩展包**：内置组件页可安装 Pillow、NumPy、OpenCV、ONNX Runtime 等预编译 Python 包，显示下载进度并支持暂停/继续和断点续传。
+- **界面体验**：玻璃 HUD 悬浮球、启动画面与 Android 12+ SplashScreen 衔接。
 - **打包成 APK**：把脚本和运行时一起打成独立的 APK 发给别人。
 - **插件**：宿主支持插件扩展（`wuminpy/plugins/` 有样例）。
 
@@ -147,6 +150,7 @@ pydroid/
 - 弹窗里有更新说明、安装包大小，可直接下载安装；
   选「本版本不更新」会记住该版本，出现更高版本时才再提示。
 - 更新源同时查 Gitee 与 GitHub，取版本号更高的那一个（两个源发布进度可能不一致）。
+- 当前版本更新记录见 [CHANGELOG](wuminpy/CHANGELOG.md)，各版本详细说明在仓库的 `release-notes-v*.md`。
 
 ## 反馈
 

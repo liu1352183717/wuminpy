@@ -28,13 +28,23 @@ changes (currently the `v2.6.4` release) and is needed only when building from s
 - **Run Python directly**: interactive interpreter, script files, full standard library,
   `pip` works for pure-Python packages.
 - **Build UIs**: the unified `wumin.ui` provides theme tokens, Material controls, lazy layouts,
-  navigation, transitions, XML include/merge and page-state restoration.
+  navigation, transitions, XML include/merge, batched updates and page-state restoration.
+- **System overlays**: `from wumin import floaty` gives ordinary scripts and UI pages one entry
+  point for draggable/snap-to-edge windows, show/hide and multiple windows, with automatic cleanup
+  when the script ends.
 - **Terminal and editor**: merminal (a real PTY with coreutils), a code editor, LSP completion
   and DAP breakpoint debugging, plus Shizuku-backed terminal command delegation.
 - **Automation and MCP**: tap, swipe and find widgets through Android accessibility; built-in MCP
-  tools for AI/automation clients, Agent tools and floating/virtual-screen UI debugging.
+  tools for AI/automation clients, Agent tools and floating/virtual-screen UI debugging, plus an
+  on-screen node inspector.
 - **Debugging and resource insights**: editor and MCP share debug sessions/breakpoints;
   `runtime_get_resources` reports live resource counters and post-cleanup snapshots.
+- **Offline learning docs**: built-in learning tracks from first Python to `wumin.ui`
+  (8 Python basics and 10 Wumin UI chapters), product overview, screenshots and bridge API docs —
+  fully offline and theme-aware.
+- **Component packages**: install prebuilt Python packages such as Pillow, NumPy, OpenCV and
+  ONNX Runtime from the Components page, with progress, pause/resume and resume support.
+- **Interface polish**: glass HUD floating ball, launch screen and Android 12+ SplashScreen handoff.
 - **Package as APK**: bundle a script together with the runtime into a standalone APK.
 - **Plugins**: the host supports plugin extensions (`wuminpy/plugins/` has samples).
 
@@ -159,6 +169,8 @@ pydroid/
   choosing "skip this version" remembers it until an even higher version appears.
 - Both Gitee and GitHub are queried and the higher version wins (the two may publish at
   different times).
+- Current release records are in [CHANGELOG](wuminpy/CHANGELOG.md); per-version details are in
+  the repository's `release-notes-v*.md` files.
 
 ## Feedback
 
