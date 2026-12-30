@@ -69,8 +69,7 @@ with sources under `wuminpy/python/src/main/assets/example/`.
 
 ## Python → Java performance
 
-The `wumin` Java bridge uses a native JNI fast path inside CPython; typical calls cost
-**microseconds**. Measured on a Redmi Note 7 Pro (Android 10 / arm64-v8a) with the Benchmark build:
+Typical call timings measured on a Redmi Note 7 Pro (Android 10 / arm64-v8a) with the Benchmark build:
 
 | Case | Per call |
 | --- | --- |
@@ -81,15 +80,7 @@ The `wumin` Java bridge uses a native JNI fast path inside CPython; typical call
 | Return a Java object | ~3.3 µs |
 | 8-call batch (`wumin.batch`) | ~10.5 µs (~1.3 µs/call) |
 
-- Automatic resolution and explicit signature binding both use the `FastInvoke` fast path:
-  local call-site caching first, with unboxed primitive arguments for common types.
-- `wumin.batch` merges the Python → Java submission and reuses resolved call sites; Java
-  still executes each item, returning the corresponding exception on failure and continuing
-  with the rest.
-- Object construction, Java return-value wrapping, field reads and Java → Python callbacks
-  also use caching and GC-friendly optimisations.
-- These are Benchmark-build (non-debuggable) numbers; Debug builds are slower because of ART
-  CheckJNI, and values vary by device and OS version.
+These are Benchmark-build (non-debuggable) numbers; Debug builds are slower because of ART CheckJNI, and values vary by device and OS version.
 
 ## Building from source
 

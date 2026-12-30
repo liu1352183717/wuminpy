@@ -57,7 +57,7 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 
 ## Python 调用 Java 的性能
 
-`wumin` 的 Java 桥接在 CPython 内走原生 JNI 快路径，常见调用的耗时在**微秒级**。在 Redmi Note 7 Pro（Android 10 / arm64-v8a）上使用 Benchmark 包实测：
+在 Redmi Note 7 Pro（Android 10 / arm64-v8a）上用 Benchmark 包实测的常见调用耗时：
 
 | 场景 | 单次耗时 |
 | --- | --- |
@@ -68,10 +68,7 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 | 返回 Java 对象 | 约 3.3 µs |
 | 批量 8 次调用（`wumin.batch`） | 约 10.5 µs（约 1.3 µs/次） |
 
-- 自动解析和显式签名绑定都走 `FastInvoke` 快路径：优先命中本地调用点缓存，常用基本类型免装箱传递。
-- `wumin.batch` 合并 Python → Java 提交并复用已解析调用点；Java 仍逐项执行，某项失败会返回对应异常，后续项继续。
-- 对象构造、Java 返回值包装、字段读取和 Java → Python 回调也做了缓存与对 GC 友好的优化。
-- 以上是 Benchmark 包（非 debuggable）的测量值；Debug 包会受 ART CheckJNI 影响偏慢，不同设备和系统版本会有差异。
+以上为 Benchmark 包（非 debuggable）测量值；Debug 包会受 ART CheckJNI 影响偏慢，不同设备和系统版本会有差异。
 
 ## 从源码构建
 
