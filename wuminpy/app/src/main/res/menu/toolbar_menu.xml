@@ -19,7 +19,7 @@
     <item
         android:id="@+id/action_btn_3"
         android:icon="@drawable/ic_doc_bar"
-        android:title="按钮3"
+        android:title="打开 WuminPy 文档"
         app:showAsAction="always" />
     <item
         android:id="@+id/action_btn_4"

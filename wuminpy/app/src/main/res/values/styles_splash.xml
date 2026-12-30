@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 启动主题：仅用于 MainActivity 的启动预览窗；首帧后由应用内 SplashOverlayView 接管动画。 -->
+    <style name="Theme.Wuminpy.Launch.Base" parent="Theme.Wuminpy.NoActionBar" tools:ignore="ResourceName">
+        <item name="android:windowBackground">@drawable/splash_start_window</item>
+        <item name="android:statusBarColor">@color/palette_splash_bg</item>
+        <item name="android:navigationBarColor">@color/palette_splash_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+    </style>
+
+    <style name="Theme.Wuminpy.Launch" parent="Theme.Wuminpy.Launch.Base" tools:ignore="ResourceName" />
+</resources>

@@ -332,21 +332,26 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
             return;
         }
 
-        // 日志流每 100ms 刷新一次：同分类/同筛选且只在尾部追加时走增量渲染，
-        // 避免每次复制、排序并重建整张日志表。
-        if (lastRenderedSource != null && lastRenderedFilter == currentLevelFilter
-                && !logEditorView.isSelecting()
-                && source.size() > lastRenderedSource.size()
-                && isAppendExtension(lastRenderedSource, source)) {
-            List<LogEntry> appended = new ArrayList<>(source.size() - lastRenderedSource.size());
-            for (int i = lastRenderedSource.size(); i < source.size(); i++) {
+        // Compare unfiltered snapshots. Only evicted rows visible under the
+        // current filter have a corresponding layout to remove.
+        int kept = lastRenderedSource != null && lastRenderedFilter == currentLevelFilter
+                && !logEditorView.isSelecting() ? LogWindow.overlap(lastRenderedSource, source) : 0;
+        if (kept > 0) {
+            int removed = 0;
+            for (int i = 0; i < lastRenderedSource.size() - kept; i++) {
+                if (matchesLevelFilter(lastRenderedSource.get(i))) removed++;
+            }
+            List<LogEntry> appended = new ArrayList<>(source.size() - kept);
+            for (int i = kept; i < source.size(); i++) {
                 LogEntry entry = source.get(i);
                 if (matchesLevelFilter(entry)) appended.add(entry);
             }
             lastRenderedSource = source;
-            if (!appended.isEmpty()) logEditorView.appendLogs(appended);
+            if (removed > 0 || !appended.isEmpty()) {
+                logEditorView.slideLogs(removed, appended);
+                logEditorView.scrollToBottom();
+            }
             updateTabBadges();
-            logEditorView.scrollToBottom();
             return;
         }
 
@@ -375,14 +380,6 @@ public class LogActivity extends com.wumin.core.ui.BaseHostActivity {
             long current = source.get(i).getTimestamp();
             if (current < previous) return false;
             previous = current;
-        }
-        return true;
-    }
-
-    private static boolean isAppendExtension(List<LogEntry> previous, List<LogEntry> current) {
-        int size = previous.size();
-        for (int i = 0; i < size; i++) {
-            if (previous.get(i) != current.get(i)) return false;
         }
         return true;
     }

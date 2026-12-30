@@ -49,6 +49,36 @@ public final class InspectorBridge {
         }
     }
 
+    public static boolean startAndWait(InspectorListener listener, long timeoutMs) {
+        Class<?> clazz = findInspectorClass();
+        if (clazz == null) {
+            return false;
+        }
+        try {
+            Method method = clazz.getMethod("startAndWait", InspectorListener.class, long.class);
+            Object result = method.invoke(null, listener, timeoutMs);
+            return result instanceof Boolean && (Boolean) result;
+        } catch (Exception e) {
+            AppLog.w(TAG, "start inspector failed", e);
+            return false;
+        }
+    }
+
+    public static boolean stopAndWait(long timeoutMs) {
+        Class<?> clazz = findInspectorClass();
+        if (clazz == null) {
+            return false;
+        }
+        try {
+            Method method = clazz.getMethod("stopAndWait", long.class);
+            Object result = method.invoke(null, timeoutMs);
+            return result instanceof Boolean && (Boolean) result;
+        } catch (Exception e) {
+            AppLog.w(TAG, "stop inspector failed", e);
+            return false;
+        }
+    }
+
     public static boolean isInspecting() {
         Class<?> clazz = findInspectorClass();
         if (clazz == null) {

@@ -1,7 +1,6 @@
 """脚本、UI 页面和 AI 服务的资源清理。常驻会话以整个会话为单位。"""
 
 import threading
-import traceback
 import weakref
 
 from wumin.runtime import current_task_id
@@ -127,6 +126,7 @@ def _run(callback, args=(), kwargs=None):
         _failures += 1
         # 包括 SystemExit，单个清理操作不能让后续资源失去回收机会。
         try:
+            import traceback
             traceback.print_exc()
         except BaseException:
             pass

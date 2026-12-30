@@ -17,7 +17,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -77,122 +76,25 @@ final class AgentUiTree {
     }
 
     static JSONObject uiDump(String mode, int maxNodes, String packageFilter) throws Exception {
-        JSONObject tree = AutoRuntime.dumpFullTreeForVSCode();
-        JSONArray windows = tree == null ? new JSONArray() : tree.optJSONArray("windows");
-        JSONArray result = new JSONArray();
-        int[] budget = new int[]{Math.max(1, maxNodes)};
-        if (windows != null) {
-            for (int i = 0; i < windows.length(); i++) {
-                JSONObject w = windows.optJSONObject(i);
-                if (w == null) continue;
-                JSONObject pruned = prune(w.optJSONObject("root"), "interactive".equals(mode), budget);
-                if (pruned == null) continue;
-                if (!packageFilter.isEmpty()
-                        && !packageFilter.equals(pruned.optString("packageName", ""))) {
-                    continue;
-                }
-                JSONObject item = new JSONObject();
-                item.put("windowType", w.optInt("windowType"));
-                item.put("root", pruned);
-                result.put(item);
-            }
-        }
+        boolean[] truncated = new boolean[]{false};
+        JSONArray result = AutoRuntime.dumpAgentWindowsPruned(
+                "interactive".equals(mode), Math.max(1, maxNodes), packageFilter, truncated);
         JSONObject o = new JSONObject();
         o.put("ok", true);
         o.put("foreground", safeForeground());
         o.put("mode", mode);
         o.put("windows", result);
-        o.put("truncated", budget[0] <= 0);
+        o.put("truncated", truncated[0]);
         return o;
     }
 
-    static JSONObject prune(JSONObject node, boolean interactiveOnly, int[] budget) throws Exception {
-        if (node == null || budget[0] <= 0) return null;
-        budget[0]--;
-        String text = node.optString("text", "");
-        String desc = node.optString("contentDescription", "");
-        boolean clickable = node.optBoolean("clickable", false);
-        boolean keep = !interactiveOnly || clickable || !text.isEmpty() || !desc.isEmpty();
-
-        JSONArray kept = new JSONArray();
-        JSONArray children = node.optJSONArray("children");
-        if (children != null) {
-            for (int i = 0; i < children.length(); i++) {
-                JSONObject child = prune(children.optJSONObject(i), interactiveOnly, budget);
-                if (child != null) kept.put(child);
-            }
-        }
-        if (!keep && kept.length() == 0) return null;
-
-        JSONObject out = new JSONObject();
-        out.put("nodeId", node.optString("nodeId", ""));
-        out.put("className", node.optString("className", ""));
-        out.put("text", text);
-        out.put("contentDescription", desc);
-        out.put("resourceId", node.optString("resourceId", ""));
-        out.put("packageName", node.optString("packageName", ""));
-        out.put("clickable", clickable);
-        out.put("scrollable", node.optBoolean("scrollable", false));
-        out.put("editable", node.optBoolean("editable", false));
-        JSONObject bounds = node.optJSONObject("bounds");
-        if (bounds != null) out.put("bounds", bounds);
-        if (kept.length() > 0) out.put("children", kept);
-        return out;
-    }
-
     static JSONObject uiText(String packageFilter) throws Exception {
-        JSONArray lines = new JSONArray();
-        collectText(AutoRuntime.dumpFullTreeForVSCode(), lines, packageFilter);
+        JSONArray lines = AutoRuntime.collectAgentText(packageFilter);
         JSONObject o = new JSONObject();
         o.put("ok", true);
         o.put("count", lines.length());
         o.put("lines", lines);
         return o;
-    }
-
-    private static void collectText(JSONObject tree, JSONArray out) throws Exception {
-        collectText(tree, out, "");
-    }
-
-    private static void collectText(JSONObject tree, JSONArray out, String packageFilter) throws Exception {
-        if (tree == null) return;
-        JSONArray windows = tree.optJSONArray("windows");
-        if (windows == null) return;
-        for (int i = 0; i < windows.length(); i++) {
-            JSONObject w = windows.optJSONObject(i);
-            if (w != null) collectTextFrom(w.optJSONObject("root"), out, packageFilter);
-        }
-    }
-
-    private static void collectTextFrom(JSONObject node, JSONArray out) throws Exception {
-        collectTextFrom(node, out, "");
-    }
-
-    private static void collectTextFrom(JSONObject node, JSONArray out, String packageFilter)
-            throws Exception {
-        if (node == null) return;
-        String pkg = node.optString("packageName", "");
-        boolean match = packageFilter.isEmpty() || packageFilter.equals(pkg);
-        String shown = node.optString("text", "");
-        if (shown.isEmpty()) shown = node.optString("contentDescription", "");
-        if (!shown.isEmpty() && match) {
-            JSONObject o = new JSONObject();
-            o.put("text", shown);
-            o.put("package", pkg);
-            JSONObject b = node.optJSONObject("bounds");
-            if (b != null) {
-                o.put("x", (b.optInt("left") + b.optInt("right")) / 2);
-                o.put("y", (b.optInt("top") + b.optInt("bottom")) / 2);
-            }
-            o.put("clickable", node.optBoolean("clickable", false));
-            out.put(o);
-        }
-        JSONArray children = node.optJSONArray("children");
-        if (children != null) {
-            for (int i = 0; i < children.length(); i++) {
-                collectTextFrom(children.optJSONObject(i), out, packageFilter);
-            }
-        }
     }
 
     static JSONObject uiFind(JSONObject a) throws Exception {
@@ -206,12 +108,11 @@ final class AgentUiTree {
         long timeout = Math.min(MAX_FIND_WAIT_MS, Math.max(0, a.optLong("timeout_ms", 0)));
         long deadline = System.currentTimeMillis() + timeout;
         while (true) {
-            JSONObject tree = AutoRuntime.dumpFullTreeForVSCode();
-            if (!packageFilter.isEmpty()) {
-                tree = filterTreeByPackage(tree, packageFilter);
-            }
-            Hit hit = findHit(tree, text, exact, index);
-            if (hit != null) {
+            JSONObject result = AutoRuntime.findAgentHit(text, exact, index, packageFilter);
+            JSONObject hitNode = result == null ? null : result.optJSONObject("node");
+            if (hitNode != null) {
+                JSONObject hitClick = result.optJSONObject("clickable");
+                Hit hit = new Hit(hitNode, hitClick == null ? hitNode : hitClick);
                 JSONObject o = new JSONObject();
                 o.put("ok", true);
                 o.put("node", hit.node);
@@ -269,28 +170,8 @@ final class AgentUiTree {
     }
 
     private static String treeSignature() throws Exception {
-        JSONObject tree = AutoRuntime.dumpFullTreeForVSCode();
-        JSONArray lines = new JSONArray();
-        collectText(tree, lines);
+        JSONArray lines = AutoRuntime.collectAgentText("");
         return lines.toString().hashCode() + ":" + (lines == null ? 0 : lines.length());
-    }
-
-    /** 只保留指定包名的窗口，避免匹配到其它应用的界面。 */
-    static JSONObject filterTreeByPackage(JSONObject tree, String packageFilter) throws Exception {
-        if (tree == null) return null;
-        JSONArray windows = tree.optJSONArray("windows");
-        if (windows == null) return tree;
-        JSONArray kept = new JSONArray();
-        for (int i = 0; i < windows.length(); i++) {
-            JSONObject w = windows.optJSONObject(i);
-            if (w == null) continue;
-            JSONObject root = w.optJSONObject("root");
-            if (root == null) continue;
-            if (packageFilter.equals(root.optString("packageName", ""))) kept.put(w);
-        }
-        JSONObject out = new JSONObject();
-        out.put("windows", kept);
-        return out;
     }
 
     /** 选中点击目标：可点击祖先面积远大于文字节点时，改为点文字节点自身。 */
@@ -311,99 +192,13 @@ final class AgentUiTree {
         return Math.max(0, w) * Math.max(0, h);
     }
 
-    private static Hit findHit(JSONObject tree, String needle, boolean exact, int index) {
-        if (tree == null) return null;
-        JSONArray windows = tree.optJSONArray("windows");
-        if (windows == null) return null;
-        String target = needle.toLowerCase(Locale.ROOT);
-        int[] counter = new int[]{index};
-        for (int i = 0; i < windows.length(); i++) {
-            JSONObject w = windows.optJSONObject(i);
-            if (w == null) continue;
-            Hit hit = findHitIn(w.optJSONObject("root"), target, exact, null, counter);
-            if (hit != null) return hit;
-        }
-        return null;
-    }
-
-    private static Hit findHitIn(JSONObject node, String target, boolean exact,
-                                 JSONObject lastClickable, int[] counter) {
-        if (node == null) return null;
-        JSONObject clickable = node.optBoolean("clickable", false) ? node : lastClickable;
-        boolean matched = false;
-        for (String k : new String[]{"text", "contentDescription", "resourceId"}) {
-            String v = node.optString(k, "").toLowerCase(Locale.ROOT);
-            if (v.isEmpty()) continue;
-            if (exact ? v.equals(target) : v.contains(target)) {
-                matched = true;
-                break;
-            }
-        }
-        if (matched) {
-            if (counter[0] <= 0) {
-                return new Hit(node, clickable == null ? node : clickable);
-            }
-            counter[0]--;
-        }
-        JSONArray children = node.optJSONArray("children");
-        if (children != null) {
-            for (int i = 0; i < children.length(); i++) {
-                Hit hit = findHitIn(children.optJSONObject(i), target, exact, clickable, counter);
-                if (hit != null) return hit;
-            }
-        }
-        return null;
-    }
-
-    static JSONObject findNodeIn(JSONObject node, String target, boolean exact) {
-        if (node == null) return null;
-        for (String k : new String[]{"text", "contentDescription", "resourceId"}) {
-            String v = node.optString(k, "").toLowerCase(Locale.ROOT);
-            if (v.isEmpty()) continue;
-            if (exact ? v.equals(target) : v.contains(target)) return node;
-        }
-        JSONArray children = node.optJSONArray("children");
-        if (children != null) {
-            for (int i = 0; i < children.length(); i++) {
-                JSONObject hit = findNodeIn(children.optJSONObject(i), target, exact);
-                if (hit != null) return hit;
-            }
-        }
-        return null;
-    }
-
     static JSONObject uiNodeAt(int px, int py) throws Exception {
-        JSONObject tree = AutoRuntime.dumpFullTreeForVSCode();
-        JSONArray windows = tree == null ? null : tree.optJSONArray("windows");
-        JSONObject best = null;
-        if (windows != null) {
-            for (int i = 0; i < windows.length(); i++) {
-                JSONObject w = windows.optJSONObject(i);
-                if (w == null) continue;
-                best = deeperNodeAt(w.optJSONObject("root"), px, py, best);
-            }
-        }
+        JSONObject best = AutoRuntime.dumpAgentNodeAt(px, py);
         JSONObject o = new JSONObject();
         o.put("ok", best != null);
         if (best != null) o.put("node", best);
         else o.put("error", "该坐标没有节点");
         return o;
-    }
-
-    static JSONObject deeperNodeAt(JSONObject node, int px, int py, JSONObject best) {
-        if (node == null) return best;
-        JSONObject b = node.optJSONObject("bounds");
-        if (b != null) {
-            int l = b.optInt("left"), t = b.optInt("top"), r = b.optInt("right"), bt = b.optInt("bottom");
-            if (px >= l && px <= r && py >= t && py <= bt) best = node;
-        }
-        JSONArray children = node.optJSONArray("children");
-        if (children != null) {
-            for (int i = 0; i < children.length(); i++) {
-                best = deeperNodeAt(children.optJSONObject(i), px, py, best);
-            }
-        }
-        return best;
     }
 
     static JSONObject scroll(Context context, JSONObject a) throws Exception {
@@ -437,7 +232,8 @@ final class AgentUiTree {
             AutoRuntime.performSwipe(cx, cy, cx + dx, cy + dy, Math.max(100, ms));
             Thread.sleep(350);
             if (!until.isEmpty()) {
-                JSONObject hit = findNode(AutoRuntime.dumpFullTreeForVSCode(), until, false);
+                JSONObject result = AutoRuntime.findAgentHit(until, false, 0, "");
+                JSONObject hit = result == null ? null : result.optJSONObject("node");
                 if (hit != null) {
                     JSONObject o = ok("scrolled");
                     o.put("found", true);
@@ -542,11 +338,6 @@ final class AgentUiTree {
             this.node = node;
             this.click = click;
         }
-    }
-
-    static JSONObject findNode(JSONObject tree, String needle, boolean exact) {
-        Hit hit = findHit(tree, needle, exact, 0);
-        return hit == null ? null : hit.node;
     }
 
     static String resolvePackageFilter(String value) {

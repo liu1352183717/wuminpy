@@ -7,7 +7,7 @@
 - 输入框可输入（State 实时同步显示）
 - 点「关闭悬浮窗」结束脚本
 """
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import Button, Column, Input, Row, State, Text
 
 if not floaty.check_permission():
@@ -41,4 +41,5 @@ def ui():
     )
 
 
-floaty.run(ui, x=120, y=400, drag_handle=title)
+win = floaty.Window(ui, x=120, y=400, drag_handle=title)
+win.show()

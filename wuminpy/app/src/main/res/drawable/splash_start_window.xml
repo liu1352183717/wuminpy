@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 旧系统启动预览窗：深蓝底 + 居中完整图标，与 SplashOverlayView 第 0 帧完全对齐。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/palette_splash_bg" />
+    <item
+        android:width="132dp"
+        android:height="132dp"
+        android:drawable="@drawable/splash_icon_full"
+        android:gravity="center" />
+</layer-list>

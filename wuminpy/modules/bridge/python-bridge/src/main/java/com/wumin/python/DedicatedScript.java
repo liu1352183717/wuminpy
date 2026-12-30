@@ -14,8 +14,10 @@ import android.util.Log;
 public final class DedicatedScript {
     public static final String HOST = "com.wumin.python.DEDICATED_HOST";
     public static final int READY = 1, START = 2, STOP = 3, DONE = 4, EXIT = 5, CLOSING = 6;
+    public static final int REJECT = 8; // 7 is TaskResources.REQUEST
     private final String id;
     private final Messenger host;
+    private final android.os.IBinder.DeathRecipient hostDeath = DedicatedScript::exit;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Handler control;
     private final Runnable close, wake;
@@ -23,17 +25,10 @@ public final class DedicatedScript {
     private boolean started, returned, destroyed, stopping, finished;
     private String error;
     private volatile boolean cancelled;
+    private volatile boolean rejected;
 
-    public DedicatedScript(Intent intent, boolean ui, Runnable start, Runnable close) {
-        this(intent, ui, start, close, null);
-    }
-
+    /** start must only enqueue work. Android lifecycle operations stay on main. */
     public DedicatedScript(Intent intent, boolean ui, Runnable start, Runnable close, Runnable wake) {
-        this(intent, ui, start, close, wake, false);
-    }
-
-    public DedicatedScript(Intent intent, boolean ui, Runnable start, Runnable close, Runnable wake,
-                           boolean prewarmed) {
         this.wake = wake;
         id = intent.getStringExtra(PythonRunner.EXTRA_SCRIPT_ID);
         host = intent.getParcelableExtra(HOST);
@@ -46,22 +41,38 @@ public final class DedicatedScript {
                 case START:
                     if (!started && !stopping && !finished) {
                         started = true;
-                        main.post(start);
+                        start.run();
                     }
                     break;
                 case TaskResources.REQUEST:
                     if (started && !finished) TaskResources.sample(id, msg);
                     break;
                 case STOP: stop(); break;
+                case REJECT: rejectRestoredWindow(); break;
                 case EXIT: if (finished) exit(); break;
                 default: return false;
             }
             return true;
         });
+    }
+
+    /** Publish the owner's runtime field before the host can reply with START.
+     * Sending READY on the control queue also orders it before STOP/EXIT handling. */
+    public void connect(boolean prewarmed) {
+        connect(prewarmed, false);
+    }
+
+    /** A restored Activity carries a persisted UI snapshot and may reopen its task. */
+    public void connect(boolean prewarmed, boolean restoredState) {
+        control.post(() -> sendReady(prewarmed, restoredState));
+    }
+
+    private void sendReady(boolean prewarmed, boolean restoredState) {
         try {
-            host.getBinder().linkToDeath(DedicatedScript::exit, 0);
+            host.getBinder().linkToDeath(hostDeath, 0);
             Message ready = Message.obtain(null, READY);
             ready.arg1 = prewarmed ? 1 : 0;
+            ready.arg2 = restoredState ? 1 : 0;
             ready.replyTo = new Messenger(control);
             host.send(ready);
         } catch (RemoteException dead) {
@@ -70,6 +81,18 @@ public final class DedicatedScript {
     }
 
     public boolean cancelled() { return cancelled; }
+    public boolean rejected() { return rejected; }
+
+    private void rejectRestoredWindow() {
+        if (!ui || started || finished) return;
+        // No user code ran and this endpoint never owned the task. A normal
+        // DONE/EXIT sequence could kill a successor sharing this process.
+        finished = rejected = true;
+        Log.i("DedicatedScript", "Closing restored UI without an active task: " + id);
+        host.getBinder().unlinkToDeath(hostDeath, 0);
+        main.post(close);
+        control.getLooper().quitSafely();
+    }
 
     public void returned(String failure) {
         control.post(() -> {

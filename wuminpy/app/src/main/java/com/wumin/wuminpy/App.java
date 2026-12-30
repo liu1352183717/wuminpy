@@ -153,9 +153,25 @@ public class App extends Application {
         }
         // 设置全局崩溃捕获
         Thread.setDefaultUncaughtExceptionHandler(new CrashHandler(this));
+        if (com.wumin.core.ProcessInfo.isMcpGuardProcess()) {
+            // 独立 MCP 守护进程只做最小初始化：不启动 AgentServer/事件/触发器/Python，
+            // 避免守护进程与主进程重复监听 8099 或加载重资源。
+            try {
+                com.wumin.core.NotificationChannels.ensureAll(this);
+                com.wumin.core.NotificationFacade.setDefaultSmallIcon(R.drawable.ic_stat_wumin);
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
         // 注册导航服务
         AppConfig.init(this);
         AppContext.init(this);
+        boolean scriptUi = isScriptUiProcess();
+        if (scriptUi) {
+            // The UI process is disposable. Overlap VM setup with host service
+            // registration, but leave imports and task admission to the host.
+            com.wumin.python.UiWarmupService.prepareProcess(this);
+        }
         // 通知：渠道集中注册 + 统一图标；聚合通知的持有者由 ServiceNotificationCenter 按需拉起。
         try {
             com.wumin.core.NotificationChannels.ensureAll(this);
@@ -174,16 +190,16 @@ public class App extends Application {
         } catch (Throwable t) {
             com.wumin.logger.AppLog.w("App", "notification init failed", t);
         }
-        ThemeHelper.setThemeMode(ThemeHelper.getThemeMode());
-        // 深浅资源要跟背景档走（日间模式也可能选 ink/navy），否则对话框/菜单深底深字。
-        com.wumin.core.ui.accent.ThemeRuntime.applyNightMode(this, ThemeHelper.getThemeMode());
-        if (isScriptUiProcess()) {
-            com.wumin.python.UiWarmupService.retireIfUnclaimed();
+        if (scriptUi) {
             // 脚本 UI 宿主进程：用户脚本里的颜色是写死的（多为浅底深字），
             // 跟着 App 走夜间/深色背景档会变成深底深字。这里固定浅色，
             // 脚本界面只认"浅色基准"，与 App 选了什么主色/背景档无关。
             androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
                     androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
+        } else {
+            ThemeHelper.setThemeMode(ThemeHelper.getThemeMode());
+            // 深浅资源要跟背景档走（日间模式也可能选 ink/navy），否则对话框/菜单深底深字。
+            com.wumin.core.ui.accent.ThemeRuntime.applyNightMode(this, ThemeHelper.getThemeMode());
         }
         // 异步加载历史日志
         LogManager.getInstance().init(this);
@@ -194,12 +210,15 @@ public class App extends Application {
         // Agent 桥 ~22–24ms）。冷启动时挪到首帧之后：主线程空闲再注册事件、触发器，
         // Agent 桥（HTTP 服务 + token 文件写入）直接放后台线程。
         // 顺序要求：AgentServer 只依赖 AppConfig/SharedPreferences，已在此前完成。
-        if (!com.wumin.core.ProcessInfo.isScriptProcess()
+        boolean mainProcess = BuildConfig.APPLICATION_ID
+                .equals(com.wumin.core.ProcessInfo.processName());
+        if (mainProcess && !com.wumin.core.ProcessInfo.isScriptProcess()
                 && com.wumin.automation.tool.AgentServer.isEnabled(this)) {
             new Thread(() -> {
                 try {
                     com.wumin.automation.tool.AgentServer.start(this);
                     com.wumin.automation.tool.McpKeepAliveService.start(this);
+                    com.wumin.wuminpy.keepalive.McpWatchdogService.start(this);
                 } catch (Throwable t) {
                     com.wumin.logger.AppLog.w("App", "agent server start failed", t);
                 }

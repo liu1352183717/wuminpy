@@ -80,11 +80,13 @@ t("contract_javaobject_type", java_class_returns_object, True)
 
 
 def equality_semantics():
-    """`==` 走 Java 实例身份（is_same_object），不是 Python 对象身份。"""
+    """`==` 走 Java 实例身份/equals；不再自动与 Python str 的 toString 比较。"""
     SB = JavaClass("java.lang.StringBuilder")
     a, b = SB(), SB()
-    return [a == a, a == b, a == "not-a-java-object", hash(a) == hash(a)]
-t("contract_equality", equality_semantics, [True, False, False, True])
+    a.append("x")
+    return [a == a, a == b, a == "not-a-java-object", a == "x",
+            str(a) == "x", hash(a) == hash(a)]
+t("contract_equality", equality_semantics, [True, False, False, False, True, True])
 
 
 def str_semantics():

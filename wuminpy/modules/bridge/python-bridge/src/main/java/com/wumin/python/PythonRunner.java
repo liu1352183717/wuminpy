@@ -234,10 +234,10 @@ public class PythonRunner {
     private static native void verifyAndroidRuntime(Context context);
 
     // Only the dedicated UI warmup worker may initialize a VM before START.
-    static void prepareUiInterpreter(Context context) {
+    static void prepareUiInterpreter(Context context, boolean preloadModules) {
         enter();
         try {
-            prepare(context, true);
+            prepare(context, preloadModules);
         } finally {
             leave();
         }

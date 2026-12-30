@@ -6,7 +6,7 @@ Bundled CPython 3.14 runtime, a terminal emulator, a code editor, debugging and 
 tools, and the unified declarative Python UI toolkit `wumin.ui` — a few lines of Python give
 you a real UI on the phone, and scripts can be packaged into standalone APKs.
 
-- Source version [3.0.0](wuminpy/app/build.gradle.kts) · Package `com.wumin.wuminpy`
+- Source version [3.1.0](wuminpy/app/build.gradle.kts) · Package `com.wumin.wuminpy`
 - **Requirements**: Android 8.0 (API 26)+, **arm64-v8a only**
 - **License**: [MIT](LICENSE)
 

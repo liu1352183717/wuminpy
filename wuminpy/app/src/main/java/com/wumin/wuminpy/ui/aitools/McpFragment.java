@@ -44,6 +44,7 @@ public class McpFragment extends Fragment {
 
     private MaterialSwitch swMcpServer;
     private MaterialSwitch swMcpLan;
+    private MaterialSwitch swMcpAgentDebug;
     private TextView tvMcpInfo;
     private LinearLayout containerMcpServers;
     private TextView tvMcpEmpty;
@@ -62,27 +63,37 @@ public class McpFragment extends Fragment {
 
         swMcpServer = view.findViewById(R.id.sw_mcp_server);
         swMcpLan = view.findViewById(R.id.sw_mcp_lan);
+        swMcpAgentDebug = view.findViewById(R.id.sw_mcp_agent_debug);
         tvMcpInfo = view.findViewById(R.id.tv_mcp_info);
         containerMcpServers = view.findViewById(R.id.container_mcp_servers);
         tvMcpEmpty = view.findViewById(R.id.tv_mcp_empty);
 
         swMcpServer.setChecked(AgentServer.isRunning());
         swMcpLan.setChecked(AgentServer.isLanEnabled(requireContext()));
+        swMcpAgentDebug.setChecked(AgentServer.isAgentDebugEnabled(requireContext()));
         swMcpServer.setOnCheckedChangeListener((buttonView, isChecked) -> {
             Context app = requireContext().getApplicationContext();
             AgentServer.setEnabled(app, isChecked);
             if (isChecked) {
                 AgentServer.start(app);
                 McpKeepAliveService.start(app);
+                com.wumin.wuminpy.keepalive.McpWatchdogService.start(app);
             } else {
                 AgentServer.stopServer();
                 McpKeepAliveService.stop(app);
+                com.wumin.wuminpy.keepalive.McpWatchdogService.stop(app);
             }
             updateMcpViews();
         });
         swMcpLan.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!isAdded()) return;
             AgentServer.setLan(requireContext(), isChecked);
+            updateMcpViews();
+        });
+        swMcpAgentDebug.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!isAdded()) return;
+            AgentServer.setAgentDebugEnabled(
+                    requireContext().getApplicationContext(), isChecked);
             updateMcpViews();
         });
         view.findViewById(R.id.btn_mcp_token).setOnClickListener(v -> copyToken());
@@ -103,9 +114,16 @@ public class McpFragment extends Fragment {
         if (swMcpServer == null || tvMcpInfo == null) return;
         boolean running = AgentServer.isRunning();
         boolean lan = AgentServer.isLanEnabled(requireContext());
+        boolean agentDebug = AgentServer.isAgentDebugEnabled(requireContext());
         swMcpServer.setChecked(running);
         swMcpLan.setEnabled(running);
         swMcpLan.setChecked(running && lan);
+        if (swMcpAgentDebug != null) {
+            swMcpAgentDebug.setEnabled(running);
+            if (swMcpAgentDebug.isChecked() != agentDebug) {
+                swMcpAgentDebug.setChecked(agentDebug);
+            }
+        }
         if (!running) {
             tvMcpInfo.setText("服务未启动");
             return;
@@ -123,6 +141,7 @@ public class McpFragment extends Fragment {
             sb.append("\n局域网: 未开启");
         }
         sb.append("\nToken: ").append(AgentServer.currentToken());
+        sb.append("\n代理调试工具: ").append(agentDebug ? "已启用" : "已关闭");
         tvMcpInfo.setText(sb.toString());
     }
 

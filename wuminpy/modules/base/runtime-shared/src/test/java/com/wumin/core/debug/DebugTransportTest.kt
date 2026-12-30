@@ -64,6 +64,42 @@ class DebugTransportTest {
     }
 
     @Test
+    fun normalTaskFinishDrainsRealRepliesAndRejectsNewCommands() = withPeer { client, peer ->
+        val input = DataInputStream(peer.getInputStream())
+        val output = peer.getOutputStream()
+        val terminated = CountDownLatch(1)
+        client.onStateChanged = { if (it == DapClient.State.TERMINATED) terminated.countDown() }
+        val rejected = client.next(999)
+        val step = JSONObject(DapWire.read(input).orEmpty()).getInt("seq")
+        val resume = client.resume(1)
+        val seq = JSONObject(DapWire.read(input).orEmpty()).getInt("seq")
+        lateinit var timeout: Runnable
+        client.releaseAfterReplies { timeout = it }
+        assertThrows(ExecutionException::class.java) { client.threads().get(2, TimeUnit.SECONDS) }
+        DapWire.write(output, """{"type":"response","request_seq":$step,"success":false,"message":"bad id"}""")
+        val error = assertThrows(ExecutionException::class.java) { rejected.get(2, TimeUnit.SECONDS) }
+        assertEquals("bad id", error.cause?.message)
+        DapWire.write(output, """{"type":"response","request_seq":$seq,"success":true}""")
+        assertEquals(seq, resume.get(2, TimeUnit.SECONDS).getInt("request_seq"))
+        assertTrue(terminated.await(2, TimeUnit.SECONDS))
+        timeout.run()
+    }
+
+    @Test
+    fun missingReplyStillFailsOnTimeoutOrDisconnect() {
+        for (disconnect in listOf(false, true)) {
+            withPeer { client, peer ->
+                val resume = client.resume(1)
+                DapWire.read(DataInputStream(peer.getInputStream()))
+                lateinit var timeout: Runnable
+                client.releaseAfterReplies { timeout = it }
+                if (disconnect) peer.close() else timeout.run()
+                assertThrows(ExecutionException::class.java) { resume.get(2, TimeUnit.SECONDS) }
+            }
+        }
+    }
+
+    @Test
     fun writerKeepsOrderAndReleaseCompletesPendingRequests() = withPeer { client, peer ->
         val input = DataInputStream(peer.getInputStream())
         val pending = List(40) { client.setBreakpoints("a.py", listOf(it + 1)) }

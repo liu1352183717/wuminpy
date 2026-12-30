@@ -35,6 +35,10 @@ batch_sixty_four = [(Math, "max", [i, i + 1]) for i in range(64)]
 jint_1 = jint(1)
 jint_3 = jint(3)
 jdouble_m1 = jdouble(-1.5)
+bound_max = Math.max
+bound_abs = Math.abs
+fixed_max = javabridge.bind_static("java.lang.Math", "max", "(II)I")
+fixed_abs = javabridge.bind_static("java.lang.Math", "abs", "(D)D")
 
 class BenchCb(Runnable, metaclass=JavaProxyMeta):
     def run(self):
@@ -86,6 +90,11 @@ results = [
     measure("implicit_int_hash_100", lambda: Arrays.hashCode(ints100), n=3000),
     measure("varargs_array", lambda: String.join("/", join_values), n=2500),
     measure("varargs_expanded", lambda: String.join("/", "a", "b"), n=2500),
+    # 与 static_int2 / static_float 使用相同的参数，分离类属性查找和显式签名的成本。
+    measure("bound_int2", lambda: bound_max(3, 7)),
+    measure("fixed_int2", lambda: fixed_max(3, 7)),
+    measure("bound_float", lambda: bound_abs(-1.5)),
+    measure("fixed_float", lambda: fixed_abs(-1.5)),
     # 放在末尾，避免不断增长的 builder 影响后续微基准。
     measure("stringbuilder_length", lambda: builder.length()),         # 安全的 StringBuilder 读路径
     measure("stringbuilder_append", lambda: builder.append("x"), n=5000),  # 简单参数追加

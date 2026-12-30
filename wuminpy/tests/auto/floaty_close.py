@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
-"""悬浮窗测试第二步：关闭所有悬浮窗并记录。"""
+"""关闭本脚本创建的悬浮窗并记录。"""
 import json
-import wumin.ui.floaty as floaty
+from wumin import floaty
 
 res = {}
 try:
+    from wumin.ui import Text
+    win = floaty.show(Text('close'))
     floaty.close_all()
+    assert win.closed and not floaty.active()
     res["closed"] = True
 except Exception as e:
     res["error"] = repr(e)

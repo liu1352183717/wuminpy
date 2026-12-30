@@ -304,6 +304,7 @@ public class DrawerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         void bind(DrawerMenuItem item) {
             itemView.setTag(item);
             title.setText(item.title);
+            switchView.setContentDescription(item.title);
             if (item.iconRes != 0) {
                 icon.setImageResource(item.iconRes);
                 icon.setVisibility(View.VISIBLE);

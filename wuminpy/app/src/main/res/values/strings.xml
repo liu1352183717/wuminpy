@@ -1,5 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ResourceName">
     <string name="app_name">Wumin.Py</string>
+    <string name="splash_tagline">PYTHON  ·  ANDROID  ·  AUTOMATION</string>
+    <string name="splash_syncing_resources">正在同步内置资源…</string>
 
     <!-- 应用更新：优先检查 Gitee Releases，失败后回退 GitHub Releases -->
     <string name="app_update_gitee_owner">liu1352183717</string>

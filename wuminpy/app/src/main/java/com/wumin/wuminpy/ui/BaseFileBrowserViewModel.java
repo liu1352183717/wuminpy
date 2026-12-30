@@ -50,13 +50,8 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
     });
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicInteger loadGeneration = new AtomicInteger();
-    private volatile boolean loading;
     private volatile boolean cleared;
-    private final Runnable reloadRunnable = () -> {
-        if (cleared || loading) return;
-        File path = currentPath;
-        if (path != null && fileObserver != null) loadFiles(path);
-    };
+    private Runnable reloadRunnable;
     private static final long OBSERVER_DEBOUNCE_MS = 150L;
 
     private volatile int currentSortMode = SORT_NAME;
@@ -122,12 +117,18 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
         // Stop the old directory observer before scanning the next target;
         // otherwise an in-flight event from A can reload A and cancel B.
         stopObserving();
-        loading = false;
         if (directory == null || !directory.exists() || !directory.isDirectory()) {
             files.postValue(Collections.emptyList());
             return;
         }
-        loading = true;
+        // Install the watch before listFiles(). Even changes between the
+        // directory snapshot and delivery on the main thread need a refresh.
+        ScanRefresh refresh = new ScanRefresh();
+        Runnable reload = () -> {
+            if (!cleared && generation == loadGeneration.get()) loadFiles(directory);
+        };
+        reloadRunnable = reload;
+        setupFileObserver(directory, refresh, reload);
         final int sortMode = currentSortMode;
         final int sortOrder = currentSortOrder;
         try {
@@ -163,8 +164,9 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
                     files.setValue(result);
                     currentPath = directory;
                     currentPathLiveData.setValue(directory);
-                    loading = false;
-                    setupFileObserver(directory);
+                    if (!cleared && generation == loadGeneration.get() && refresh.complete()) {
+                        mainHandler.postDelayed(reload, OBSERVER_DEBOUNCE_MS);
+                    }
                 });
             });
         } catch (RejectedExecutionException ignored) {
@@ -173,26 +175,24 @@ public abstract class BaseFileBrowserViewModel extends AndroidViewModel {
     }
 
     private void stopObserving() {
-        mainHandler.removeCallbacks(reloadRunnable);
+        if (reloadRunnable != null) {
+            mainHandler.removeCallbacks(reloadRunnable);
+            reloadRunnable = null;
+        }
         if (fileObserver != null) {
             fileObserver.stopWatching();
             fileObserver = null;
         }
     }
 
-    private void setupFileObserver(File directory) {
-        if (cleared) return;
-        if (fileObserver != null) fileObserver.stopWatching();
+    private void setupFileObserver(File directory, ScanRefresh refresh, Runnable reload) {
         fileObserver = new FileObserver(directory.getAbsolutePath()) {
             @Override
             public void onEvent(int event, String path) {
-                if (cleared || loading) return;
                 int mask = FileObserver.CREATE | FileObserver.DELETE
                          | FileObserver.MOVED_FROM | FileObserver.MOVED_TO;
-                if ((event & mask) != 0 && !cleared) {
-                    // 批量文件操作会连续触发事件，合并为一次重载。
-                    mainHandler.removeCallbacks(reloadRunnable);
-                    mainHandler.postDelayed(reloadRunnable, OBSERVER_DEBOUNCE_MS);
+                if ((event & mask) != 0 && !cleared && refresh.changed()) {
+                    mainHandler.postDelayed(reload, OBSERVER_DEBOUNCE_MS);
                 }
             }
         };

@@ -14,28 +14,51 @@ def _sy(v):
 
 # ── 坐标手势 ──────────────────────────────────────────────
 
+def _ok(res):
+    return isinstance(res, dict) and res.get("status") == "ok"
+
+
 def click(x, y, delay=0):
-    client.send_cmd({"action": "gesture_click", "x": _sx(x), "y": _sy(y)})
+    res = client.send_cmd({"action": "gesture_click", "x": _sx(x), "y": _sy(y)})
     client.delay(delay)
+    return _ok(res)
 
 def longClick(x, y, duration=1000, delay=0):
-    client.send_cmd({"action": "gesture_long_press", "x": _sx(x), "y": _sy(y), "duration": int(duration)})
+    res = client.send_cmd({"action": "gesture_long_press", "x": _sx(x), "y": _sy(y), "duration": int(duration)})
     client.delay(delay)
+    return _ok(res)
 
 def swipe(x1, y1, x2, y2, duration=500, delay=0):
-    client.send_cmd({"action": "gesture_swipe", "x1": _sx(x1), "y1": _sy(y1), "x2": _sx(x2), "y2": _sy(y2), "duration": int(duration)})
+    res = client.send_cmd({"action": "gesture_swipe", "x1": _sx(x1), "y1": _sy(y1), "x2": _sx(x2), "y2": _sy(y2), "duration": int(duration)})
     client.delay(delay)
+    return _ok(res)
 
 def gesture(*points, duration=1000, delay=0):
     """自定义手势：gesture((100,200), (300,400), (500,600))"""
     pts = [{"x": _sx(p[0]), "y": _sy(p[1])} for p in points]
-    client.send_cmd({"action": "gesture_custom", "points": pts, "duration": int(duration)})
+    res = client.send_cmd({"action": "gesture_custom", "points": pts, "duration": int(duration)})
     client.delay(delay)
+    return _ok(res)
 
 def gestures(strokes, delay=0):
     """多指手势：gestures([{'path':[(x1,y1),(x2,y2)],'duration':300,'start_time':0}, ...])"""
-    client.send_cmd({"action": "gesture_advanced", "strokes": strokes})
+    res = client.send_cmd({"action": "gesture_advanced", "strokes": strokes})
     client.delay(delay)
+    return _ok(res)
+
+# 不经过 setScreenMetrics 缩放的原始屏幕坐标手势（节点 clickCenter 用）
+def clickScreen(x, y, delay=0):
+    res = client.send_cmd({"action": "gesture_click",
+                           "x": int(round(float(x))), "y": int(round(float(y)))})
+    client.delay(delay)
+    return _ok(res)
+
+def longClickScreen(x, y, duration=1000, delay=0):
+    res = client.send_cmd({"action": "gesture_long_press",
+                           "x": int(round(float(x))), "y": int(round(float(y))),
+                           "duration": int(duration)})
+    client.delay(delay)
+    return _ok(res)
 
 # ── 全局操作 ──────────────────────────────────────────────
 

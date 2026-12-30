@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Android 12+ 官方 SplashScreen：深蓝底 + 完整图标，退出后由应用内动画缩小到常规尺寸。 -->
+    <style name="Theme.Wuminpy.Launch" parent="Theme.Wuminpy.Launch.Base" tools:ignore="ResourceName">
+        <item name="android:windowSplashScreenBackground">@color/palette_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_full</item>
+    </style>
+</resources>

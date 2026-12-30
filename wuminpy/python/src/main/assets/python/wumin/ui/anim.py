@@ -8,10 +8,12 @@ Usage::
 """
 
 import threading
-import traceback
 
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
+
+from . import _errors
+from .state import flush_reactive_updates
 
 _ctx = threading.local()
 
@@ -29,6 +31,7 @@ class Animation:
         self._entries = []
 
     def __enter__(self):
+        flush_reactive_updates()
         stack = getattr(_ctx, "stack", None)
         if stack is None:
             stack = []
@@ -42,7 +45,11 @@ class Animation:
     def __exit__(self, exc_type, exc, tb):
         stack = getattr(_ctx, "stack", None)
         if stack and stack[-1] is self:
-            stack.pop()
+            try:
+                # Capture reactive writes before popping this animation scope.
+                flush_reactive_updates()
+            finally:
+                stack.pop()
         if exc_type is not None:
             return False
         grouped = []
@@ -58,8 +65,7 @@ class Animation:
             try:
                 widget.animate(duration=self.duration, delay=self.delay, **props)
             except Exception:
-                import traceback
-                traceback.print_exc()
+                _errors.print_error()
         return False
 
 
@@ -85,8 +91,7 @@ class Transition:
             get_host().run_sync(lambda: self._prepare_main(widget))
             widget.animate(duration=self.duration, **self._animate_props())
         except Exception:
-            import traceback
-            traceback.print_exc()
+            _errors.print_error()
         return widget
 
     def _prepare_main(self, widget):
@@ -245,7 +250,7 @@ class SharedElementTransition(Transition):
                 if hasattr(candidate, "_key"):
                     return candidate
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
                 return None
         if hasattr(spec, "_key"):
             return spec
@@ -268,7 +273,7 @@ class SharedElementTransition(Transition):
                     if getattr(w, "_view", None) is not None else None
                 )
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
                 rect = None
             rects.append(rect)
         self._source_rects = rects
@@ -331,9 +336,9 @@ class SharedElementTransition(Transition):
                 try:
                     target_rect = _view_window_rect_main(view)
                     target_widget._has_animator = True
-                    owner._animate_target_main(view, source_rect, target_rect, duration)
+                    owner._animate_target_main(target_widget, source_rect, target_rect, duration)
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
             class _LayoutListener(JavaClass("android.view.View$OnLayoutChangeListener"), metaclass=JavaProxyMeta):
                 def onLayoutChange(self, v, left, top, right, bottom, old_left, old_top, old_right, old_bottom):
@@ -358,11 +363,12 @@ class SharedElementTransition(Transition):
         try:
             host.run_sync(_prepare_main)
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
 
-    def _animate_target_main(self, view, source_rect, target_rect, duration):
+    def _animate_target_main(self, widget, source_rect, target_rect, duration):
         from wumin.jtypes import jfloat, jlong
 
+        view = widget._view
         sx, sy, sw, sh = [float(v) for v in source_rect]
         tx, ty, tw, th = [float(v) for v in target_rect]
         if tw <= 0 or th <= 0 or sw <= 0 or sh <= 0:
@@ -385,6 +391,9 @@ class SharedElementTransition(Transition):
         animator.scaleY(jfloat(1.0))
         animator.translationX(jfloat(0.0))
         animator.translationY(jfloat(0.0))
+        for name in ("scale_x", "scale_y", "translation_x", "translation_y"):
+            widget._supersede_animation_main(name)
+        animator.setStartDelay(jlong(0))
         animator.setDuration(jlong(int(duration)))
         animator.start()
 
@@ -432,9 +441,14 @@ class AnimationSequence:
         self._timers = []
         self._cancelled = False
         self._total = 0
+        self._stamp = widget._binding_stamp(include_pending=True)
+
+    def _active(self):
+        return (not self._cancelled and not self.widget._disposed and self._stamp is not False
+                and self.widget._binding_stamp(include_pending=True) == self._stamp)
 
     def start(self):
-        if self._cancelled:
+        if not self._active():
             return self
         offset = 0
         last_end = 0
@@ -446,13 +460,12 @@ class AnimationSequence:
             props = step
 
             def _run(p=dict(props), d=duration, e=on_end):
-                if self._cancelled or getattr(self.widget, "_disposed", False):
+                if not self._active():
                     return
                 try:
                     self.widget.animate(duration=d, on_end=e, **p)
                 except Exception:
-                    import traceback
-                    traceback.print_exc()
+                    _errors.print_error()
 
             start_at = offset + delay
             self._timers.append(self.widget.scope.delay(start_at / 1000.0, _run))
@@ -466,12 +479,13 @@ class AnimationSequence:
         return self
 
     def _restart(self):
-        if self._cancelled or getattr(self.widget, "_disposed", False):
+        if not self._active():
             return
         self._timers = []
         self.start()
 
     def cancel(self):
+        active = self._active()
         self._cancelled = True
         for cancel in self._timers:
             try:
@@ -480,7 +494,8 @@ class AnimationSequence:
                 pass
         self._timers = []
         try:
-            self.widget.cancel_animation()
+            if active:
+                self.widget.cancel_animation()
         except Exception:
             pass
         return self

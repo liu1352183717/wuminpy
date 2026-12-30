@@ -82,7 +82,14 @@ public class IpcServerThread extends Thread {
             while (isRunning) {
                 // 阻塞等待 Python 连接
                 LocalSocket clientSocket = serverSocket.accept();
-                if (!isRunning) break; // 如果刚刚被唤醒但要求停止，立刻退出
+                if (!isRunning) {
+                    // 如果刚刚被唤醒但要求停止，立刻关闭并退出，避免已 accept 的 socket 泄漏。
+                    try {
+                        clientSocket.close();
+                    } catch (Exception ignored) {
+                    }
+                    break;
+                }
 
                 // 只允许本应用自己的 Python 进程连接，防止其他 App 借用无障碍能力
                 if (!isPeerTrusted(clientSocket)) {
@@ -95,7 +102,16 @@ public class IpcServerThread extends Thread {
                 }
 
                 AppLog.i("IPC", "Python 脚本已连接！");
-                new Thread(new ClientHandler(clientSocket)).start();
+                try {
+                    new Thread(new ClientHandler(clientSocket)).start();
+                } catch (Throwable t) {
+                    // 线程启动失败（如 OOM/权限异常）时关闭已 accept 的连接，避免 fd 泄漏。
+                    AppLog.e("IPC", "启动 Python 连接处理线程失败", t);
+                    try {
+                        clientSocket.close();
+                    } catch (Exception ignored) {
+                    }
+                }
             }
         } catch (Exception e) {
             if (isRunning) {
@@ -128,9 +144,11 @@ public class IpcServerThread extends Thread {
 
         @Override
         public void run() {
+            BufferedReader reader = null;
+            PrintWriter writer = null;
             try {
-                BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-                PrintWriter writer = new PrintWriter(socket.getOutputStream(), true);
+                reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                writer = new PrintWriter(socket.getOutputStream(), true);
 
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -139,6 +157,23 @@ public class IpcServerThread extends Thread {
                 }
             } catch (Exception e) {
                 AppLog.e("IPC", "与 Python 断开连接", e);
+            } finally {
+                if (writer != null) {
+                    try {
+                        writer.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (reader != null) {
+                    try {
+                        reader.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                try {
+                    socket.close();
+                } catch (Exception ignored) {
+                }
             }
         }
 

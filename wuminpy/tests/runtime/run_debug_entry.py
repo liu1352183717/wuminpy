@@ -1,4 +1,5 @@
 """Exercise the embedded debugpy endpoint via MCP and an ephemeral ADB forward."""
+import argparse
 import json
 from pathlib import Path
 import socket
@@ -8,6 +9,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bridge"))
 import device
+from run_entry import LOCAL_IMPORT_CHECK
 
 
 def call(name, **args):
@@ -138,7 +140,10 @@ def exercise(cancel, editor=False):
     marker = path + ".done"
     sid = local = None
     try:
-        device.write_file(path, 'value = "中文🌙"\nprint(value)\nopen(%r, "w").close()\n' % marker)
+        source = 'value = "中文🌙"\nprint(value)\n'
+        if editor:
+            source += LOCAL_IMPORT_CHECK
+        device.write_file(path, source + 'open(%r, "w").close()\n' % marker)
         sid = call("python_run", path=path, debug=True)["scriptId"]
         port = wait(sid, True)
         print("debug endpoint", sid, port, flush=True)
@@ -237,12 +242,16 @@ def managed_session():
         assert not rejected["ok"], rejected
         stopped_at(2)
         bp("add", path=path, line=4)
-        assert call("debug_control", task_id=sid, command="next")["ok"]
+        response = call("debug_control", task_id=sid, command="next")
+        assert response["ok"], response
         stopped_at(3)
         assert list(bp("list")["breakpoints"]) == [canonical]
         bp("clear")
         assert not bp("list")["breakpoints"]
-        assert call("debug_control", task_id=sid, command="continue")["ok"]
+        response = call("debug_control", task_id=sid, command="continue")
+        assert response["ok"], response
+        reply = response["response"]
+        assert reply["command"] == "continue" and reply["success"] and reply["request_seq"] > 0, reply
         row = wait(sid)
         assert row["state"] == "FINISHED", row
         wait_detached(sid)
@@ -255,11 +264,18 @@ def managed_session():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repeat-managed", type=int, default=1,
+                        help="repeat the shared session to exercise replies racing task completion")
+    args = parser.parse_args()
+    if args.repeat_managed < 1:
+        parser.error("--repeat-managed must be positive")
     device.ensure_forward()
     if any(not row.get("finishedAtMs") for row in call("runtime_list_tasks", limit=32)["tasks"]):
         raise RuntimeError("use an idle test phone with no active tasks or Python session")
     exercise(False)
     exercise(False, editor=True)
     exercise(True)
-    managed_session()
+    for _ in range(args.repeat_managed):
+        managed_session()
     cancel_managed_start()

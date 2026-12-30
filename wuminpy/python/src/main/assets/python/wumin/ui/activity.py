@@ -2,7 +2,8 @@
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
 from wumin.util.context import require_current_activity
-from .events import safe_call
+from .events import release_listener
+from .view import invoke_handler
 
 
 DefaultLifecycleObserver = JavaClass("androidx.lifecycle.DefaultLifecycleObserver")
@@ -25,7 +26,7 @@ class LifecycleObserver(DefaultLifecycleObserver, metaclass=JavaProxyMeta):
     def _call(self, method, owner):
         cb = self._callbacks.get(method)
         if cb:
-            safe_call(cb, owner, label="lifecycle %s callback" % method)
+            invoke_handler(cb, owner, label="lifecycle %s callback" % method)
 
     def onCreate(self, owner):
         self._call("onCreate", owner)
@@ -43,7 +44,11 @@ class LifecycleObserver(DefaultLifecycleObserver, metaclass=JavaProxyMeta):
         self._call("onStop", owner)
 
     def onDestroy(self, owner):
-        self._call("onDestroy", owner)
+        try:
+            self._call("onDestroy", owner)
+        finally:
+            self._callbacks.clear()
+            release_listener(self)
 
 
 def get_current_activity():

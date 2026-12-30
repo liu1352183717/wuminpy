@@ -10,6 +10,9 @@ import com.wumin.terminal.AbiDetector;
 import com.wumin.merminal.TerminalSetupHelper;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * 启动时的运行环境准备：判断内置资源要不要重装、在后台解压，再交给上层初始化 Python。
@@ -48,6 +51,11 @@ public final class EnvironmentBootstrapper {
 
     /** 安装时要同步到 usr/lib/python3.14 的 wumin_* 包（顺序无意义）。 */
     private static final String[] FRAMEWORK_PACKAGES = {"wumin"};
+    /** 需要随资源包同步到 site-packages 根目录的钩子文件（其余第三方包不受影响）。 */
+    private static final String[] SITE_PACKAGES_ASSETS = {
+            "wumin_cv2_hook.py",
+            "zz_wumin_cv2.pth",
+    };
 
     /**
      * 同步框架包到 usr/lib/python3.14。
@@ -67,6 +75,13 @@ public final class EnvironmentBootstrapper {
     }
 
     public void ensure(Callback callback) {
+        ensure(callback, true);
+    }
+
+    /**
+     * @param showProgress false 时由启动动画页承载等待状态，不再弹独立进度框（避免盖住品牌启动画面）。
+     */
+    public void ensure(Callback callback, boolean showProgress) {
         File homeDir = new File(activity.getFilesDir(), "home");
         boolean missingRuntime = !homeDir.exists() || !isRuntimeReady();
         boolean refreshRuntime = missingRuntime || isRuntimeBundleChanged();
@@ -82,16 +97,20 @@ public final class EnvironmentBootstrapper {
             return;
         }
 
-        ProgressDialog dialog = new ProgressDialog(activity);
-        dialog.setCancelable(false);
-        if (refreshRuntime) {
-            dialog.setMessage("正在初始化运行环境，请稍候...");
-        } else if (BuildConfig.DEBUG && newInstall) {
-            dialog.setMessage("正在刷新调试资源...");
-        } else {
-            dialog.setMessage("正在更新内置资源...");
+        ProgressDialog progressDialog = null;
+        if (showProgress) {
+            progressDialog = new ProgressDialog(activity);
+            progressDialog.setCancelable(false);
+            if (refreshRuntime) {
+                progressDialog.setMessage("正在初始化运行环境，请稍候...");
+            } else if (BuildConfig.DEBUG && newInstall) {
+                progressDialog.setMessage("正在刷新调试资源...");
+            } else {
+                progressDialog.setMessage("正在更新内置资源...");
+            }
+            progressDialog.show();
         }
-        dialog.show();
+        final ProgressDialog dialog = progressDialog;
 
         new Thread(() -> {
             boolean setupOk = true;
@@ -119,6 +138,7 @@ public final class EnvironmentBootstrapper {
             if (!TerminalSetupHelper.copyAssetsDirectory(activity, "cacert", "usr/cacert")) setupOk = false;
             if (!TerminalSetupHelper.syncAssetsDirectory(activity, "example", "usr/example")) setupOk = false;
             if (!syncFramework(activity)) setupOk = false;
+            if (!syncSitePackageHooks(activity)) setupOk = false;
             if (!TerminalSetupHelper.copyAssetsDirectory(activity, "ai_tools", "ai_tools")) setupOk = false;
             if (!TerminalSetupHelper.copyAssetsDirectory(activity, "skills", "skills")) setupOk = false;
 
@@ -144,11 +164,18 @@ public final class EnvironmentBootstrapper {
 
             final boolean setupSucceeded = setupOk;
             activity.runOnUiThread(() -> {
-                dialog.dismiss();
+                if (dialog != null && dialog.isShowing()) {
+                    try {
+                        dialog.dismiss();
+                    } catch (RuntimeException ignored) {
+                    }
+                }
                 if (setupSucceeded) {
                     callback.onReady();
                 } else {
-                    Toast.makeText(activity, "环境更新未完全完成，下次启动会继续修复", Toast.LENGTH_LONG).show();
+                    if (showProgress) {
+                        Toast.makeText(activity, "环境更新未完全完成，下次启动会继续修复", Toast.LENGTH_LONG).show();
+                    }
                     callback.onIncomplete();
                 }
             });
@@ -195,6 +222,26 @@ public final class EnvironmentBootstrapper {
                 .putInt(PREF_RUNTIME_BUNDLE_VERSION, BuildConfig.RUNTIME_BUNDLE_VERSION)
                 .putInt(PREF_ASSET_BUNDLE_VERSION, BuildConfig.ASSET_BUNDLE_VERSION)
                 .apply();
+    }
+
+    /** 同步 site-packages 根目录下属于 WuminPy 的钩子文件（不触碰 pip/组件包）。 */
+    private boolean syncSitePackageHooks(Activity activity) {
+        boolean ok = true;
+        File dir = new File(activity.getFilesDir(), "usr/lib/python3.14/site-packages");
+        if (!dir.isDirectory() && !dir.mkdirs()) return false;
+        for (String name : SITE_PACKAGES_ASSETS) {
+            File dest = new File(dir, name);
+            try (InputStream in = activity.getAssets().open(
+                    "python/lib/python3.14/site-packages/" + name);
+                 OutputStream out = new FileOutputStream(dest)) {
+                byte[] buf = new byte[8192];
+                int read;
+                while ((read = in.read(buf)) > 0) out.write(buf, 0, read);
+            } catch (Exception e) {
+                ok = false;
+            }
+        }
+        return ok;
     }
 
     /** pip 配置：国内镜像，避免默认 PyPI 慢或不通。 */

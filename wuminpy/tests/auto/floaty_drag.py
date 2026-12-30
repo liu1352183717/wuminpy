@@ -1,25 +1,18 @@
 # -*- coding: utf-8 -*-
 """拖动 + 贴边 + 不可拖动 测试。"""
 import json, time
-import wumin.ui.floaty as floaty
+from wumin import floaty
 import wumin.auto as auto
-from wumin.ui import LinearLayout, TextView
+from wumin.ui import Text
 
 res = {}
 
-def build(ctx):
-    box = LinearLayout(ctx, "vertical")
-    box.padding(24, 16)
-    box.background_color(0xFF1E88E5)
-    t = TextView(ctx, "拖我标题栏 DRAG_ME")
-    t.text_size(22)
-    t.text_color(0xFFFFFFFF)
-    box.add_child(t)
-    return box
+def build():
+    return Text("FLOATY_TEST", padding="18dp", background="@surface")
 
 try:
     # 阶段 1：可拖动
-    win = floaty.panel(build, title="拖动测试", x=100, y=600)
+    win = floaty.show(build, draggable=True, snap=True, x=100, y=600)
     time.sleep(1.0)
     res["p0"] = win.position()
     auto.swipe(140, 622, 500, 1000, duration=600)
@@ -45,6 +38,7 @@ try:
     res["locked"] = res["p3_after"] == res["p3_before"]
     win2.close()
 except Exception as e:
+    floaty.close_all()
     import traceback
     res["error"] = repr(e)
     res["tb"] = traceback.format_exc()

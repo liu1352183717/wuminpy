@@ -1,6 +1,7 @@
 package com.wumin.automation.tool;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -26,7 +27,8 @@ public final class AgentServer extends NanoHTTPD {
 
     private static final String TAG = "AgentServer";
     private static final int PORT = 8099;
-    private static final String TOKEN_FILE = "/sdcard/Download/DSH-Go/.agent-token";
+    /** 旧版公共 Download 下的 token 文件；启动时删除并迁移到应用专属外部目录。 */
+    private static final String LEGACY_TOKEN_FILE = "/sdcard/Download/DSH-Go/.agent-token";
     /** MCP 请求体上限 1MB，防止本机恶意进程打爆内存。 */
     private static final long MAX_BODY_BYTES = 1024 * 1024;
 
@@ -39,6 +41,7 @@ public final class AgentServer extends NanoHTTPD {
 
     private static final String PREFS = "wumin";
     private static final String KEY_LAN = "mcp_lan";
+    private static final String KEY_AGENT_DEBUG = "mcp_agent_debug";
 
     private AgentServer(Context context, String token, boolean lan) {
         super(lan ? "0.0.0.0" : "127.0.0.1", PORT);
@@ -50,7 +53,15 @@ public final class AgentServer extends NanoHTTPD {
 
     /** debug 包启动时调用；重复调用无副作用。 */
     public static synchronized void start(Context context) {
-        if (instance != null) return;
+        if (instance != null) {
+            if (instance.isAlive()) return;
+            // 旧实例线程已退出（端口释放/意外停止）：清理后重建，避免 isRunning 假阳性。
+            try {
+                instance.stop();
+            } catch (Throwable ignored) {
+            }
+            instance = null;
+        }
         android.content.SharedPreferences prefs =
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String token = prefs.getString("mcp_token", "");
@@ -71,7 +82,75 @@ public final class AgentServer extends NanoHTTPD {
     }
 
     public static boolean isRunning() {
-        return instance != null;
+        return instance != null && instance.isAlive();
+    }
+
+    /** 读取独立守护进程写入的状态文件（files/mcp_watchdog.json）。 */
+    public static JSONObject watchdogStatus(Context context) {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("available", false);
+            File file = new File(context.getFilesDir(), "mcp_watchdog.json");
+            if (!file.isFile()) return out;
+            byte[] data = new byte[(int) Math.min(file.length(), 64 * 1024)];
+            try (FileInputStream in = new FileInputStream(file)) {
+                int off = 0;
+                while (off < data.length) {
+                    int n = in.read(data, off, data.length - off);
+                    if (n <= 0) break;
+                    off += n;
+                }
+            }
+            JSONObject status = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            status.put("available", true);
+            long lastProbe = status.optLong("last_probe_at", 0L);
+            status.put("stale", lastProbe <= 0L
+                    || System.currentTimeMillis() - lastProbe > 15000L);
+            return status;
+        } catch (Throwable t) {
+            try {
+                out.put("available", false);
+                out.put("error", String.valueOf(t));
+            } catch (Throwable ignored) {
+            }
+            return out;
+        }
+    }
+
+    /** 代理调试工具总开关：控制 app_* 与 Shizuku 工具；默认开启以保持完全掌控。 */
+    public static boolean isAgentDebugEnabled(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_AGENT_DEBUG, true);
+    }
+
+    public static void setAgentDebugEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_AGENT_DEBUG, enabled).apply();
+        if (!enabled) {
+            // 先通过任务层取消（会触发录制/回放的 generation 校验取消钩子），
+            // 再执行调试桥停机（停止录制、取消回放、释放窗口监听）。
+            try {
+                McpTaskManager.cancelByType("action_record",
+                        McpTaskManager.StopCause.SHUTDOWN, "代理调试工具已关闭");
+                McpTaskManager.cancelByType("action_replay",
+                        McpTaskManager.StopCause.SHUTDOWN, "代理调试工具已关闭");
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            com.wumin.core.debug.AppDebug debug =
+                    com.wumin.core.AppServices.find(com.wumin.core.debug.AppDebug.class);
+            if (debug != null) debug.onDebugEnabledChanged(context, enabled);
+        } catch (Throwable t) {
+            AppLog.w(TAG, "通知调试开关变化失败", t);
+        }
+    }
+
+    /** 当前 token 文件路径（应用专属外部目录，非公共 Download）。 */
+    public static String tokenFilePath(Context context) {
+        File dir = context.getExternalFilesDir(null);
+        if (dir == null) dir = new File(context.getFilesDir(), "mcp");
+        return new File(dir, "agent-token").getAbsolutePath();
     }
 
     public static boolean isEnabled(Context context) {
@@ -466,25 +545,27 @@ public final class AgentServer extends NanoHTTPD {
 
     private static void writeTokenFile(String token, int port) {
         byte[] data = (token + "\n" + port + "\n").getBytes(StandardCharsets.UTF_8);
+        // 删除历史遗留的公共 Download 副本，避免旧 token 泄露或被脚本误读。
         try {
-            File f = new File(TOKEN_FILE);
-            File dir = f.getParentFile();
-            if (dir != null) dir.mkdirs();
+            File legacy = new File(LEGACY_TOKEN_FILE);
+            if (legacy.exists() && !legacy.delete()) {
+                AppLog.w(TAG, "删除旧 token 文件失败: " + legacy.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            AppLog.w(TAG, "删除旧 token 文件异常: " + e.getMessage());
+        }
+        try {
+            File dir = appContextInstance.getExternalFilesDir(null);
+            if (dir == null) dir = new File(appContextInstance.getFilesDir(), "mcp");
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                throw new IllegalStateException("无法创建 token 目录: " + dir);
+            }
+            File f = new File(dir, "agent-token");
             try (FileOutputStream out = new FileOutputStream(f)) {
                 out.write(data);
             }
         } catch (Exception e) {
-            AppLog.w(TAG, "写 token 文件失败（存储权限？）: " + e.getMessage());
-        }
-        try {
-            File dir = appContextInstance.getExternalFilesDir(null);
-            if (dir != null) {
-                try (FileOutputStream out = new FileOutputStream(new File(dir, "agent-token"))) {
-                    out.write(data);
-                }
-            }
-        } catch (Exception e) {
-            AppLog.w(TAG, "写备用 token 失败: " + e.getMessage());
+            AppLog.w(TAG, "写 token 文件失败: " + e.getMessage());
         }
     }
 }

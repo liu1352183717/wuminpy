@@ -65,7 +65,8 @@ def test_for_batch(host):
     )
     check(
         "for_batch_coalesced",
-        stats["deferred"] - base["deferred"] == 10
+        # State delivers only the final list once, so For sees one deferred change.
+        stats["deferred"] - base["deferred"] == 1
         and stats["rebuilds"] - base["rebuilds"] == 1
         and final_text == "step-9"
         and others_same
@@ -107,7 +108,7 @@ def test_for_batch(host):
         mid_read == "mid"
         and end_text == "end-2"
         and after["rebuilds"] - base2["rebuilds"] == 2
-        and after["deferred"] - base2["deferred"] == 4,
+        and after["deferred"] - base2["deferred"] == 2,
         mid=mid_read,
         end=end_text,
         rebuilds=after["rebuilds"] - base2["rebuilds"],
@@ -230,6 +231,7 @@ def test_progressive_mount(host):
         "small_container_built_atomically",
         small_job.done and not small_job.error
         and small_stats["atomic_subtrees"] >= 2
+        and small_stats["tree_batch_calls"] >= 1 and small_stats["tree_batched"] >= 1
         and host.run_sync(lambda: int(small_root._view.getChildCount()) == 2
                           and str(small_root._view.getChildAt(1).getChildAt(0).getText()) == "field"),
         atomic=small_stats["atomic_subtrees"],
@@ -237,6 +239,37 @@ def test_progressive_mount(host):
         slices=small_stats["slices"],
     )
     small_root._dispose_subtree()
+
+    rows = Column(*[Row(Text("row-%d" % i), Input("", hint="value")) for i in range(24)])
+    # Simulate a tight remainder. A cheap Row estimate must not override
+    # the measured cost of the next tree batch, even for one candidate.
+    from wumin.ui.mount import MountJob, _Frame
+    probe = MountJob(host, rows, 8.0)
+    frame = _Frame(rows)
+    probe._frames.append(frame)
+    probe._cost_ms.update({"tree_batch": 2.4, Row: 0.2})
+    check("tight_budget_keeps_tree_estimate",
+          probe._tree_batch_size(rows, frame, 2.2) == 1
+          and probe._tree_batch_size(rows, frame, 5.1) == 2)
+    rows_job = rows.mount_progressive(budget_ms=8.0)
+    if not rows_job.wait(6.0):
+        rows_job.cancel()
+        raise TimeoutError("tree-batched rows did not finish")
+    rows_stats = rows_job.stats
+    check(
+        "progressive_tree_batch_rows",
+        rows_job.done and not rows_job.error
+        and rows_stats["tree_batched"] == 24
+        and 1 <= rows_stats["tree_batch_calls"] < 24
+        and host.run_sync(lambda: int(rows._view.getChildCount()) == 24
+            and str(rows._view.getChildAt(23).getChildAt(0).getText()) == "row-23"
+            and str(rows._view.getChildAt(23).getChildAt(1).getHint()) == "value"),
+        tree_batched=rows_stats["tree_batched"],
+        calls=rows_stats["tree_batch_calls"],
+        slices=rows_stats["slices"],
+        predicted_yields=rows_stats.get("predicted_yields"),
+    )
+    rows._dispose_subtree()
 
     # Cancelling mid-mount stops further slices and never fires on_done.
     big = Column(*[Text("cancel-%d" % i) for i in range(400)])

@@ -272,7 +272,8 @@ def _pil_image(path, target_size):
 
 
 def _cv2_image(path, target_size):
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     flag = cv2.IMREAD_COLOR
     if target_size:
         try:

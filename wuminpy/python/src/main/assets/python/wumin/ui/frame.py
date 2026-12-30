@@ -17,7 +17,8 @@ next frame. This preserves a bounded frame even under constant high load.
 
 import threading
 import time
-import traceback
+
+from . import _errors
 
 PRIORITY_HIGH = 0
 PRIORITY_NORMAL = 1
@@ -202,7 +203,7 @@ class FrameScheduler:
             self.host._choreographer.postFrameCallback(self.host._frame_runner)
         except BaseException:
             self._pending = False
-            traceback.print_exc()
+            _errors.print_error()
 
     def run_frame(self, frame_time_ns=None, frame_started=None):
         """Run ready tasks on the main thread within one frame budget."""
@@ -259,7 +260,7 @@ class FrameScheduler:
                 task.deferrals = 0
             except BaseException:
                 self._frame_errors += 1
-                traceback.print_exc()
+                _errors.print_error()
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             if task.key is not None:
                 previous = self._costs.get(task.key)

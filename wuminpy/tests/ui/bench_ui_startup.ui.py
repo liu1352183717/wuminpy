@@ -14,11 +14,14 @@ import time
 SCRIPT_ENTRY_MS = time.time_ns() / 1e6
 
 import json
-import traceback
+import sys
 
+_TRACK_IMPORTS = ("traceback", "inspect", "dataclasses", "typing", "asyncio")
+_BEFORE_UI = [name for name in _TRACK_IMPORTS if name in sys.modules]
 IMPORT_START = time.perf_counter()
 from wumin.ui import App, Button, Card, Column, Input, Row, Spacer, Text, launch, sleep
 IMPORT_MS = (time.perf_counter() - IMPORT_START) * 1000
+_AFTER_UI = [name for name in _TRACK_IMPORTS if name in sys.modules]
 
 CFG_PATH = "/sdcard/PYScripts/ui_startup_cfg.json"
 OUT_PATH = "/sdcard/PYScripts/ui_startup_runs.jsonl"
@@ -37,6 +40,7 @@ MODE = _CFG.get("mode", "progressive")
 SCENE = _CFG.get("scene", "texts")
 RUN = _CFG.get("run", -1)
 BUDGET = float(_CFG.get("budget_ms", 8.0))
+ASYNC_PROBE = _CFG.get("async_probe", False)
 BUILD_TRACE = []
 MEASURE_VIEWPORT = SCENE in ("scroll_form", "lazy_form", "batch_form", "auto_form")
 
@@ -189,11 +193,15 @@ def _report():
             "scene": SCENE,
             "mode": MODE,
             "budget_ms": BUDGET,
+            "async_probe": ASYNC_PROBE,
             "cfg_error": _CFG.get("cfg_error"),
             "timestamp": time.time(),
             "script_entry_ms": SCRIPT_ENTRY_MS,
             "app_entry_ms": APP_ENTRY_MS,
             "ui_import_ms": IMPORT_MS,
+            "imports_before_ui": _BEFORE_UI,
+            "imports_after_ui": _AFTER_UI,
+            "imports_at_report": [name for name in _TRACK_IMPORTS if name in sys.modules],
             "build_trace": list(BUILD_TRACE),
         }
         payload.update(t)
@@ -209,11 +217,13 @@ def _report():
             f.write(json.dumps(payload, ensure_ascii=False) + "\n")
         print("STARTUP_RUN " + json.dumps(payload, ensure_ascii=False))
     except Exception:
+        import traceback
         traceback.print_exc()
     finally:
         try:
             app.stop()
         except Exception:
+            import traceback
             traceback.print_exc()
 
 
@@ -224,17 +234,29 @@ def page():
 
 @app.on_create
 def _on_create():
+    deadline = time.monotonic() + 10.0
+
+    def complete():
+        probe = app._startup_probe
+        filled = not MEASURE_VIEWPORT or app._viewport_gap_ms is not None
+        job = app._mount_job
+        return (time.monotonic() >= deadline or (job is not None and job.error is not None)
+                or (filled and probe is not None and probe.complete))
+
+    def poll_frame():
+        if complete() or not app.host.post_frame(poll_frame):
+            app.host.post_callback(_report)
+
     async def waiter():
-        deadline = time.monotonic() + 10.0
-        while time.monotonic() < deadline:
-            sample = app.startup_timings()
-            filled = not MEASURE_VIEWPORT or app._viewport_gap_ms is not None
-            if sample.get("mount_error") or (filled and sample.get("frame_stats", {}).get("complete")):
-                break
+        while not complete():
             await sleep(0.05)
         _report()
 
-    launch(waiter())
+    # The measurement itself must not create an event loop in synchronous apps.
+    if ASYNC_PROBE:
+        launch(waiter())
+    elif not app.host.post_frame(poll_frame):
+        app.host.post_callback(_report)
 
 
 app.run()

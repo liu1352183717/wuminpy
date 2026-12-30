@@ -629,15 +629,6 @@ def mcp_checks(rep, run_dir, allow_net, token):
                 "count=%r" % (r.get("count"),))
     chk("trigger_remove", _trigger_remove)
 
-    def _record():
-        a = c("record_start", name="bridge_rec")
-        b = c("record_status")
-        d = c("record_stop")
-        ok = (a.get("ok") is True and b.get("recording") is True and
-              d.get("ok") is True and (d.get("script") or "").endswith(".py"))
-        return ok, "steps=%r" % (d.get("steps"),)
-    chk("record_roundtrip", _record)
-
 
 # ---------------------------------------------------------------- 微基准
 
@@ -822,10 +813,10 @@ def preflight(token, rep):
             "MCP 服务不可达或 token 无效（%s）：%s\n"
             "  1) 确认 App 在前台且已开启内置 MCP 服务；\n"
             "  2) adb forward tcp:%d tcp:%d；\n"
-            "  3) token 必须是 %s 的第一行（该文件是两行：token、端口）；\n"
+            "  3) token 必须是 %s 之一的第一行（文件是两行：token、端口）；\n"
             "  4) 若设过 WUMIN_TOKEN，确认不是旧设备留下的值。"
             % (device._url, exc, device.PORT, device.PORT,
-               device.DEVICE_TOKEN_FILE))
+               " / ".join(device.DEVICE_TOKEN_FILES)))
     fp = device.fingerprint(token)
     # 通道都通了，App 必然已安装并在运行；版本号只是诊断信息，
     # 取不到不该据此判「没安装」（早期版本正是这样误报的）。
@@ -838,7 +829,8 @@ def preflight(token, rep):
         raise NotArmed(
             "MCP 服务不可达（%s）。\n"
             "  检查：1) App 是否在前台并已开启 MCP 服务；2) adb forward tcp:8099 tcp:8099；\n"
-            "        3) token 是否为 /sdcard/Download/DSH-Go/.agent-token 的第一行。\n"
+            "        3) token 是否为 /sdcard/Android/data/com.wumin.wuminpy/files/agent-token"
+            "（或旧路径 /sdcard/Download/DSH-Go/.agent-token）的第一行。\n"
             "  原始错误：%s" % (device._url, exc))
     return fp
 

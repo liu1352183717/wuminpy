@@ -684,6 +684,9 @@ def _inflate_compiled(res_id, filename=None):
 
     class RawView(Widget):
         _java_class_name = "android.view.View"
+        # inflate(..., None, False) produces a detached native view before
+        # the Python wrapper has ever been mounted.
+        _preinflated = True
 
         def __init__(self, view):
             super().__init__()

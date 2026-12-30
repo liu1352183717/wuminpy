@@ -337,8 +337,12 @@ def script_dir():
 def _is_night():
     try:
         from .host import get_host
+        from wumin.util.context import get_script_config
 
         activity = get_host().activity
+        config = get_script_config(activity)
+        if config is not None:
+            return (config[0] & 0x30) == 0x20
         config = activity.getResources().getConfiguration()
         return int(config.uiMode) & 0x30 == 0x20
     except Exception:
@@ -348,8 +352,12 @@ def _is_night():
 def _is_landscape():
     try:
         from .host import get_host
+        from wumin.util.context import get_script_config
 
         activity = get_host().activity
+        config = get_script_config(activity)
+        if config is not None:
+            return config[1] == 2
         config = activity.getResources().getConfiguration()
         return int(config.orientation) == 2
     except Exception:

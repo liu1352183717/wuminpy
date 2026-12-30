@@ -29,8 +29,7 @@ CRASH_DEVICE = "/sdcard/PYScripts/_vd_smoke_crash.ui.py"
 DIALOG_LOCAL = Path(__file__).resolve().parent / "virtual_ui" / "smoke_dialog_guard.ui.py"
 DIALOG_DEVICE = "/sdcard/PYScripts/_vd_smoke_dialog_guard.ui.py"
 HELPER_MAIN_LOCAL = Path(__file__).resolve().parent / "virtual_ui" / "smoke_helper_main.ui.py"
-HELPER_MAIN_DEVICE = "/sdcard/PYScripts/_vd_smoke_helper_main.ui.py"
-HELPER_DEVICE = "/sdcard/PYScripts/_vd_smoke_helper.py"
+
 
 PASS = []
 FAIL = []
@@ -243,22 +242,25 @@ def main():
         check("stop_after_dialog_guard", bool(stop2.get("ok")) and bool(stop2.get("stopped")),
               json.dumps(stop2, ensure_ascii=False)[:200])
 
-        # 模块重载：重写同名 helper 模块后重跑，界面必须拿到新值（每次运行都是新解释器）
-        import tempfile
-        adb(serial, "push", str(HELPER_MAIN_LOCAL), HELPER_MAIN_DEVICE, capture=True)
-        for tag in ("A", "B"):
-            with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as fh:
-                fh.write('VALUE = "%s"\n' % tag)
-                tmp_path = fh.name
-            adb(serial, "push", tmp_path, HELPER_DEVICE, capture=True)
-            os.unlink(tmp_path)
-            rr = call("vdisplay_run", timeout=90, path=HELPER_MAIN_DEVICE, mode="virtual")
-            ok, texts = wait_text_contains("HELPER:" + tag, timeout=12)
-            check("helper_reload_" + tag, bool(rr.get("ok")) and ok,
-                  "run=%s texts=%s" % (json.dumps(rr, ensure_ascii=False)[:160], texts[:10]))
-        stop3 = call("vdisplay_stop", timeout=60)
-        check("stop_after_helper_reload", bool(stop3.get("ok")) and bool(stop3.get("stopped")),
-              json.dumps(stop3, ensure_ascii=False)[:200])
+        # Both revisions use the same path, size and timestamp, isolated from user files.
+        folder = "/sdcard/PYScripts/_vd_reload_%d" % time.time_ns()
+        main_path = folder + "/_vd_smoke_helper_main.ui.py"
+        device.mkdirp(folder)
+        try:
+            device.write_file(main_path, HELPER_MAIN_LOCAL.read_text("utf-8"))
+            for tag in ("A", "B"):
+                device.write_file(folder + "/_vd_smoke_helper.py", 'VALUE = "%s"\n' % tag)
+                rr = call("vdisplay_run", timeout=90, path=main_path, mode="virtual")
+                ok, texts = wait_text_contains("HELPER:" + tag, timeout=12)
+                check("helper_reload_" + tag, bool(rr.get("ok")) and ok,
+                      "run=%s texts=%s" % (json.dumps(rr, ensure_ascii=False)[:160], texts[:10]))
+        finally:
+            try:
+                stop3 = call("vdisplay_stop", timeout=60)
+                check("stop_after_helper_reload", bool(stop3.get("ok")) and bool(stop3.get("stopped")),
+                      json.dumps(stop3, ensure_ascii=False)[:200])
+            finally:
+                device.rmrf(folder)
 
     print("SUMMARY passed=%d failed=%d" % (len(PASS), len(FAIL)))
     if FAIL:

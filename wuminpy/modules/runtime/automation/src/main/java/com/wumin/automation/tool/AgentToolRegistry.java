@@ -29,6 +29,10 @@ public final class AgentToolRegistry {
         RuntimeTools.install();
         DebugTools.install();
         VirtualUiTools.install();
+        AppDebugTools.install();
+        ShizukuTools.install();
+        MediaProjectionTools.install();
+        McpTaskTools.install();
     }
 
     private AgentToolRegistry() {

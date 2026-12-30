@@ -240,6 +240,20 @@ public abstract class BaseHostActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * 临时接管系统栏颜色与图标明暗（品牌启动画面等），调用方应在结束后用保存的原值再调用一次恢复。
+     * 页面不直接写 Window 颜色，保证系统栏着色仍由基类统一收口。
+     */
+    protected final void applyTemporarySystemBars(int statusColor, int navigationColor,
+                                                  boolean lightStatusIcons, boolean lightNavigationIcons) {
+        getWindow().setStatusBarColor(statusColor);
+        getWindow().setNavigationBarColor(navigationColor);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(lightStatusIcons);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars(lightNavigationIcons);
+    }
+
     /** 默认行为：整块内容避开系统栏；页面调了 applySystemBarInsets 就让位。 */
     private void installDefaultInsets() {
         if (customInsets || handlesOwnInsets()) return;

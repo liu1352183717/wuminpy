@@ -13,7 +13,8 @@ mounted widgets without rebuilding the tree.
 """
 
 import threading
-import traceback
+
+from . import _errors
 
 _LIGHT = {
     "primary": "#6750A4",
@@ -162,10 +163,15 @@ def _mix(a, b, t):
 def _system_dark():
     try:
         from .host import get_host
+        from wumin.util.context import get_script_config
 
         activity = get_host().activity
-        cfg = activity.getResources().getConfiguration()
-        return (int(cfg.uiMode) & 0x30) == 0x20
+        config = get_script_config(activity)
+        if config is not None:
+            ui_mode = config[0]
+        else:
+            ui_mode = int(activity.getResources().getConfiguration().uiMode)
+        return (ui_mode & 0x30) == 0x20
     except Exception:
         return False
 
@@ -189,7 +195,7 @@ def _system_accent():
             if color is not None:
                 return int(color) & 0xFFFFFFFF
     except Exception:
-        traceback.print_exc()
+        _errors.print_error()
     return None
 
 
@@ -212,7 +218,6 @@ class Theme:
         self._lock = threading.RLock()
         self._primary_override = primary
         self._colors_override = dict(colors or {})
-        self._override_key = tuple(sorted(self._colors_override.items()))
         self.radius = float(radius)
         self.font_scale = float(font_scale)
         self.name = name
@@ -225,11 +230,7 @@ class Theme:
             raise ValueError("Unknown theme mode: %r" % (mode,))
         if dark is not None:
             self.mode = "dark" if dark else "light"
-        self._resolved = {}
-        self._resolved_dark = None
-        self._cache = {}
-        self._token_cache = {}
-        self._refresh()
+        self._cache = None
 
     # ---- constructors ----
 
@@ -255,7 +256,7 @@ class Theme:
             return True
         if self.mode == "light":
             return False
-        return bool(_system_dark())
+        return _observed_dark if _observed_dark is not None else bool(_system_dark())
 
     @is_dark.setter
     def is_dark(self, value):
@@ -265,14 +266,8 @@ class Theme:
         notify_theme_changed()
 
     def _refresh(self):
-        with self._lock:
-            if self.mode == "dynamic":
-                accent = _system_accent()
-                if accent is not None:
-                    self._resolved["primary"] = accent
-            # invalidate cached maps so next resolution picks up new values
-            self._cache.clear()
-            self._token_cache.clear()
+        # All setters hold _lock.
+        self._cache = None
 
     def set_mode(self, mode):
         mode = str(mode).lower()
@@ -301,77 +296,59 @@ class Theme:
 
     # ---- token resolution ----
 
-    def _base_map(self):
-        dark_now = self.mode == "dark" or (self.mode in ("system", "auto", "dynamic", "dark", "night") and self.is_dark)
-        source = dict(_DARK if dark_now else _LIGHT)
+    def _colors_map(self):
+        """Caller holds _lock. Rebuild only after setters or host configuration changes."""
+        epoch = _configuration_epoch
+        mode = self.mode
+        if self._cache is not None and self._cache_epoch == epoch and self._cache_mode == mode:
+            if _observed_dark is not None or mode in ("light", "dark"):
+                return self._cache
+            # Without an attached host there is no configuration listener.
+            dark = self.is_dark
+            if self._cache_dark == dark:
+                return self._cache
+        else:
+            dark = self.is_dark
+        accent = _system_accent() if mode == "dynamic" else None
+        primary = self._primary_override if accent is None else accent
+        source = dict(_DARK if dark else _LIGHT)
         source.update(self._colors_override)
-        primary = self._resolved.get("primary") or self._primary_override
         if primary is not None:
             source["primary"] = primary
-        return source
-
-    def _colors_map(self):
-        """Return the cached internal token->ARGB map (do not mutate)."""
-        with self._lock:
-            cache_key = (
-                self.is_dark,
-                self._primary_override,
-                self._resolved.get("primary"),
-                self._override_key,
-            )
-            cached = self._cache.get("map")
-            if cached is not None and cached[0] == cache_key:
-                return cached[1]
-            source = self._base_map()
-            for alias, target in _COLOR_ALIASES.items():
-                if alias not in source and target in source:
-                    source[alias] = source[target]
-            parsed = {}
-            for key, value in source.items():
-                try:
-                    parsed[key] = _normalize_color_argb(value)
-                except Exception:
-                    parsed[key] = 0xFF000000
-            # "background" alias resolves to surface
-            if "background" not in parsed:
-                parsed["background"] = parsed.get("surface", 0xFFFFFFFF)
-            self._cache["map"] = (cache_key, parsed)
-            self._token_cache.clear()
-            return parsed
+        for alias, target in _COLOR_ALIASES.items():
+            if alias not in source and target in source:
+                source[alias] = source[target]
+        parsed = {}
+        for name, value in source.items():
+            try:
+                parsed[name] = _normalize_color_argb(value)
+            except Exception:
+                parsed[name] = 0xFF000000
+        # "background" alias resolves to surface
+        if "background" not in parsed:
+            parsed["background"] = parsed.get("surface", 0xFFFFFFFF)
+        self._cache_dark = dark
+        self._cache_epoch = epoch
+        self._cache_mode = mode
+        self._cache = parsed
+        return parsed
 
     def colors(self):
         """Return a fresh dict of resolved ARGB colors."""
         with self._lock:
             return dict(self._colors_map())
 
-    def _color(self, token, depth=0):
-        with self._lock:
-            # System/auto/dynamic depend on Configuration.uiMode, which can change
-            # without calling _refresh(). Only explicit fixed modes are cacheable.
-            cache_key = (self.mode, token) if self.mode in ("light", "dark") else None
-            if cache_key is not None:
-                try:
-                    return self._token_cache[cache_key]
-                except KeyError:
-                    pass
-            colors = self._colors_map()
-            if token in colors:
-                argb = colors[token]
-            else:
-                alias = _COLOR_ALIASES.get(token)
-                if alias is None or alias not in colors:
-                    raise KeyError("Unknown theme color token: @%s" % token)
-                argb = colors[alias]
-            if cache_key is not None:
-                self._token_cache[cache_key] = argb
-            return argb
-
     def resolve_color(self, token):
         """Resolve '@token' -> ARGB int."""
         name = _normalize_token(token)
         if "/" in name:
             raise ValueError("Unresolved color resource: %r" % (token,))
-        return self._color(name)
+        with self._lock:
+            colors = self._colors_map()
+            try:
+                return colors[name]
+            except KeyError:
+                raise KeyError("Unknown theme color token: @%s" % name) from None
 
     def resolve_sp(self, token):
         name = _normalize_token(token)
@@ -413,6 +390,18 @@ def _dimension(value, default_unit="dp"):
 # ---------------------------------------------------------------------------
 
 _theme = None
+# A mounted host receives Android configuration events. Without a host the
+# normal fallback continues to read the current mode on demand.
+_observed_dark = None
+_configuration_epoch = 0
+
+
+def _sync_configuration(attached):
+    global _observed_dark, _configuration_epoch
+    _observed_dark = bool(_system_dark()) if attached else None
+    _configuration_epoch += 1
+
+
 _listeners = []
 _listeners_lock = None
 
@@ -478,9 +467,10 @@ def notify_theme_changed():
         try:
             listener()
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
 
 
 def reapply_theme():
-    """Notify listeners so widgets with '@token' props refresh their native views."""
+    """Reload host colors, then refresh mounted widgets with theme tokens."""
+    _sync_configuration(_observed_dark is not None)
     notify_theme_changed()

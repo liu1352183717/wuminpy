@@ -15,6 +15,7 @@ from wumin.ui.scope import Scope
 from wumin.util import resources
 from wumin.runtime import current_task_id
 import wumin.proxy as proxies
+import wumin.ui.theme as theme
 import wumin.float as floating
 from wumin.float.window import _FloatyWindow
 
@@ -78,13 +79,22 @@ def exercise():
             label.cancel_animation()
         check("cancelled_animation", before == count(), retained=count() - before)
         label.animate(duration=35, alpha=1.0, on_end=lambda: events.append("end"))
-        app.delay(.6, finish, before)
+        # Dispatch through the Android Application and the actual host event
+        # queue without touching the phone's system-wide dark mode setting.
+        epoch = theme._configuration_epoch
+        activity = app.activity
+        def dispatch():
+            context = activity.getApplicationContext()
+            context.onConfigurationChanged(activity.getResources().getConfiguration())
+        app.host.run_sync(dispatch)
+        app.delay(.6, finish, before, epoch)
     except BaseException:
         errors.append(traceback.format_exc())
         app.stop()
 
-def finish(before):
+def finish(before, epoch):
     try:
+        check("configuration_event", theme._configuration_epoch > epoch and theme._observed_dark is not None)
         check("timer_cleanup", not scope._cleanups and events.count("done") == 12, retained=len(scope._cleanups))
         check("async_cleanup", events.count("completed") == 10 and events.count("widget") == 1)
         check("no_stale", "stale" not in events and "late" not in events)
@@ -97,6 +107,7 @@ def finish(before):
 app.on_create(lambda: app.delay(.15, exercise))
 try:
     app.run()
+    check("configuration_detach", theme._observed_dark is None)
     if window is not None:
         check("auto_close", not window.exists and window.view is None and _FloatyWindow.count() == 0)
 finally:

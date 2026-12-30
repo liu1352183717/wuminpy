@@ -371,7 +371,7 @@
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustNothing"
-            android:theme="@style/Theme.Wuminpy.NoActionBar"
+            android:theme="@style/Theme.Wuminpy.Launch"
             tools:ignore="RedundantLabel">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -393,7 +393,7 @@
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
 
         <activity
-            android:name=".PythonDocsActivity"
+            android:name=".WuminDocsActivity"
             android:theme="@style/Theme.Wuminpy.NoActionBar" />
 
         <activity
@@ -486,6 +486,25 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="MCP 本机调试服务常驻" />
         </service>
+
+        <!-- 独立进程的 MCP 守护：探测 8099，主进程崩溃/卡死时拉起并恢复 MCP。 -->
+        <service
+            android:name="com.wumin.wuminpy.keepalive.McpWatchdogService"
+            android:exported="false"
+            android:process=":mcp_guard"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="MCP 独立进程守护（主进程异常退出后拉起 MCP）" />
+        </service>
+
+        <!-- MCP 可选 MediaProjection 通道：整屏截图/录屏（系统要求 mediaProjection 前台服务）。 -->
+        <service
+            android:name="com.wumin.wuminpy.capture.MediaProjectionService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

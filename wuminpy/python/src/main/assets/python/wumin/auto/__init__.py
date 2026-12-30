@@ -1,9 +1,10 @@
 from time import sleep
 
-from .client import AccessibilityUnavailable, is_service_ready, require_service
+from .client import AccessibilityUnavailable, client, is_service_ready, require_service
 from .core import (
     back,
     click,
+    clickScreen,
     findAndClick,
     gesture,
     gestures,
@@ -11,6 +12,7 @@ from .core import (
     inputText,
     keyCode,
     longClick,
+    longClickScreen,
     notifications,
     paste,
     powerDialog,
@@ -35,7 +37,13 @@ from .device import (
     wakeUp,
     width,
 )
-from .selector import UiObject, UiSelector
+from .selector import (
+    ActionResult,
+    NodeUnavailableError,
+    SnapshotPage,
+    UiObject,
+    UiSelector,
+)
 from . import events
 
 
@@ -189,9 +197,24 @@ def findOne(selector, timeout=0): return selector.findOne(timeout)
 def find(selector): return selector.find()
 
 
+def stats(reset=False):
+    """返回无障碍诊断统计（客户端计数 + 服务端 get_stats，旧服务端零值兜底）。"""
+    return client.get_stats(reset=reset)
+
+
+def snapshot(fields=None):
+    """返回快照页面上下文管理器：with auto.snapshot() as page: ..."""
+    return SnapshotPage(fields=fields)
+
+
 __all__ = [
     "AccessibilityUnavailable", "is_service_ready", "require_service",
+    "ActionResult",
+    "NodeUnavailableError",
+    "stats",
+    "snapshot",
     "click", "longClick", "swipe", "gesture", "gestures",
+    "clickScreen", "longClickScreen",
     "home", "back", "recents", "notifications", "quickSettings", "powerDialog",
     "splitScreen", "keyCode", "inputText", "paste", "findAndClick",
     "click", "longClick", "press", "scrollUp", "scrollDown", "waitFor", "events",

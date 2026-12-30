@@ -6,18 +6,19 @@ all mutations are queued to the main thread and applied directly to the
 native view.  There is no persistent virtual tree or JSON render tree.
 """
 
-import inspect
 import itertools
 import threading
-import traceback
+from types import FunctionType, MethodType
 
 from wumin.bridge import JavaClass
 from wumin.jtypes import jfloat, jint, jlong
 
+from . import _errors
 from . import events as _events
 from .host import get_host
 from .props import (
     BASE_PROPS,
+    _property_index,
     GONE,
     MATCH,
     MATCH_PARENT,
@@ -52,8 +53,12 @@ _ANIM_METHODS = {
 
 _KEY_LOCK = threading.Lock()
 _KEY_COUNTER = itertools.count(1)
+_EVENT_ID_COUNTER = itertools.count(1)
 _WIDGETS = {}
+_WIDGET_KEY_STACKS = {}
+_EVENT_TARGETS = {}
 _builder_local = threading.local()
+_current_animation = None
 
 
 def _builder_stack():
@@ -85,12 +90,51 @@ def _next_key():
         return "w%d" % next(_KEY_COUNTER)
 
 
+def _next_event_id():
+    with _KEY_LOCK:
+        return next(_EVENT_ID_COUNTER)
+
+
 def register_widget_key(key, widget):
+    """Register a widget under its user key; later widgets win and restore on dispose."""
+    stack = _WIDGET_KEY_STACKS.setdefault(key, [])
+    if widget in stack:
+        stack.remove(widget)
+    stack.append(widget)
     _WIDGETS[key] = widget
+
+
+def unregister_widget_key(key, widget):
+    stack = _WIDGET_KEY_STACKS.get(key)
+    if not stack:
+        return
+    try:
+        stack.remove(widget)
+    except ValueError:
+        return
+    if stack:
+        _WIDGETS[key] = stack[-1]
+    else:
+        _WIDGET_KEY_STACKS.pop(key, None)
+        _WIDGETS.pop(key, None)
 
 
 def get_widget_by_key(key):
     return _WIDGETS.get(key)
+
+
+def register_widget_event_target(widget):
+    """Register a mounted widget for internal event delivery (never by user key)."""
+    _EVENT_TARGETS[widget._event_id] = widget
+
+
+def get_widget_by_event_id(event_id):
+    return _EVENT_TARGETS.get(event_id)
+
+
+def unregister_widget_event_target(widget):
+    if _EVENT_TARGETS.get(widget._event_id) is widget:
+        _EVENT_TARGETS.pop(widget._event_id, None)
 
 
 def _is_reactive_value(value):
@@ -103,27 +147,34 @@ def _is_reactive_value(value):
     return False
 
 
+def _accepts_event(handler):
+    # Plain Python callbacks have a stable positional count in the code
+    # object. Re-read it on dispatch so replacing a handler needs no cache.
+    bound = type(handler) is MethodType
+    fn = handler.__func__ if bound else handler
+    if (type(fn) is FunctionType and not hasattr(fn, "__wrapped__")
+            and not hasattr(fn, "__signature__") and not hasattr(fn, "__text_signature__")):
+        code = fn.__code__
+        return code.co_argcount > int(bound) or bool(code.co_flags & 0x04)  # CO_VARARGS
+
+    # Respect decorated signatures, partials, builtins and callable objects.
+    import inspect
+    try:
+        sig = inspect.signature(handler)
+    except (TypeError, ValueError):
+        return True
+    return any(p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.VAR_POSITIONAL)
+               for p in sig.parameters.values())
+
+
 def invoke_handler(handler, value=None, label="callback"):
     """Invoke a user event handler with 0 args or 1 value arg by its arity."""
     if handler is None:
         return None
     try:
-        sig = inspect.signature(handler)
-    except (TypeError, ValueError):
-        return handler(value)
-    positional = 0
-    has_varargs = False
-    for param in sig.parameters.values():
-        if param.kind in (param.POSITIONAL_ONLY, param.POSITIONAL_OR_KEYWORD):
-            positional += 1
-        elif param.kind == param.VAR_POSITIONAL:
-            has_varargs = True
-    try:
-        if positional == 0 and not has_varargs:
-            return handler()
-        return handler(value)
+        return handler(value) if _accepts_event(handler) else handler()
     except Exception:
-        traceback.print_exc()
+        _errors.print_error()
         return None
 
 
@@ -161,6 +212,79 @@ class _BoundEvent:
         return "<event %s of %s>" % (self._event, self._obj._key)
 
 
+class _BuilderGroup:
+    """Collect a mounted container's with-block until constructors finish."""
+
+    __slots__ = ("target", "_children")
+    _parent = None
+
+    def __init__(self, target):
+        self.target = target
+        self._children = []
+
+    def _add_initial_child(self, child):
+        self._children.append(child)
+        child._claim_parent(self)
+
+    def finish(self, commit):
+        for child in self._children:
+            child._release_parent(self)
+            child._auto_attached = None
+        if commit:
+            self.target.add_all(self._children)
+
+
+class _MountBatch:
+    """Reserve validated roots through preparation, native build and binding.
+
+    The container owns native rollback. Only after it has detached failed
+    roots can this guard release subscriptions, keys and temporary views.
+    No user callbacks or Java calls run under the reservation lock.
+    """
+
+    __slots__ = ("roots", "notifications", "cleanup")
+    _lock = threading.Lock()
+
+    def __init__(self, roots, *, cleanup=True):
+        self.roots = roots
+        self.notifications = []
+        self.cleanup = cleanup
+
+    def __enter__(self):
+        with self._lock:
+            for root in self.roots:
+                if not root._is_fresh_root():
+                    raise ValueError("widget %s must be a fresh root before mounting" % root._key)
+            for root in self.roots:
+                root._pending_attached = True
+        return self
+
+    def prepare(self):
+        for root in self.roots:
+            root._prepare_tree()
+
+    def bind(self):
+        for root in self.roots:
+            if not root._disposed:
+                root._bind_reactive_tree(self.notifications)
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if exc_type is not None and self.cleanup:
+                for root in reversed(self.roots):
+                    if root._parent is None:
+                        try:
+                            root._dispose_subtree()
+                        except BaseException:
+                            _errors.print_error()
+        finally:
+            for root in self.roots:
+                root._pending_attached = False
+        if exc_type is None:
+            for root, components in self.notifications:
+                root._dispatch_mounted(components)
+
+
 class Widget:
     """Base wrapper for one native Android View."""
 
@@ -170,6 +294,13 @@ class Widget:
     _allow_children = False
     # property definitions owned by this class: name -> props.PropDef
     _OWN_PROPS = {}
+    _INITIAL_DEFAULTS = ()
+    _PROP_INDEX = _property_index(BASE_PROPS)
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        tables = (base.__dict__.get("_OWN_PROPS") for base in cls.__mro__)
+        cls._PROP_INDEX = _property_index(*tables, BASE_PROPS)
 
     # event descriptors (supports ``widget.on_click = fn``)
     on_click = _EventHandlerDescriptor("click")
@@ -184,6 +315,7 @@ class Widget:
         if legacy_children is not None:
             children = tuple(legacy_children) + tuple(children)
         self._key = str(key) if key is not None else _next_key()
+        self._event_id = _next_event_id()
         self._type_name = type(self).__name__
         self._children = []
         self._parent = None
@@ -210,6 +342,11 @@ class Widget:
 
         for name, value in props.items():
             self._assign_initial(name, value)
+        # Only fill missing canonical names. Aliases and reactive bindings
+        # supplied by the caller take precedence over factory defaults.
+        for name, value in self._INITIAL_DEFAULTS:
+            if name not in self._plain and name not in self._reactive:
+                self._plain[name] = value
         for child in children:
             self._add_initial_child(child)
         # Fluent ``with Container():`` builder style: when a container context
@@ -226,13 +363,17 @@ class Widget:
         stack = _builder_stack()
         if not self._allow_children:
             raise TypeError("%s does not accept children" % self._type_name)
-        stack.append(self)
+        if self._disposed:
+            raise ValueError("%s is disposed" % self._type_name)
+        stack.append(_BuilderGroup(self) if self._mounted else self)
         return self
 
     def __exit__(self, exc_type, exc, tb):
         stack = _builder_stack()
         if stack and stack[-1] is self:
             stack.pop()
+        elif stack and isinstance(stack[-1], _BuilderGroup) and stack[-1].target is self:
+            stack.pop().finish(exc_type is None)
         return False
 
     # ---- attribute-style property access ----
@@ -262,35 +403,7 @@ class Widget:
 
     @classmethod
     def _lookup_prop(cls, name):
-        # 属性表在类定义后不再变化；按类缓存解析结果，避免每次设置/读取属性都
-        # 遍历 MRO 与全部基础属性别名。
-        cache = cls.__dict__.get("_PROP_CACHE")
-        if cache is None:
-            cache = {}
-            setattr(cls, "_PROP_CACHE", cache)
-        if name in cache:
-            return cache[name]
-        spec = cls._resolve_prop(name)
-        cache[name] = spec
-        return spec
-
-    @classmethod
-    def _resolve_prop(cls, name):
-        for klass in cls.__mro__:
-            own = klass.__dict__.get("_OWN_PROPS")
-            if own:
-                if name in own:
-                    return own[name]
-                for spec in own.values():
-                    if name in spec.aliases or name in spec.xml_names:
-                        return spec
-        spec = BASE_PROPS.get(name)
-        if spec is not None:
-            return spec
-        for candidate in BASE_PROPS.values():
-            if name in candidate.aliases:
-                return candidate
-        return None
+        return cls._PROP_INDEX.get(name)
 
     def _canonical_prop(self, name):
         spec = self._lookup_prop(name)
@@ -327,7 +440,37 @@ class Widget:
                     names.add(spec.name)
         return names
 
-    def _add_initial_child(self, child):
+    _preinflated = False
+
+    def _is_unmounted(self):
+        return (not self._mounted and not self._disposed and not self._pending_attached
+                and self._mount_job is None and (self._view is None or self._preinflated))
+
+    def _is_fresh_root(self):
+        return self._parent is None and self._is_unmounted()
+
+    def _can_adopt(self, child):
+        if not child._is_fresh_root():
+            return False
+        node = self
+        while node is not None:
+            if node is child:
+                return False
+            node = node._parent
+        return True
+
+    def _claim_parent(self, parent):
+        """Link a validated child without allowing an implicit reparent."""
+        if self._parent is not None and self._parent is not parent:
+            raise ValueError("widget %s already has a parent" % self._key)
+        self._parent = parent
+
+    def _release_parent(self, parent):
+        if self._parent is not parent:
+            raise ValueError("cannot detach widget %s from another parent" % self._key)
+        self._parent = None
+
+    def _add_initial_child(self, child, *, first=False):
         if child is None:
             return
         if not isinstance(child, Widget):
@@ -336,6 +479,10 @@ class Widget:
             )
         if not self._allow_children:
             raise TypeError("%s does not accept children" % self._type_name)
+        if child is self:
+            raise ValueError("widget cannot be its own child")
+        if self._disposed or not child._is_unmounted():
+            raise ValueError("cannot attach disposed or mounted widget %s" % child._key)
         if child._parent is not None:
             # A widget constructed inside an active ``with`` container was
             # auto-appended to that container; when it is passed explicitly
@@ -353,13 +500,16 @@ class Widget:
                     owner._children.remove(child)
                 except ValueError:
                     pass
-                child._parent = None
+                child._release_parent(owner)
                 child._auto_attached = None
             else:
                 raise ValueError("widget %s already has a parent" % child._key)
         child._auto_attached = None
-        self._children.append(child)
-        child._parent = self
+        if first:
+            self._children.insert(0, child)
+        else:
+            self._children.append(child)
+        child._claim_parent(self)
 
     def _iter_tree(self):
         yield self
@@ -385,18 +535,26 @@ class Widget:
         for prop, value in self._plain.items():
             self._resolved[prop] = value
 
-    def _bind_reactive_tree(self):
+    def _bind_reactive_tree(self, notifications=None):
         components = []
         for widget in self._iter_tree():
+            if widget._disposed:
+                continue
             widget._bind_reactive()
             if widget._mounted and type(widget)._notify_mounted is not None:
                 components.append(widget)
         if components:
-            host = get_host()
-            if host.is_main_thread():
-                host.post_callback(self._notify_mount_tree, components)
+            if notifications is not None:
+                notifications.append((self, components))
             else:
-                self._notify_mount_tree(components)
+                self._dispatch_mounted(components)
+
+    def _dispatch_mounted(self, components):
+        host = get_host()
+        if host.is_main_thread():
+            host.post_callback(self._notify_mount_tree, components)
+        else:
+            self._notify_mount_tree(components)
 
     _notify_mounted = None
 
@@ -415,11 +573,11 @@ class Widget:
             if prop in self._unsubs:
                 continue
 
-            self._subscribe_prop(prop, source)
+            self._unsubs[prop] = self._subscribe_prop(prop, source)
             try:
                 current = source.get()
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
                 continue
             if current != self._resolved.get(prop):
                 self._queue_prop_update(prop, current)
@@ -436,7 +594,7 @@ class Widget:
             unlink()
             unsubscribe()
 
-        self._unsubs[prop] = detach
+        return detach
 
     # ---- theme token tracking ----
 
@@ -479,7 +637,7 @@ class Widget:
                 try:
                     self._queue_prop_update(prop, raw)
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
     # ---- main-thread construction ----
 
@@ -500,7 +658,7 @@ class Widget:
     def _build_tree_main(self, parent=None):
         if self._disposed:
             return
-        self._parent = parent
+        self._claim_parent(parent)
         self._initialize_view_main()
         _stats.record_widget(type(self).__name__)
         for event, handler in list(self._events.items()):
@@ -508,8 +666,15 @@ class Widget:
                 self._bind_event_main(event)
         self._build_children_main(self._children)
         self._after_build_main()
+        self._mark_mounted()
+
+    def _mark_mounted(self):
+        """Publish the native view, key and event target as one mount step."""
+        if self._mounted or self._disposed or self._view is None:
+            raise ValueError("invalid mount state for widget %s" % self._key)
         self._mounted = True
         register_widget_key(self._key, self)
+        register_widget_event_target(self)
 
     def _build_children_main(self, children):
         for child in children:
@@ -671,11 +836,11 @@ class Widget:
         view = self._view
         if event == "click":
             self._set_clickable_if_needed_main()
-            _events.bind_click(view, self._key)
+            _events.bind_click(view, self._event_id)
         elif event == "long_click":
-            _events.bind_long_click(view, self._key)
+            _events.bind_long_click(view, self._event_id)
         elif event == "focus":
-            _events.bind_focus(view, self._key)
+            _events.bind_focus(view, self._event_id)
         elif event == "change":
             self._bind_change_event_main(view)
         elif event == "text":
@@ -694,10 +859,12 @@ class Widget:
         raise ValueError("%s does not support on_change" % self._type_name)
 
     def _bind_text_event_main(self, view):
-        self._text_watcher = _events.bind_text_watcher(view, self._key)
+        self._text_watcher = _events.bind_text_watcher(view, self)
         _events.suppress_text(view, False)
 
     def _set_event_handler(self, event, handler):
+        if self._disposed:
+            return
         self._events[event] = handler
         if self._mounted and handler is not None and event not in self._bound_events and self._view is not None:
             host = get_host()
@@ -710,8 +877,9 @@ class Widget:
     # Only roots of reusable rows have a token. Include outer rows too, so
     # recycling an enclosing template invalidates events from nested lists.
     _row_token = None
+    _binding_row = False
 
-    def _binding_stamp(self):
+    def _binding_stamp(self, *, include_pending=False):
         node = self
         stamp = None
         while node is not None:
@@ -719,6 +887,8 @@ class Widget:
             if token is False:
                 return False
             if token is not None:
+                if not include_pending and node._binding_row:
+                    return False
                 stamp = (token, stamp)
             node = node._parent
         return stamp
@@ -760,10 +930,11 @@ class Widget:
             self._ensure_theme_watch()
         if self._disposed or not self._mounted or self._view is None:
             return
+        global _current_animation
         try:
-            from .anim import current_animation
-
-            anim = current_animation()
+            if _current_animation is None:
+                from .anim import current_animation as _current_animation
+            anim = _current_animation()
             if anim is not None:
                 anim.record(self, prop, value)
                 return
@@ -771,19 +942,34 @@ class Widget:
             pass
         get_host().post_prop(self, prop, value)
 
+    def _supersede_animation_main(self, name):
+        # Android cancels an earlier animator only when it loses its last
+        # property. A cancelled animator never calls its withEndAction.
+        actions = self.__dict__.get("_animation_actions")
+        if not actions:
+            return
+        for ref, remaining in list(actions.items()):
+            if name in remaining:
+                remaining.remove(name)
+                if not remaining:
+                    import javabridge
+                    del actions[ref]
+                    javabridge.release_object(ref)
+
     def animate(self, duration=300, delay=0, on_end=None, repeat=0, reverse=False, **props):
         """Animate native view properties on the main thread."""
         host = get_host()
+        stamp = self._binding_stamp(include_pending=True)
 
         def _apply():
             view = self._view
-            if view is None or self._disposed:
+            if (view is None or self._disposed or stamp is False
+                    or self._binding_stamp(include_pending=True) != stamp):
                 return
             animator = view.animate()
             self._has_animator = True
             animator.setDuration(jlong(int(duration)))
-            if delay:
-                animator.setStartDelay(jlong(int(delay)))
+            animator.setStartDelay(jlong(int(delay)))
             if repeat:
                 animator.setRepeatCount(jint(int(repeat)))
             if reverse:
@@ -800,11 +986,12 @@ class Widget:
                     else:
                         arg = jfloat(float(value))
                     getattr(animator, method)(arg)
+                    self._supersede_animation_main(name)
                 else:
                     try:
                         self._apply_prop_main(name, value, initial=False)
                     except Exception:
-                        traceback.print_exc()
+                        _errors.print_error()
             if on_end is None:
                 animator.start()
                 return
@@ -814,26 +1001,26 @@ class Widget:
             widget = self
 
             def deliver():
-                if not widget._disposed:
+                if not widget._disposed and widget._binding_stamp() == stamp:
                     invoke_handler(on_end, None, "animate.on_end")
 
             class _EndAction(JavaClass("java.lang.Runnable"), metaclass=JavaProxyMeta):
                 def run(self):
                     ref = self.__proxy__.ref
                     if ref in widget._animation_actions:
-                        widget._animation_actions.remove(ref)
+                        del widget._animation_actions[ref]
                         javabridge.release_object(ref)
                         host.post_callback(deliver)
 
             action = _EndAction()
             ref = action.__proxy__.ref
-            self.__dict__.setdefault("_animation_actions", set()).add(ref)
+            self.__dict__.setdefault("_animation_actions", {})[ref] = props.keys() & _ANIM_METHODS.keys()
             try:
                 animator.withEndAction(action)
                 animator.start()
             except BaseException:
                 if ref in self._animation_actions:
-                    self._animation_actions.remove(ref)
+                    del self._animation_actions[ref]
                     javabridge.release_object(ref)
                 raise
 
@@ -849,7 +1036,7 @@ class Widget:
             import javabridge
             actions = self.__dict__.get("_animation_actions")
             while actions:
-                javabridge.release_object(actions.pop())
+                javabridge.release_object(actions.popitem()[0])
 
     def cancel_animation(self):
         """Cancel any running ViewPropertyAnimator on this view."""
@@ -859,11 +1046,33 @@ class Widget:
         return self
 
     def set_prop(self, name, value):
+        if self._disposed:
+            return self
         event = _EVENT_ALIASES.get(name)
         if event is not None:
             self._set_event_handler(event, value)
             return self
         canonical = self._canonical_prop(name)
+        # Stage a new computation and subscription before releasing the old
+        # ones. A failing expression must leave the live property unchanged.
+        comp = detach = None
+        if _is_reactive_value(value):
+            comp = value if isinstance(value, (State, Computed)) else Computed(value)
+            ready = False
+            try:
+                if self._mounted and not self._disposed:
+                    detach = self._subscribe_prop(canonical, comp)
+                resolved = comp.get()
+                if self._disposed:
+                    return self
+                ready = True
+            finally:
+                if not ready:
+                    if detach is not None:
+                        detach()
+                    if comp is not value:
+                        comp.dispose()
+
         old_unsub = self._unsubs.pop(canonical, None)
         if old_unsub is not None:
             try:
@@ -874,17 +1083,14 @@ class Widget:
         if isinstance(old_source, Computed) and old_source in self._computed and old_source is not value:
             self._computed.remove(old_source)
             old_source.dispose()
-        if _is_reactive_value(value):
+        if comp is not None:
             self._plain.pop(canonical, None)
-            if isinstance(value, (State, Computed)):
-                comp = value
-            else:
-                comp = Computed(value)
+            if comp is not value:
                 self._computed.append(comp)
             self._reactive[canonical] = comp
-            if self._mounted:
-                self._subscribe_prop(canonical, comp)
-            self._queue_prop_update(canonical, comp.get())
+            if detach is not None:
+                self._unsubs[canonical] = detach
+            self._queue_prop_update(canonical, resolved)
         else:
             self._plain[canonical] = value
             if self._is_theme_token(value):
@@ -926,7 +1132,10 @@ class Widget:
         """Register *fn* to run when this widget is disposed."""
         if not callable(fn):
             raise TypeError("on_cleanup expects a callable")
-        self._cleanup.append(fn)
+        if self._disposed:
+            fn()
+        else:
+            self._cleanup.append(fn)
         return fn
 
     @property
@@ -1044,9 +1253,10 @@ class Widget:
         if self._mounted or self._disposed:
             return self
         host = get_host()
-        self._prepare_tree()
-        host.run_sync(lambda: self._build_tree_main(None))
-        self._bind_reactive_tree()
+        with _MountBatch((self,)) as batch:
+            batch.prepare()
+            host.run_sync(lambda: self._build_tree_main(None))
+            batch.bind()
         return self
 
     def mount_progressive(self, *, budget_ms=8.0, on_done=None, on_error=None, adaptive=False):
@@ -1066,46 +1276,74 @@ class Widget:
         return self.add_all([child])
 
     def add_all(self, children):
-        new_children = []
-        for child in children:
-            if child is None:
-                continue
+        if self._disposed:
+            raise ValueError("%s is disposed" % self._type_name)
+        # An iterator can reparent an earlier yield or dispose this container.
+        # Finish running user code before checking any ownership.
+        new_children = [child for child in children if child is not None]
+        if self._disposed:
+            raise ValueError("%s is disposed" % self._type_name)
+        seen = set()
+        for child in new_children:
             if not isinstance(child, Widget):
                 raise TypeError("children must be widgets, got %r" % (type(child).__name__,))
-            if child._parent is not None:
-                raise ValueError("widget %s already has a parent" % child._key)
+            if id(child) in seen:
+                raise ValueError("duplicate child widget in add_all")
+            seen.add(id(child))
+            if not self._can_adopt(child):
+                raise ValueError("widget %s must be a fresh root and cannot create a cycle" % child._key)
             if not self._allow_children:
                 raise TypeError("%s does not accept children" % self._type_name)
-            new_children.append(child)
         if not new_children:
             return self
-        if not self._mounted:
-            for child in new_children:
-                child._parent = self
-                self._children.append(child)
-            return self
-        host = get_host()
-        for child in new_children:
-            child._prepare_tree()
-        host.run_sync(lambda: self._attach_dynamic_main(new_children))
-        for child in new_children:
-            child._bind_reactive_tree()
+        with _MountBatch(new_children) as batch:
+            if not self._mounted:
+                for child in new_children:
+                    child._claim_parent(self)
+                self._children.extend(new_children)
+                return self
+            host = get_host()
+            batch.prepare()
+            try:
+                host.run_sync(lambda: self._attach_dynamic_main(new_children))
+                batch.bind()
+            except BaseException:
+                if any(child._parent is self for child in new_children):
+                    try:
+                        host.run_sync(lambda: self._detach_batch_main(new_children))
+                    except BaseException:
+                        _errors.print_error()
+                        for child in new_children:
+                            if child._parent is self:
+                                self._children.remove(child)
+                                child._release_parent(self)
+                raise
         return self
 
     def _attach_dynamic_main(self, new_children):
+        if self._disposed or any(child._disposed for child in new_children):
+            raise ValueError("cannot attach a disposed widget")
         for child in new_children:
-            child._parent = self
+            child._claim_parent(self)
             self._children.append(child)
         try:
             self._build_children_main(new_children)
         except BaseException:
-            for child in reversed(new_children):
-                if child._view is not None:
-                    self._view.removeView(child._view)
-                self._children.remove(child)
-                child._parent = None
-                child._dispose_subtree()
+            # Do not leave a partial batch on screen until the next main task.
+            self._detach_batch_main(new_children)
             raise
+
+    def _detach_batch_main(self, children):
+        for child in reversed(children):
+            if child._parent is not self:
+                continue
+            if self._view is not None and child._view is not None:
+                try:
+                    self._view.removeView(child._view)
+                except Exception:
+                    _errors.print_error()
+            self._children.remove(child)
+            child._release_parent(self)
 
     def clear(self):
         children = list(self._children)
@@ -1119,11 +1357,11 @@ class Widget:
                 try:
                     self._view.removeAllViews()
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
             host.run_sync(detach_main)
         for child in children:
-            child._parent = None
+            child._release_parent(self)
             child._dispose_subtree()
         return self
 
@@ -1139,22 +1377,28 @@ class Widget:
                 try:
                     self._view.removeView(child._view)
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
             host.run_sync(remove_main)
-        child._parent = None
+        child._release_parent(self)
         child._dispose_subtree()
         return self
 
     def _dispose_subtree(self):
         if self._disposed:
             return
+        # Close the widget before any hook can reenter it through State, a
+        # component unmount, a page callback or a child's cleanup.
+        self._disposed = True
+        self._dispose_contents()
+
+    def _dispose_contents(self):
         job = getattr(self, "_mount_job", None)
         if job is not None:
             try:
                 job.cancel()
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
             self._mount_job = None
         if self._view is not None and self._has_animator:
             try:
@@ -1164,7 +1408,10 @@ class Widget:
             except Exception:
                 pass
         for child in list(self._children):
-            child._dispose_subtree()
+            try:
+                child._dispose_subtree()
+            except BaseException:
+                _errors.print_error()
         for unsub in list(self._unsubs.values()):
             try:
                 unsub()
@@ -1186,20 +1433,19 @@ class Widget:
         for fn in list(self._cleanup):
             try:
                 fn()
-            except Exception:
-                traceback.print_exc()
+            except BaseException:
+                _errors.print_error()
         self._cleanup.clear()
         try:
             self._widget_scope.dispose()
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
         if self._view is not None and self._bound_events:
             try:
                 _events.unregister(self._view)
             except Exception:
                 pass
-        if _WIDGETS.get(self._key) is self:
-            _WIDGETS.pop(self._key, None)
-        self._disposed = True
+        unregister_widget_event_target(self)
+        unregister_widget_key(self._key, self)
         self._mounted = False
         self._view = None

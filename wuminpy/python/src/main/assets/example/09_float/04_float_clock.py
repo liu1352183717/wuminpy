@@ -4,7 +4,7 @@
 """
 import time
 
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import Button, Column, Row, State, Text
 
 clock = State(time.strftime("%H:%M:%S"))

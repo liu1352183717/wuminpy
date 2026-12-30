@@ -60,6 +60,7 @@
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/sw_mcp_server"
+                        android:contentDescription="启用 MCP 服务"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
                 </LinearLayout>
@@ -95,6 +96,43 @@
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/sw_mcp_lan"
+                        android:contentDescription="允许局域网访问"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="代理调试工具"
+                            android:textAppearance="@style/TextAppearance.Wuminpy.ItemTitle"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_2"
+                            android:text="允许 app_* 视图/WebView 调试与 Shizuku 命令（默认开启；关闭后这些工具返回未启用）"
+                            android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/sw_mcp_agent_debug"
+                        android:contentDescription="代理调试工具"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
                 </LinearLayout>

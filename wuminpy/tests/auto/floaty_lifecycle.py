@@ -1,58 +1,63 @@
-# -*- coding: utf-8 -*-
-"""悬浮窗可靠性测试：show 同步返回、close_all 线程安全、错误可见。"""
+"""Standalone overlay smoke test. No run(), sleep or explicit event loop."""
 import json
 import time
+import traceback
 
-import wumin.ui.floaty as floaty
-from wumin.ui import LinearLayout, TextView
+from wumin import floaty
+from wumin.float.window import _FloatyWindow
+from wumin.ui import Button, Text
+from wumin.ui.host import get_host
 
 res = {}
 
 
-def build(ctx):
-    box = LinearLayout(ctx, "vertical")
-    box.padding(24, 16)
-    box.background_color(0xFF37474F)
-    t = TextView(ctx, "LIFECYCLE_TEST")
-    t.text_size(18)
-    t.text_color(0xFFFFFFFF)
-    box.add_child(t)
-    return box
+def save():
+    with open("/sdcard/PYScripts/floaty_lifecycle.json", "w") as out:
+        json.dump(res, out, ensure_ascii=False)
 
 
+def finish():
+    try:
+        res["after_body"] = body_done and win.exists and floaty.active() == 1
+        res["pos_moved"] = win.position()
+        floaty.close_all()
+        res["native_after_close_all"] = _FloatyWindow.count()
+        res["active_after"] = floaty.active()
+        assert res["after_body"] and win.closed
+        assert res["pos_immediate"] == (120, 640) and res["pos_moved"] == (260, 820)
+        assert res["active_after"] == res["native_after_close_all"] == 0
+    except BaseException:
+        res["error"] = traceback.format_exc()
+        floaty.close_all()
+    finally:
+        save()
+
+
+def click():
+    get_host().run_sync(win.view.performClick)
+
+
+body_done = False
 try:
     res["permission"] = floaty.check_permission()
-
-    # 1) show 返回时应已真实显示，position 立刻可信（不 sleep）
-    t0 = time.time()
-    win = floaty.panel(build, title="生命周期", x=120, y=640)
-    res["show_ms"] = int((time.time() - t0) * 1000)
+    start = time.monotonic()
+    win = floaty.Window(Button("LIFECYCLE_TEST", on_click=finish), x=120, y=640)
+    win.show()
+    res["show_ms"] = round((time.monotonic() - start) * 1000)
     res["pos_immediate"] = win.position()
     res["exists"] = win.exists
-    res["native_before"] = floaty.native_count()
-
-    # 2) move 后位置准确
+    res["native_before"] = _FloatyWindow.count()
     win.move(260, 820)
-    time.sleep(0.3)
-    res["pos_moved"] = win.position()
-
-    # 3) Python 线程直接 close_all（之前是跨线程 removeView）
-    floaty.close_all()
-    time.sleep(0.4)
-    res["native_after_close_all"] = floaty.native_count()
-    res["active_after"] = floaty.active()
-
-    # 4) 错误可视化：content 返回 None 应抛错
+    other = floaty.show(Text("second"))
+    other.close()
     try:
         floaty.show(lambda ctx: None)
-        res["error_visible"] = False
-    except Exception as exc:
-        res["error_visible"] = "None" in repr(exc) or "floaty" in repr(exc)
-
-except Exception as exc:
-    import traceback
-    res["error"] = repr(exc)
-    res["tb"] = traceback.format_exc()[-600:]
-
-open("/sdcard/PYScripts/floaty_lifecycle.json", "w").write(
-    json.dumps(res, ensure_ascii=False, indent=1))
+    except ValueError as exc:
+        res["error_visible"] = "None" in str(exc)
+    win.scope.delay(.15, click)
+    win.scope.delay(5, floaty.close_all)
+    body_done = True
+except BaseException:
+    res["error"] = traceback.format_exc()
+    floaty.close_all()
+    save()

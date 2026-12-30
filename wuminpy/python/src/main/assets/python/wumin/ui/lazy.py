@@ -4,15 +4,14 @@ Only the widgets currently visible on screen are created as native Views, so
 lists with thousands of rows keep a bounded number of Python/native objects.
 """
 
-import traceback
-
 from wumin.bridge import JavaClass
 from wumin.jtypes import jint
 from wumin.proxy import JavaProxyMeta
 
+from . import _errors
 from .host import get_host
 from .state import Computed, State
-from .view import Widget
+from .view import Widget, _MountBatch
 
 _RecyclerView = JavaClass("androidx.recyclerview.widget.RecyclerView")
 _LinearLayoutManager = JavaClass("androidx.recyclerview.widget.LinearLayoutManager")
@@ -42,6 +41,20 @@ def _inputs(row):
             raise ValueError("duplicate field_key in lazy row: %r" % (key,))
         fields[slot] = widget
     return fields
+
+
+def _require_fresh_row(child, factory):
+    if not isinstance(child, Widget):
+        raise TypeError("%s must return a Widget, got %r" % (factory, type(child).__name__))
+    if not child._is_fresh_root():
+        raise ValueError("%s must return a fresh root" % factory)
+
+
+def _set_bind_version(instance, version):
+    try:
+        instance.bind_version = version
+    except (AttributeError, TypeError):
+        pass  # Templates with fixed slots need not expose a version.
 
 
 class _LazyController:
@@ -74,7 +87,7 @@ class _LazyController:
     def submit(self, items):
         if self._disposed:
             return
-        new_items = list(items) if isinstance(items, (list, tuple)) else []
+        new_items = list(items) if items is not None else []
         keys = [self._key(item) for item in new_items] if self.retain_inputs else []
         live = set(keys)
         if self.retain_inputs and len(live) != len(keys):
@@ -159,6 +172,8 @@ class _LazyController:
             child._dispose_subtree()
 
     def dispose_all(self):
+        if self._disposed:
+            return
         self._disposed = True
         self._bound_keys.clear()
         self._drafts.clear()
@@ -166,20 +181,11 @@ class _LazyController:
         self._adapter = None
         self._items = []
         self._drop_spares()
-        if self._template is not None:
-            for entry in list(self._views.values()):
-                try:
-                    entry[0]._dispose_subtree()
-                except Exception:
-                    traceback.print_exc()
-            self._views.clear()
-            self._templates.clear()
-            return
         for holder_id in list(self._views):
             try:
                 self.recycle(holder_id)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     def recycle(self, holder_id):
         if self.retain_inputs and not self._disposed:
@@ -189,6 +195,9 @@ class _LazyController:
             child = entry[0]
             child._row_token = False
             instance = self._templates.pop(holder_id, None)
+            if instance is not None:
+                # An async result can arrive while the row is still in the pool.
+                _set_bind_version(instance, None)
             if (instance is not None and self._items and not self._disposed
                     and not child._disposed and len(self._spares) < self._SPARE_LIMIT):
                 self._spares.append((instance, child))
@@ -205,32 +214,42 @@ class _LazyController:
         else:
             instance = self._template()
             child = instance.create()
-            if not isinstance(child, Widget):
-                raise TypeError("Lazy template create() must return a Widget")
-            if child._mounted or child._disposed or child._parent is not None:
-                raise ValueError("Lazy template create() must return a fresh root")
-        child._row_token = False
+            _require_fresh_row(child, "Lazy template create()")
+        # Animations started in bind() belong to the new row. Suppress native
+        # input events until the binding itself has finished.
+        child._row_token = object()
+        child._binding_row = True
         try:
             fresh = not child._mounted
-            if fresh:
-                child._prepare_tree()
-                child._build_tree_main(None)
-            self._bind_seq += 1
-            try:
-                instance.bind_version = self._bind_seq
-            except (AttributeError, TypeError):
-                pass
-            instance.bind(item)
-            if fresh:
-                child._bind_reactive_tree()
+            if fresh and not self._disposed:
+                with _MountBatch((child,)) as batch:
+                    batch.prepare()
+                    child._build_tree_main(None)
+                    if not self._disposed:
+                        self._bind_instance(instance, item)
+                    if not self._disposed:
+                        batch.bind()
+            elif not self._disposed:
+                self._bind_instance(instance, item)
         except BaseException:
             # A partially bound row must neither stay registered nor be reused.
+            _set_bind_version(instance, None)
             child._dispose_subtree()
             raise
-        child._row_token = object()
+        finally:
+            child._binding_row = False
+        if self._disposed or child._disposed:
+            _set_bind_version(instance, None)
+            child._dispose_subtree()
+            return None
         self._templates[holder_id] = instance
         self._views[holder_id] = (child, item)
         return child._view
+
+    def _bind_instance(self, instance, item):
+        self._bind_seq += 1
+        _set_bind_version(instance, self._bind_seq)
+        instance.bind(item)
 
     def bind_item(self, holder_id, position):
         # RecyclerView owns the holder. JNI wrappers change on each callback.
@@ -245,13 +264,18 @@ class _LazyController:
             holder_id in self._bound_keys and self._bound_keys[holder_id] == self._keys[position])
         if same_owner and current_child is not None and not current_child._disposed:
             if self._update is not None:
-                current_child._row_token = False
+                current_child._row_token = object()
+                current_child._binding_row = True
                 try:
                     self._update(current_child, item)
                 except BaseException:
                     self.recycle(holder_id)
                     raise
-                current_child._row_token = object()
+                finally:
+                    current_child._binding_row = False
+                if self._disposed or current_child._disposed:
+                    self.recycle(holder_id)
+                    return None
                 self._views[holder_id] = (current_child, item)
                 return current_child._view
             if self._key is not None:
@@ -259,26 +283,34 @@ class _LazyController:
                     if self._key(current_item) == self._key(item) and current_item == item:
                         return current_child._view
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
         self.recycle(holder_id)
         child = self._builder(item)
         if child is None:
             return None
-        if not isinstance(child, Widget):
-            raise TypeError("LazyList builder must return a Widget, got %r" % type(child).__name__)
+        _require_fresh_row(child, "LazyList builder")
+        if self._disposed:
+            child._dispose_subtree()
+            return None
         try:
-            child._prepare_tree()
-            child._build_tree_main(None)
-            if self.retain_inputs:
-                self._restore_inputs(child, self._keys[position])
-                self._bound_keys[holder_id] = self._keys[position]
-            if self._update is not None:
-                child._row_token = object()
-            child._bind_reactive_tree()
+            with _MountBatch((child,)) as batch:
+                batch.prepare()
+                child._build_tree_main(None)
+                if self.retain_inputs and not self._disposed:
+                    self._restore_inputs(child, self._keys[position])
+                    self._bound_keys[holder_id] = self._keys[position]
+                if self._update is not None:
+                    child._row_token = object()
+                if not self._disposed:
+                    batch.bind()
         except BaseException:
             self._bound_keys.pop(holder_id, None)
             child._dispose_subtree()
             raise
+        if self._disposed or child._disposed:
+            self._bound_keys.pop(holder_id, None)
+            child._dispose_subtree()
+            return None
         self._views[holder_id] = (child, item)
         return child._view
 
@@ -293,31 +325,77 @@ class _TextListController:
         self._adapter = adapter
 
     def submit(self, items):
-        values = list(items) if isinstance(items, (list, tuple)) else []
+        adapter = self._adapter
+        if adapter is None:
+            return
+        values = list(items) if items is not None else []
         titles = [str(self._title(item)) for item in values]
         if self._subtitle is None:
             subtitles = [""] * len(values)
         else:
             subtitles = [str(self._subtitle(item)) for item in values]
-        adapter = self._adapter
-        if adapter is None:
-            return
+        def commit():
+            if self._adapter is adapter:
+                adapter.setItems(titles, subtitles)
+
         try:
-            get_host().run_sync(lambda: adapter.setItems(titles, subtitles))
+            get_host().run_sync(commit)
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
 
 
 def _bind_source(owner, source, controller):
     if callable(source) and not isinstance(source, (State, Computed)):
-        source = source()
+        from .dynamic import _as_computed
+
+        factory = source
+
+        def evaluate():
+            items = factory()
+            # Preserve factories that return the observable itself. Consume
+            # generators while dependency tracking is still active.
+            if isinstance(items, (State, Computed)):
+                items = items.get()
+            if items is None or isinstance(items, (list, tuple)):
+                return items
+            return list(items)
+
+        source = _as_computed(evaluate, owner)
     if isinstance(source, (State, Computed)):
-        owner._unsubs["lazy_source"] = source.subscribe(
-            lambda *_: controller.submit(source.get())
-        )
-        controller.submit(source.get())
+        def refresh(*_):
+            if not owner._disposed:
+                controller.submit(source.get())
+
+        owner._unsubs["lazy_source"] = source.subscribe(refresh)
+        refresh()
     else:
-        controller.submit(source or [])
+        controller.submit(source)
+
+
+def _detach_adapter(view, bridge=None):
+    """Unregister the RecyclerView observer and release the script-owned proxy."""
+    def release():
+        if bridge is not None:
+            import javabridge
+            javabridge.release_object(bridge.__proxy__.ref)
+
+    def detach():
+        try:
+            view.setAdapter(None)
+        finally:
+            release()
+
+    if view is None:
+        release()
+        return
+    try:
+        host = get_host()
+        # A template hook may remove its own list inside onBindViewHolder.
+        host.run_sync(lambda: host.post(detach) if view.isComputingLayout() else detach())
+    except Exception:
+        if bridge is not None and bridge.__proxy__.ref.handle:
+            release()
+        _errors.print_error()
 
 
 class LazyColumn(Widget):
@@ -370,14 +448,16 @@ class LazyColumn(Widget):
     def _create_view_main(self):
         bridge = _Bridge()
         bridge._controller = self._controller
-        adapter = _PythonRecyclerViewAdapter(bridge)
-        recycler = adapter.createList(self._context_main(), jint(getattr(self, "_span_count", 0)),
-                                      self._orientation == "vertical", self._controller.retain_inputs,
-                                      jint(self._initial_batch))
-        if self._template is not None:
-            # Template rows keep their own widget tree, so RecyclerView only
-            # needs to recycle holders straight into the pool for rebinding.
-            recycler.setItemViewCacheSize(jint(0))
+        try:
+            adapter = _PythonRecyclerViewAdapter(bridge)
+            recycler = adapter.createList(self._context_main(), jint(getattr(self, "_span_count", 0)),
+                                          self._orientation == "vertical", self._controller.retain_inputs,
+                                          jint(self._initial_batch))
+            if self._template is not None:
+                recycler.setItemViewCacheSize(jint(0))
+        except BaseException:
+            _detach_adapter(None, bridge)
+            raise
         self._controller.set_native_adapter(adapter)
         self._bridge = bridge
         self._adapter = adapter
@@ -394,12 +474,15 @@ class LazyColumn(Widget):
         get_host().run_sync(scroll)
         return self
 
-    def _dispose_subtree(self):
+    def _dispose_contents(self):
         try:
             self._controller.dispose_all()
         finally:
+            bridge = self._bridge
             self._adapter = self._bridge = None
-            super()._dispose_subtree()
+            if bridge is not None:
+                _detach_adapter(self._view, bridge)
+            super()._dispose_contents()
 
 
 class LazyTextList(Widget):
@@ -429,6 +512,13 @@ class LazyTextList(Widget):
 
     def _after_build_main(self):
         _bind_source(self, self._source, self._controller)
+
+    def _dispose_contents(self):
+        if self._adapter is not None:
+            self._controller.set_native_adapter(None)
+            self._adapter = None
+            _detach_adapter(self._view)
+        super()._dispose_contents()
 
     def scroll_to(self, position):
         host = get_host()

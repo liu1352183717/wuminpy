@@ -1,11 +1,10 @@
 """Composite and platform controls: Tabs, NavigationRail, SwipeRefresh."""
 
-import traceback
-
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
 from wumin.jtypes import jint
 
+from . import _errors
 from .layouts import Column, FrameLayout, Row
 from .host import get_host
 from .state import Computed, State, resolve_value
@@ -80,7 +79,7 @@ class _Selector:
                 tab.set_prop("text_color", "@primary" if active else "@on_surface_variant")
                 tab.set_prop("background", "@primary_container" if active else "@surface")
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
 
 class _MaterialSelector(_Selector):
@@ -117,11 +116,10 @@ class _MaterialSelector(_Selector):
                         get_host().post_callback(owner._on_nav_user_selected, idx)
                     return True
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
                     return False
 
-        self._nav_listener = _NavListener()
-        view.setOnItemSelectedListener(self._nav_listener)
+        self._nav_listener = _events.bind_owned(self, view, _NavListener(), "setOnItemSelectedListener")
 
     def _on_nav_user_selected(self, idx):
         if self._disposed:
@@ -149,7 +147,7 @@ class _MaterialSelector(_Selector):
             try:
                 v.setSelectedItemId(jint(owner._ITEM_ID_BASE + idx))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
             finally:
                 get_host().post(_reset)
 
@@ -184,7 +182,7 @@ class Tabs(Widget, _Selector):
             for label in self._items:
                 view.addTab(view.newTab().setText(str(label)))
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
         owner = self
 
         class _TabListener(
@@ -201,7 +199,7 @@ class Tabs(Widget, _Selector):
                     if not owner._syncing:
                         get_host().post_callback(owner._on_tab_user_selected, idx)
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
             def onTabUnselected(self, tab):
                 pass
@@ -209,11 +207,11 @@ class Tabs(Widget, _Selector):
             def onTabReselected(self, tab):
                 pass
 
-        self._tab_listener = _TabListener()
         try:
-            view.addOnTabSelectedListener(self._tab_listener)
+            self._tab_listener = _events.bind_owned(
+                self, view, _TabListener(), "addOnTabSelectedListener", "removeOnTabSelectedListener")
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
         self._selector_watch()
         self._selector_sync()
 
@@ -248,7 +246,7 @@ class Tabs(Widget, _Selector):
                 finally:
                     get_host().post(_reset)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
         get_host().post(_apply)
 
@@ -284,7 +282,7 @@ class SwipeRefresh(Widget):
                 try:
                     self._view.setRefreshing(bool(value))
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
             return
         super()._apply_prop_main(name, value, initial)
 
@@ -308,11 +306,10 @@ class SwipeRefresh(Widget):
                     try:
                         _events._emit(view, "refresh")
                     except Exception:
-                        traceback.print_exc()
+                        _errors.print_error()
 
-            self._refresh_listener = _RefreshProxy()
-            view.setOnRefreshListener(self._refresh_listener)
-            _events.register(view, "refresh", self._key)
+            self._refresh_listener = _events.bind_owned(self, view, _RefreshProxy(), "setOnRefreshListener")
+            _events.register(view, "refresh", self._event_id)
             self._bound_events.add("refresh")
             return
         super()._bind_event_main(event)
@@ -393,6 +390,7 @@ class ViewStub(FrameLayout):
         self._stub_handlers = stub_handlers
         self._stub_resources = stub_resources
         self._inflated_widget = None
+        self._inflating = False
         super().__init__(**props)
 
     @property
@@ -438,14 +436,28 @@ class ViewStub(FrameLayout):
     def inflate(self):
         if self._inflated_widget is not None:
             return self._inflated_widget
-        child = self._build_stub_widget()
-        if not self._mounted:
-            child._parent = self
-            self._children.append(child)
-        else:
-            child._prepare_tree()
-            host = get_host()
-            host.run_sync(lambda: self._attach_dynamic_main([child]))
-            child._bind_reactive_tree()
-        self._inflated_widget = child
-        return child
+        if self._disposed or self._inflating:
+            raise RuntimeError("ViewStub is disposed or already inflating")
+        self._inflating = True
+        try:
+            child = self._build_stub_widget()
+            self.add(child)
+            if child._parent is not self or child._disposed:
+                raise RuntimeError("ViewStub content was removed during inflation")
+            self._inflated_widget = child
+            return child
+        finally:
+            self._inflating = False
+
+    def remove(self, child):
+        if child is self._inflated_widget:
+            self._inflated_widget = None
+        return super().remove(child)
+
+    def clear(self):
+        self._inflated_widget = None
+        return super().clear()
+
+    def _dispose_contents(self):
+        self._inflated_widget = None
+        super()._dispose_contents()

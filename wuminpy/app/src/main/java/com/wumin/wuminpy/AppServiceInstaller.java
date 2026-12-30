@@ -11,18 +11,24 @@ import com.wumin.core.CoderNavigation;
 import com.wumin.core.plugin.IHostServiceProvider;
 import com.wumin.core.plugin.IPluginManager;
 import com.wumin.core.PythonNavigation;
+import com.wumin.core.ProcessInfo;
 import com.wumin.core.ScriptRuntime;
 import com.wumin.core.ShizukuBridge;
 import com.wumin.core.ApkBuildNavigation;
+import com.wumin.core.MediaProjectionBridge;
 import com.wumin.core.TerminalNavigation;
 import com.wumin.core.VirtualUiDebug;
+import com.wumin.core.debug.AppDebug;
+import com.wumin.core.debug.DebugProviderRegistry;
 import com.wumin.merminal.TerminalNavigationImpl;
 import com.wumin.wuminpy.apkbuilder.ApkBuildNavigationImpl;
+import com.wumin.wuminpy.capture.MediaProjectionBridgeImpl;
 import com.wumin.virtualui.UiDebugManager;
 import com.wumin.python.api.PythonExec;
 import com.wumin.python.PythonNavigationImpl;
 import com.wumin.python.ScriptManager;
 import com.wumin.shizuku.ShizukuBridgeImpl;
+import com.wumin.wuminpy.debug.AppDebugHub;
 import com.wumin.wuminpy.plugin.PluginManager;
 
 import android.content.Context;
@@ -64,6 +70,12 @@ final class AppServiceInstaller {
         scriptManager.init(context);
 
         AppServices.register(ShizukuBridge.class, new ShizukuBridgeImpl(context));
+        AppServices.register(MediaProjectionBridge.class, new MediaProjectionBridgeImpl());
+        if (!ProcessInfo.isScriptProcess()) {
+            AppDebugHub debugHub = new AppDebugHub(context);
+            AppServices.register(AppDebug.class, debugHub);
+            AppServices.register(DebugProviderRegistry.class, debugHub);
+        }
     }
 
     private static void installPluginServices(Context context) {

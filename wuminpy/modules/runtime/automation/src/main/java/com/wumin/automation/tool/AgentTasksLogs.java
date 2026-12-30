@@ -77,21 +77,7 @@ final class AgentTasksLogs {
         String tagFilter = a.optString("tag", "").toLowerCase(Locale.ROOT);
         boolean errorOnly = a.optBoolean("error_only", false);
 
-        List<LogEntry> all;
-        switch (kind) {
-            case "plugin":
-                all = LogManager.getInstance().getPluginLogsSnapshot();
-                break;
-            case "script":
-                all = LogManager.getInstance().getScriptLogsSnapshot();
-                break;
-            case "crash":
-                all = LogManager.getInstance().getCrashLogsSnapshot();
-                break;
-            case "app":
-            default:
-                all = LogManager.getInstance().getLogsSnapshot();
-        }
+        List<LogEntry> all = sourceLogs(kind);
         List<LogEntry> filtered = new ArrayList<>();
         for (LogEntry e : all) {
             if (since > 0 && e.getTimestamp() < since) continue;
@@ -120,6 +106,118 @@ final class AgentTasksLogs {
         o.put("count", arr.length());
         o.put("entries", arr);
         return o;
+    }
+
+    private static List<LogEntry> sourceLogs(String kind) {
+        switch (kind) {
+            case "plugin":
+                return LogManager.getInstance().getPluginLogsSnapshot();
+            case "script":
+                return LogManager.getInstance().getScriptLogsSnapshot();
+            case "crash":
+                return LogManager.getInstance().getCrashLogsSnapshot();
+            case "app":
+            default:
+                return LogManager.getInstance().getLogsSnapshot();
+        }
+    }
+
+    /**
+     * 长轮询等待匹配的 App 日志。默认从调用时刻开始等新日志；也可用 since_ms 回看。
+     * 超时返回 ok:false, timeout:true；等待期间不阻塞主线程（MCP 请求线程执行）。
+     */
+    static JSONObject logsWait(JSONObject a) throws Exception {
+        String kind = a.optString("kind", "app");
+        String text = a.optString("text", "").trim().toLowerCase(Locale.ROOT);
+        String tagFilter = a.optString("tag", "").trim().toLowerCase(Locale.ROOT);
+        boolean errorOnly = a.optBoolean("error_only", false);
+        long timeout = Math.max(0L, Math.min(60_000L, a.optLong("timeout_ms", 5000L)));
+        long interval = Math.max(50L, Math.min(2000L, a.optLong("interval_ms", 150L)));
+        int limit = Math.max(1, Math.min(200, a.optInt("limit", 20)));
+        long started = System.currentTimeMillis();
+        long since = a.has("since_ms") && !a.isNull("since_ms")
+                ? a.optLong("since_ms", started) : started;
+        String label = kind
+                + (text.isEmpty() ? "" : " text=" + text)
+                + (tagFilter.isEmpty() ? "" : " tag=" + tagFilter);
+        McpTaskManager.Task task = McpTaskManager.start("logs_wait", label,
+                timeout > 0 ? timeout + 1000L : 0L, null);
+        try {
+        while (true) {
+            if (task.isCancelRequested()) {
+                JSONObject out = new JSONObject();
+                out.put("ok", false);
+                out.put("cancelled", true);
+                out.put("matched", false);
+                out.put("error", "logs_wait 已取消");
+                out.put("kind", kind);
+                out.put("count", 0);
+                out.put("elapsed_ms", System.currentTimeMillis() - started);
+                out.put("task_id", task.id);
+                task.stopped("logs_wait 已取消");
+                return out;
+            }
+            List<LogEntry> all = sourceLogs(kind);
+            JSONArray arr = new JSONArray();
+            for (LogEntry e : all) {
+                if (e.getTimestamp() < since) continue;
+                if (errorOnly && !e.isError()) continue;
+                if (!tagFilter.isEmpty()
+                        && (e.getTag() == null
+                        || !e.getTag().toLowerCase(Locale.ROOT).contains(tagFilter))) {
+                    continue;
+                }
+                if (!text.isEmpty()
+                        && (e.getText() == null
+                        || !e.getText().toLowerCase(Locale.ROOT).contains(text))) {
+                    continue;
+                }
+                JSONObject o = new JSONObject();
+                o.put("time", e.getTimestamp());
+                o.put("tag", e.getTag());
+                o.put("text", e.getText());
+                o.put("error", e.isError());
+                String stack = e.getCrashStack();
+                if (stack != null && !stack.isEmpty()) o.put("stack", stack);
+                arr.put(o);
+                if (arr.length() >= limit) break;
+            }
+            long elapsed = System.currentTimeMillis() - started;
+            if (arr.length() > 0) {
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("matched", true);
+                out.put("kind", kind);
+                out.put("count", arr.length());
+                out.put("entries", arr);
+                out.put("since_ms", since);
+                out.put("elapsed_ms", elapsed);
+                if (task.isCancelRequested()) continue;
+                task.complete("matched");
+                out.put("task_id", task.id);
+                return out;
+            }
+            if (elapsed >= timeout) {
+                JSONObject out = new JSONObject();
+                out.put("ok", false);
+                out.put("matched", false);
+                out.put("timeout", true);
+                out.put("error", "logs_wait 超时");
+                out.put("kind", kind);
+                out.put("count", 0);
+                out.put("since_ms", since);
+                out.put("elapsed_ms", elapsed);
+                if (task.isCancelling()) continue;
+                task.timeout("logs_wait 超时");
+                out.put("task_id", task.id);
+                return out;
+            }
+            Thread.sleep(Math.min(interval, Math.max(1L, timeout - elapsed)));
+        }
+        } catch (Throwable t) {
+            task.fail(String.valueOf(t));
+            throw t;
+        }
     }
 
     static JSONObject logsClear(String kind) throws Exception {

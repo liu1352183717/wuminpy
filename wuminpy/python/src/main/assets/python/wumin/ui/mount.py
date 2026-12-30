@@ -9,20 +9,28 @@ never bypassed.
 """
 import threading
 import time
-import traceback
 
+from . import _errors
+from ._creation import can_batch_text
 from .host import get_host
 from .layouts import (
     Card, Column, FrameLayout, HorizontalScroll, LinearLayoutBase, RelativeLayout, Row, Scroll,
     _TEXT_BATCH_MIN,
-    _TEXT_BATCH_PROPS,
     _append_texts_main,
+    _try_append_tree,
 )
-from .view import Widget, register_widget_key
+from .view import Widget, _MountBatch
 
 DEFAULT_BUDGET_MS = 8.0
 _TEXT_SLICE = 8
 _SMALL_CONTAINER_MAX_WIDGETS = 4
+_UNKNOWN_UNIT_ESTIMATE_MS = 2.0
+_SLICE_GUARD_MS = 0.1
+_OUTLIER_CAP_RATIO = 0.5
+_TREE_COST_CAP_RATIO = 0.3
+_TREE_SLICE_MAX_ROOTS = 8
+_TREE_INITIAL_ROOTS = 2
+_TREE_CANDIDATE_MAX_NODES = 8
 
 
 def is_progressive_container(widget):
@@ -56,28 +64,15 @@ def _shell_main(widget, parent):
     """Create a container's own view/properties/events before building children."""
     if widget._disposed:
         return False
-    widget._parent = parent
+    widget._claim_parent(parent)
     widget._initialize_view_main()
     from . import build_stats as _stats
     _stats.record_widget(type(widget).__name__)
     for event, handler in list(widget._events.items()):
         if handler is not None:
             widget._bind_event_main(event)
-    widget._mounted = True
-    register_widget_key(widget._key, widget)
+    widget._mark_mounted()
     return True
-
-
-def _can_batch_text(child):
-    from .widgets import TextView
-
-    return (
-        type(child) is TextView
-        and not child._events
-        and not child._disposed
-        and child._view is None
-        and child._resolved.keys() <= _TEXT_BATCH_PROPS
-    )
 
 
 class _Frame:
@@ -119,9 +114,12 @@ class MountJob:
             "atomic_subtrees": 0,
             "text_batched": 0,
             "text_batch_calls": 0,
+            "tree_batched": 0,
+            "tree_batch_calls": 0,
             "slices": 0,
             "frames": 0,
             "budget_yields": 0,
+            "predicted_yields": 0,
             "adaptive": adaptive,
             "root_build_ms": 0.0,
             "attach_ms": 0.0,
@@ -155,6 +153,10 @@ class MountJob:
         out["slice_log"] = [dict(entry) for entry in (self._stats.get("slice_log") or [])]
         out["done"] = self._done
         out["cancelled"] = self._cancelled
+        out["unit_costs_ms"] = {
+            getattr(key, "__name__", str(key)): round(value, 3)
+            for key, value in self._cost_ms.items()
+        }
         return out
 
     def wait(self, timeout=None):
@@ -237,12 +239,13 @@ class MountJob:
 
     def _record_unit(self, label, started, kind, cost_key=None, count=1):
         elapsed_ms = (time.perf_counter() - started) * 1000.0
-        if self.adaptive and cost_key is not None:
+        if cost_key is not None and count > 0:
             # Cost per widget. Keep first-use class loading outliers from
             # suppressing all work on later frames.
-            cost = min(self.budget_ms, elapsed_ms / count)
-            previous = self._cost_ms.get(cost_key, cost)
-            self._cost_ms[cost_key] = 0.6 * cost + 0.4 * previous
+            cap = _TREE_COST_CAP_RATIO if cost_key == "tree_batch" else _OUTLIER_CAP_RATIO
+            cost = min(self.budget_ms * cap, elapsed_ms / count)
+            previous = self._cost_ms.get(cost_key)
+            self._cost_ms[cost_key] = cost if previous is None else 0.6 * cost + 0.4 * previous
         if elapsed_ms > self._stats["max_unit_ms"]:
             self._stats["max_unit_ms"] = elapsed_ms
         if elapsed_ms > self.budget_ms:
@@ -314,13 +317,29 @@ class MountJob:
                 continue
 
             remaining = (deadline - time.perf_counter()) * 1000.0
-            if units and remaining <= 0.2:
-                if self.adaptive:
-                    self._stats["budget_yields"] += 1
-                return False
             ready = child._mounted and child._view is not None
             batch_size = 0 if ready else self._batch_size(parent, frame, remaining, units)
-            cost_key = "text_batch" if batch_size else type(child)
+            tree_size = (0 if ready or batch_size else
+                         self._tree_batch_size(parent, frame, remaining))
+            if batch_size:
+                cost_key, unit_count = "text_batch", batch_size
+            elif tree_size:
+                cost_key, unit_count = "tree_batch", tree_size
+            else:
+                cost_key, unit_count = type(child), 1
+            if units:
+                if remaining <= 0.2:
+                    self._stats["budget_yields"] += 1
+                    return False
+                estimate = self._cost_ms.get(cost_key)
+                if estimate is None:
+                    estimate = _UNKNOWN_UNIT_ESTIMATE_MS
+                elif unit_count > 1:
+                    estimate *= unit_count
+                if remaining < estimate + _SLICE_GUARD_MS:
+                    self._stats["predicted_yields"] += 1
+                    self._stats["budget_yields"] += 1
+                    return False
 
             started = time.perf_counter()
             frame.batching = bool(batch_size)
@@ -332,6 +351,15 @@ class MountJob:
                 self._stats["widgets_built"] += batch_size
                 self._stats["text_batched"] += batch_size
                 self._stats["text_batch_calls"] += 1
+            elif tree_size and _try_append_tree(
+                    parent, frame.children[frame.index:frame.index + tree_size]):
+                self._record_unit("Tree*%d" % tree_size, started, "tree_batch",
+                                  "tree_batch", tree_size)
+                frame.index += tree_size
+                self._stats["widgets_built"] += tree_size
+                self._stats["atomic_subtrees"] += tree_size
+                self._stats["tree_batched"] += tree_size
+                self._stats["tree_batch_calls"] += 1
             else:
                 if ready:
                     kind = "prebuilt"
@@ -350,7 +378,8 @@ class MountJob:
                 parent._attach_child_view_main(child._view, child)
                 frame.index += 1
                 self._stats["widgets_built"] += 1
-                self._record_unit(type(child).__name__, started, kind, cost_key)
+                self._record_unit(type(child).__name__, started, kind,
+                                  type(child) if tree_size else cost_key)
             units += 1
         return True
 
@@ -366,7 +395,7 @@ class MountJob:
         size = 0
         for i in range(index, min(index + _TEXT_SLICE, len(children))):
             child = children[i]
-            if child._parent is not parent or not _can_batch_text(child):
+            if child._parent is not parent or not can_batch_text(child):
                 break
             size += 1
         # Finish the tail of an established batch via the same Java path.
@@ -376,6 +405,33 @@ class MountJob:
         # batch is cheap as a unit, and shrinking it multiplies JNI round
         # trips and frame count without reliably reducing frame time.
         return size
+
+    def _tree_batch_size(self, parent, frame, remaining):
+        """Choose a small run of sibling subtrees for one appendTree call."""
+        if type(parent) not in (Column, Row, Card):
+            return 0
+        index = frame.index
+        children = frame.children
+        size = 0
+        for i in range(index, min(index + _TREE_SLICE_MAX_ROOTS, len(children))):
+            child = children[i]
+            if (child._parent is not parent or child._mounted or child._view is not None
+                    or type(child) not in (Column, Row, Card) or not child._children):
+                break
+            nodes = count_widgets(child)
+            if nodes <= 1 or nodes > _TREE_CANDIDATE_MAX_NODES:
+                break
+            size += 1
+        if not size:
+            return 0
+        estimate = self._cost_ms.get("tree_batch")
+        if estimate is None:
+            return min(size, _TREE_INITIAL_ROOTS)
+        fit = int((remaining - _SLICE_GUARD_MS) / max(estimate, 0.05))
+        # Zero means "not a tree candidate" to _advance. Keep one candidate
+        # even if it won't fit, so it yields on the tree estimate instead of
+        # falling through to a cheaper, unrelated single-widget estimate.
+        return min(size, max(1, fit))
 
     def _schedule_next(self):
         self._stats["frames"] += 1
@@ -397,9 +453,7 @@ class MountJob:
             self._cancelled = bool(cancelled)
             self.error = error
             if error is not None:
-                self.error_traceback = "".join(
-                    traceback.format_exception(type(error), error, error.__traceback__)
-                )
+                self.error_traceback = _errors.format_error(error)
             self._frames.clear()
         if self._started_at is not None:
             self._stats["total_ms"] = (time.perf_counter() - self._started_at) * 1000.0
@@ -433,7 +487,7 @@ class MountJob:
         try:
             self.host.post_callback(fn, *args)
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
 
 
 def start_progressive_mount(root, *, budget_ms=DEFAULT_BUDGET_MS, on_done=None,
@@ -445,11 +499,18 @@ def start_progressive_mount(root, *, budget_ms=DEFAULT_BUDGET_MS, on_done=None,
         raise RuntimeError("cannot mount a disposed widget")
     if root._mounted or root._view is not None:
         raise RuntimeError("widget is already mounted")
+    with _MountBatch((root,)) as batch:
+        if prepare:
+            batch.prepare()
+        if bind:
+            batch.bind()
+        return _start_reserved(root, budget_ms=budget_ms, on_done=on_done,
+                               on_error=on_error, attach=attach, adaptive=adaptive)
+
+
+def _start_reserved(root, *, budget_ms, on_done, on_error=None, attach=None, adaptive=False):
+    """Transfer a prepared root from the synchronous reservation to its job."""
     host = get_host()
-    if prepare:
-        root._prepare_tree()
-    if bind:
-        root._bind_reactive_tree()
     job = MountJob(host, root, budget_ms, on_done=on_done, on_error=on_error, attach=attach,
                    adaptive=adaptive)
     root._mount_job = job

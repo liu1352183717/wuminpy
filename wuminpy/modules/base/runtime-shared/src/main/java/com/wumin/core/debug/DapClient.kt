@@ -10,6 +10,7 @@ import java.net.Socket
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
@@ -186,7 +187,7 @@ class DapClient {
         pendingRequests[seq] = future
         try {
             val output = writer
-            check(output != null && !closed.get()) { "DAP session closed" }
+            check(output != null && !sender.isShutdown && !closed.get()) { "DAP session closed" }
             val msg = JSONObject().put("type", "request").put("seq", seq)
                 .put("command", command).put("arguments", args)
             DapWire.write(output, msg.toString())
@@ -292,6 +293,24 @@ class DapClient {
         for (future in pendingRequests.values) future.completeExceptionally(failure)
         pendingRequests.clear()
         updateState(State.TERMINATED)
+    }
+
+    // Task completion and DAP replies arrive over different transports. Stop
+    // accepting commands, but let the reader deliver the actual replies.
+    internal fun releaseAfterReplies(scheduleTimeout: (Runnable) -> Unit) {
+        sender.shutdown()
+        val pending = pendingRequests.values.toTypedArray()
+        if (pending.isEmpty()) {
+            cleanup()
+            return
+        }
+        scheduleTimeout(Runnable { cleanup() })
+        val remaining = AtomicInteger(pending.size)
+        for (request in pending) {
+            request.whenComplete { _, _ ->
+                if (remaining.decrementAndGet() == 0) cleanup()
+            }
+        }
     }
 
     fun release() = cleanup()

@@ -25,6 +25,8 @@ public class ForegroundService extends Service {
 
     public static final String ACTION_START = "com.wumin.action.START_FOREGROUND";
     public static final String ACTION_STOP = "com.wumin.action.STOP_FOREGROUND";
+    /** 由独立 MCP 守护进程发起：拉起/恢复主进程内的 MCP 服务（不影响其它业务）。 */
+    public static final String ACTION_RECOVER_MCP = "com.wumin.action.RECOVER_MCP";
 
     /** 从任意位置拉起聚合服务（合并通知的入口）。 */
     public static void start(Context context) {
@@ -82,6 +84,13 @@ public class ForegroundService extends Service {
         }
 
         ServiceNotificationCenter.onOwnerAlive(true);
+        if (ACTION_RECOVER_MCP.equals(action)) {
+            try {
+                com.wumin.automation.tool.AgentServer.start(getApplicationContext());
+            } catch (Throwable t) {
+                AppLog.w(TAG, "恢复 MCP 失败: " + t.getMessage());
+            }
+        }
         // 被系统回收后要能自己回来，聚合通知才不会消失
         return START_STICKY;
     }

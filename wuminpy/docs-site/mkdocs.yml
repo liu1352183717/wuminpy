@@ -1,0 +1,108 @@
+# WuminPy 文档站模板 · 草稿预览
+# 主题色来自 App：wuminpy/modules/base/host-config/src/main/res/values{,-night}/colors.xml
+# 不要把内部实现、私有仓路径或未经核对的 API 写进公开文档。
+site_name: WuminPy 文档
+site_description: WuminPy 学习文档：Python 基础、Wumin UI 与桥接框架
+docs_dir: docs
+site_dir: site
+use_directory_urls: true
+
+theme:
+  name: material
+  language: zh
+  logo: assets/app-icon.webp
+  favicon: assets/app-icon.webp
+  # 中文优先使用本机字体，不依赖 Google Fonts，离线预览也稳定。
+  font: false
+  features:
+    - content.code.copy
+    - content.code.select
+    - content.code.annotate
+    - content.tabs.link
+    - content.tooltips
+    - navigation.sections
+    - navigation.indexes
+    - navigation.tracking
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: 切换到深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: 切换到浅色模式
+
+extra_css:
+  - stylesheets/wumin.css
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: 复制本标题的链接
+      title: 本页目录
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      # Material 的行选择会把每行除第一个子节点外的内容包进 .hll；保留行锚点，
+      # 避免第一个语法 token 被当成锚点跳过。
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+plugins:
+  - search
+
+nav:
+  - 首页: index.md
+  - Python 基础:
+      - 运行第一段 Python: python/index.md
+      - 变量、数字、字符串与格式化: python/variables.md
+      - 列表、元组、字典与集合: python/collections.md
+      - 流程控制与函数: python/flow-functions.md
+      - 类、数据类与 with: python/classes.md
+      - 模块、异常与文件: python/modules-files.md
+      - 异步与线程: python/async-thread.md
+      - 从脚本到小项目: python/project.md
+  - Wumin UI:
+      - 总览与快速开始: ui/index.md
+      - 布局、尺寸与样式: ui/layout.md
+      - 基础控件: ui/widgets.md
+      - 状态、派生值与事件: ui/state.md
+      - 条件、动态列表与组件: ui/dynamic.md
+      - 长列表与模板: ui/lists.md
+      - App、路由与页面: ui/navigation.md
+      - 主题与动画: ui/theme-animation.md
+      - 对话框与导航控件: ui/feedback-controls.md
+      - 异步、资源与扩展: ui/advanced.md
+  - 桥接框架:
+      - 总览与快速开始: bridge/index.md
+      - JavaClass 与 Java 对象: bridge/java-class.md
+      - 基本类型与数组: bridge/types-and-arrays.md
+      - 批量调用 batch: bridge/batch.md
+      - 实现 Java 接口: bridge/proxy.md
+      - 异常、取消与底层入口: bridge/errors-and-runtime.md

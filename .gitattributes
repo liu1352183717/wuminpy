@@ -28,3 +28,6 @@
 *.pyc   binary
 *.mp4   binary
 *.wav   binary
+
+# 生成的离线文档与内嵌第三方 JS 保留上游空白行为，不用 git diff --check 检查这些文件。
+wuminpy/app/src/main/assets/docs-site/** whitespace=-trailing-space

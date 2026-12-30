@@ -38,15 +38,27 @@ final class RemainingTools {
                 (context, a) -> {
                     return AgentTasksLogs.logsClear(a.optString("kind", "all"));
                 });
-        register("logs_read", "读取 App 日志，可按分类/时间/关键字筛选。", new String[]{},
-                () -> (new AgentTools.P().add("kind", "string", "app / plugin / script / crash，默认 app")
-                        .add("n", "integer", "条数，默认 100")
-                        .add("since_ms", "integer", "只取该时间之后的日志")
-                        .add("tag", "string", "标签包含该字符串")
-                        .add("error_only", "boolean", "只看错误").json()),
-                (context, a) -> {
-                    return AgentTasksLogs.logs(a);
-                });
+    register("logs_read", "读取 App 日志，可按分类/时间/关键字筛选。", new String[]{},
+        () -> (new AgentTools.P().add("kind", "string", "app / plugin / script / crash，默认 app")
+        .add("n", "integer", "条数，默认 100")
+        .add("since_ms", "integer", "只取该时间之后的日志")
+        .add("tag", "string", "标签包含该字符串")
+        .add("error_only", "boolean", "只看错误").json()),
+        (context, a) -> {
+        return AgentTasksLogs.logs(a);
+        });
+    register("logs_wait", "等待 App 日志出现匹配条目（长轮询）：支持 kind/tag/text/error_only/since_ms；默认从调用时刻开始等新日志。", new String[]{},
+        () -> (new AgentTools.P().add("kind", "string", "app / plugin / script / crash，默认 app")
+        .add("text", "string", "文本包含（不区分大小写）")
+        .add("tag", "string", "标签包含该字符串")
+        .add("error_only", "boolean", "只看错误")
+        .add("since_ms", "integer", "起始时间戳；不传则从调用时刻开始")
+        .add("timeout_ms", "integer", "超时毫秒，默认 5000，最大 60000")
+        .add("interval_ms", "integer", "轮询间隔毫秒，默认 150")
+        .add("limit", "integer", "最多返回条数，默认 20").json()),
+        (context, a) -> {
+        return AgentTasksLogs.logsWait(a);
+        });
         register("plugins_list", "列出插件与状态。", new String[]{},
                 () -> (new AgentTools.P().json()),
                 (context, a) -> {

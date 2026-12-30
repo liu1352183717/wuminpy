@@ -1,0 +1,1724 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="WuminPy 学习文档：Python 基础、Wumin UI 与桥接框架">
+      
+      
+      
+      
+        <link rel="prev" href="../lists/">
+      
+      
+        <link rel="next" href="../theme-animation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/app-icon.webp">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>App、路由与页面 - WuminPy 文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/wumin.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#app" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="WuminPy 文档" class="md-header__button md-logo" aria-label="WuminPy 文档" data-md-component="logo">
+      
+  <img src="../../assets/app-icon.webp" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WuminPy 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              App、路由与页面
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="切换到深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换到深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="切换到浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换到浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="WuminPy 文档" class="md-nav__button md-logo" aria-label="WuminPy 文档" data-md-component="logo">
+      
+  <img src="../../assets/app-icon.webp" alt="logo">
+
+    </a>
+    WuminPy 文档
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../python/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python 基础
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python 基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/variables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    变量、数字、字符串与格式化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/collections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    列表、元组、字典与集合
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/flow-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    流程控制与函数
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    类、数据类与 with
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/modules-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模块、异常与文件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/async-thread/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    异步与线程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    从脚本到小项目
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wumin UI
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Wumin UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    布局、尺寸与样式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基础控件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    状态、派生值与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dynamic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    条件、动态列表与组件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lists/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    长列表与模板
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App、路由与页面
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App、路由与页面
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="本页目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      本页目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#app_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App 的创建与运行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        应用生命周期与返回
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#router" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        用 Router 组织页面
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        页面导航、返回与结果
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        路由守卫
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scaffoldpage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaffold、Page 与辅助栏
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        动手改一改
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        小练习
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        当前边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theme-animation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    主题与动画
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feedback-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    对话框与导航控件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    异步、资源与扩展
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../bridge/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    桥接框架
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    桥接框架
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/java-class/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaClass 与 Java 对象
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/types-and-arrays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基本类型与数组
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/batch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    批量调用 batch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实现 Java 接口
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/errors-and-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    异常、取消与底层入口
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="本页目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      本页目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#app_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App 的创建与运行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        应用生命周期与返回
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#router" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        用 Router 组织页面
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        页面导航、返回与结果
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        路由守卫
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scaffoldpage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaffold、Page 与辅助栏
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        动手改一改
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        小练习
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        当前边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="app">App、路由与页面<a class="headerlink" href="#app" title="复制本标题的链接">&para;</a></h1>
+<p><code>App</code> 负责启动和结束整个界面；需要多个页面时，用 <code>App</code> 上的路由表配合 <code>Router</code>、<code>Page</code> 与 <code>Scaffold</code>。读完本页你能写出一个带原生主题顶部栏、参数传递、返回结果和守卫的单页面/多页面应用。</p>
+<h2 id="app_1">App 的创建与运行<a class="headerlink" href="#app_1" title="复制本标题的链接">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>App(root=None, *, title=None, theme=None, on_back=None, routes=None,
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    initial_route=None, progressive=None, mount_budget_ms=None,
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    adaptive_mount=False, measure_startup=False)
+</span></code></pre></div>
+<ul>
+<li><code>root</code> 可以是 Widget、返回 Widget 的无参函数或 <code>None</code>（使用路由表）。</li>
+<li><code>@app def page(): return ...</code> 把函数登记为根构建函数并原样返回它。也可先定义函数再写 <code>App(page).run()</code>。</li>
+<li><code>app.run()</code> 阻塞运行直到界面结束，返回 <code>None</code>，同一个 <code>App</code> 不能重复运行。<code>app.stop()</code> 可从任意线程请求退出，运行时会在宽限时间内完成清理并结束。</li>
+<li><code>title</code>：根是普通 Widget 时，App 自动添加一条可见的原生标题栏；根是 <code>Router</code> 时，<code>title</code> 只作为 Activity 标题，<strong>不会自动出现可见标题栏</strong>，此时用 <code>Scaffold(title=...)</code>。给 <code>App(theme=...)</code> 或 <code>app.set_theme(theme)</code> 设置主题会全局影响后续页面。</li>
+<li><code>app.host</code>、<code>app.activity</code>、<code>app.router</code> 在运行前不可用；<code>app.router</code> 只在路由根启动后的回调里访问，在普通 <code>@app</code> builder 执行期间是 <code>None</code>。</li>
+</ul>
+<p>根构建函数在启动时运行一次。普通 <code>State</code> 放在回调闭包、组件内部或页面作用域里；不要把“重新执行 page()”当成刷新机制。路由页面见下文。</p>
+<h2 id="_1">应用生命周期与返回<a class="headerlink" href="#_1" title="复制本标题的链接">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>注册方式</th>
+<th>时机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.on("create", fn)</code>、<code>app.on("start", fn)</code>、<code>app.on("resume", fn)</code></td>
+<td>界面创建、启动、恢复前台</td>
+</tr>
+<tr>
+<td><code>app.on("pause", fn)</code>、<code>app.on("stop", fn)</code>、<code>app.on("destroy", fn)</code></td>
+<td>暂停、停止、销毁</td>
+</tr>
+<tr>
+<td><code>app.on("back", fn)</code> / <code>App(on_back=fn)</code></td>
+<td>用户触发返回；回调返回 <code>True</code> 表示已消费，<code>False</code>/<code>None</code> 继续默认返回</td>
+</tr>
+</tbody>
+</table>
+<p>也可以使用 <code>@app.on_resume</code>、<code>@app.on_pause</code>、<code>@app.on_stop</code> 等装饰器，或直接调用对应的注册方法。每种回调可以注册多个，按注册顺序执行。<code>app.on_back</code> 回调若返回 <code>True</code>，默认退出流程被拦截；它与 <code>Router</code> 的页面栈返回不是同一件事。</p>
+<p>路由页面的回调只包括 <code>on_create(params)</code>、<code>on_show</code>、<code>on_hide</code>、<code>on_destroy</code>、<code>on_back</code>、<code>on_save_state</code>、<code>on_restore_state(saved)</code>；它们没有 <code>on_start</code>/<code>on_resume</code>。清理任务用创建页面/组件时所在作用域的 <code>on_cleanup</code>，见<a href="../advanced/">异步、资源与扩展</a>。</p>
+<h2 id="router">用 Router 组织页面<a class="headerlink" href="#router" title="复制本标题的链接">&para;</a></h2>
+<p>最简单的路由写法是在 App 上装饰页面构建函数：</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">Page</span><span class="p">,</span> <span class="n">Scaffold</span><span class="p">,</span> <span class="n">State</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"路由示例"</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">returned</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="s2">"尚未返回"</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">sequence</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">open_detail</span><span class="p">():</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">sequence</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">push</span><span class="p">(</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="s2">"/detail"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">sequence</span><span class="o">.</span><span class="n">get</span><span class="p">()},</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="n">on_result</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">returned</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"详情返回：</span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">value</span><span class="p">,)),</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="p">)</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">home_page</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="k">return</span> <span class="n">Page</span><span class="p">(</span><span class="n">Scaffold</span><span class="p">(</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>        <span class="n">title</span><span class="o">=</span><span class="s2">"首页"</span><span class="p">,</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="n">content</span><span class="o">=</span><span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>            <span class="n">Text</span><span class="p">(</span><span class="s2">"路由首页"</span><span class="p">,</span> <span class="n">text_size</span><span class="o">=</span><span class="s2">"@headline"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface"</span><span class="p">),</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>            <span class="n">Text</span><span class="p">(</span><span class="n">returned</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface_variant"</span><span class="p">),</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>            <span class="n">Button</span><span class="p">(</span><span class="s2">"打开详情"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">open_detail</span><span class="p">),</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>            <span class="n">Button</span><span class="p">(</span><span class="s2">"替换为关于页"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"/about"</span><span class="p">)),</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>            <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_12"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>        <span class="p">),</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>    <span class="p">))</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/detail"</span><span class="p">)</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">detail_page</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>    <span class="k">return</span> <span class="n">Page</span><span class="p">(</span><span class="n">Scaffold</span><span class="p">(</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>        <span class="n">title</span><span class="o">=</span><span class="s2">"详情"</span><span class="p">,</span>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>        <span class="n">content</span><span class="o">=</span><span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>            <span class="n">Text</span><span class="p">(</span><span class="s2">"商品编号：</span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">params</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">text_size</span><span class="o">=</span><span class="s2">"@title"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface"</span><span class="p">),</span>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>            <span class="n">Button</span><span class="p">(</span><span class="s2">"返回并交付结果"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">back</span><span class="p">(</span><span class="s2">"已查看"</span><span class="p">)),</span>
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>            <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_12"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>        <span class="p">),</span>
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>    <span class="p">))</span>
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>
+</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>
+</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/about"</span><span class="p">)</span>
+</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="k">def</span><span class="w"> </span><span class="nf">about_page</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>    <span class="k">return</span> <span class="n">Page</span><span class="p">(</span><span class="n">Scaffold</span><span class="p">(</span>
+</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>        <span class="n">title</span><span class="o">=</span><span class="s2">"关于"</span><span class="p">,</span>
+</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>        <span class="n">content</span><span class="o">=</span><span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>            <span class="n">Text</span><span class="p">(</span><span class="s2">"这里替换了首页"</span><span class="p">,</span> <span class="n">text_size</span><span class="o">=</span><span class="s2">"@title"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface"</span><span class="p">),</span>
+</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>            <span class="n">Button</span><span class="p">(</span><span class="s2">"回首页"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)),</span>
+</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>            <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_12"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span>
+</span><span id="__span-1-50"><a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a>        <span class="p">),</span>
+</span><span id="__span-1-51"><a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a>    <span class="p">))</span>
+</span><span id="__span-1-52"><a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a>
+</span><span id="__span-1-53"><a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a>
+</span><span id="__span-1-54"><a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a><span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></code></pre></div>
+<ul>
+<li><code>@app.route(path, initial=False)</code> 注册精确路径；声明中的第一个路由自动作为初始页，也可用 <code>initial=True</code> 指定。重复路径后注册的覆盖前者。路径是普通字符串，<strong>不支持 <code>:id</code> 或通配符匹配</strong>，参数通过 <code>push</code> 的 <code>params</code> 传入。</li>
+<li>路由构建函数可写 <code>def detail(params):</code> 接收一个参数字典，或写 <code>def detail(**params):</code> 把字典展开为关键字参数。<code>params</code> 是普通 dict，不自动做类型转换。</li>
+<li>路由页面放在 <code>Page(Scaffold(title=..., content=...))</code> 中。<code>Page</code> 是带页面生命周期的 <code>Column</code>；<strong>不要用 <code>Page(title=...)</code> 的旧标题参数</strong>，它生成的是硬编码深色标题栏，不跟随主题。主题化标题来自 <code>Scaffold(title=...)</code>。</li>
+<li><code>app.route</code> 注册的路由在 <code>app.run()</code> 后成为根路由器。也可以显式创建 <code>Router(routes={...}, initial=...)</code> 作为根，或通过 <code>App(routes={...}, initial_route=...)</code> 提供路由表。</li>
+</ul>
+<h2 id="_2">页面导航、返回与结果<a class="headerlink" href="#_2" title="复制本标题的链接">&para;</a></h2>
+<p><code>app.router</code> 就是当前 <code>Router</code>。事件回调里可以直接调用：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>push(path, params=None, *, on_result=None, transition=None)</code></td>
+<td>压入新页面，返回 <code>RouteHandle</code>；新页是每次新建的实例</td>
+</tr>
+<tr>
+<td><code>back(result=None, transition=None)</code></td>
+<td>尝试返回上一页并携带结果，返回是否成功处理 <code>bool</code></td>
+</tr>
+<tr>
+<td><code>replace(path, params=None)</code></td>
+<td>替换栈顶：旧页隐藏并销毁，再创建、显示新页</td>
+</tr>
+<tr>
+<td><code>clear_and_push(path, params=None)</code></td>
+<td>清空页面栈后只保留目标页</td>
+</tr>
+<tr>
+<td><code>pop_to(path, result=None)</code></td>
+<td>返回到栈中指定路径并销毁其上方页面；路径不存在抛 <code>KeyError</code></td>
+</tr>
+<tr>
+<td><code>add_guard(guard)</code> / <code>guard(guard)</code></td>
+<td>添加路由守卫，别名二选一</td>
+</tr>
+<tr>
+<td><code>start(path=None)</code>、<code>.current</code>、<code>.stack_depth</code></td>
+<td>启动/当前 <code>(path, params, widget, handle)</code> 或 <code>None</code>/栈深度</td>
+</tr>
+<tr>
+<td><code>on_system_back()</code></td>
+<td>手动走路由的系统返回处理；系统返回默认由框架接入</td>
+</tr>
+</tbody>
+</table>
+<p><code>RouteHandle</code> 代表一次导航请求：有 <code>.path</code>、<code>.params</code>、<code>.result</code>、<code>.transition</code>，<code>then(cb)</code> / <code>on_result(cb)</code> 注册结果回调（已完成时立即同步回调），<code>is_done()</code> 判断是否已结束。它也支持 <code>await handle</code>，但这要求当前脚本确实运行在 asyncio 事件循环中并需要该能力，普通按钮回调不需要把代码改成 async。</p>
+<p>栈与生命周期：</p>
+<ol>
+<li>首次进入根页：<code>on_create(params)</code> → <code>on_show</code>。</li>
+<li><code>push</code> 新页：旧页 <code>on_hide</code>（仍是 <code>GONE</code> 而非销毁，页面内普通 <code>State</code> 保留）→ 新页 <code>on_create</code> → <code>on_show</code>。同一个路径再次 push 也是新的页面实例。</li>
+<li><code>back</code> 弹出栈顶：该页 <code>on_hide</code> → <code>on_destroy</code> → 释放页面作用域 → 前页 <code>on_show</code>；随后结果回调在脚本线程收到 <code>result</code>，没有传结果就是 <code>None</code>。</li>
+<li><code>replace</code>：旧页 <code>on_hide</code> → <code>on_destroy</code> → 新页 <code>on_create</code> → <code>on_show</code>。</li>
+<li>构建新页面失败、<code>clear_and_push</code> 失败或守卫拦截时不会破坏已有页面栈；被拦截的 <code>push</code> 返回的 handle 结果保持 <code>None</code>。<code>pop_to</code> 会销毁上方多个页面。</li>
+</ol>
+<p>应用级 <code>App(on_back=...)</code> 与页面 <code>on_back</code> 返回 <code>True</code> 都可拦截默认返回；路由页面默认返回是弹栈而非直接退出 App。用状态/数据只在需要时更新，因为旧页被 <code>GONE</code> 保留时，其订阅和控件仍然存在。</p>
+<h2 id="_3">路由守卫<a class="headerlink" href="#_3" title="复制本标题的链接">&para;</a></h2>
+<p>守卫签名 <code>guard(path, params) -&gt; ...</code>，在进入新路由前执行，按注册顺序检查：</p>
+<ul>
+<li>返回 <code>False</code>：拦截本次导航。</li>
+<li>返回非空字符串路径且不等于当前路径：改道到该路径（例如登录页）。返回目标路径本身或 <code>True</code> / <code>None</code> 表示放行。</li>
+<li>守卫抛出异常：视为拦截并记录错误，不进入目标页。</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">State</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">logged_in</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">auth_guard</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="s2">"/settings"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">logged_in</span><span class="o">.</span><span class="n">get</span><span class="p">():</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="k">return</span> <span class="s2">"/login"</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">install_guard</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">app</span><span class="o">.</span><span class="n">add_guard</span><span class="p">(</span><span class="n">auth_guard</span><span class="p">)</span>
+</span></code></pre></div>
+<p>以上是独立可复制的守卫与安装函数；在应用中调用 <code>install_guard(app)</code> 即可。<code>app.add_guard</code> 与 <code>app.router.add_guard</code> 均受支持，路由建立后注册即可。当前守卫通过名称/路径字符串匹配，没有通配符规则。</p>
+<h2 id="scaffoldpage">Scaffold、Page 与辅助栏<a class="headerlink" href="#scaffoldpage" title="复制本标题的链接">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Page(*children, title=None, on_create=None, on_destroy=None, on_back=None,
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>     on_show=None, on_hide=None, on_save_state=None, on_restore_state=None, **props)
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Scaffold(content=None, *, title=None, top_bar=None, bottom_bar=None, fab=None,
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>         drawer=None, drawer_width="280dp", show_menu_button=True,
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>         on_drawer_change=None, **props)
+</span></code></pre></div>
+<p><code>Scaffold</code> 提供主题化顶部栏、底部栏、悬浮按钮和侧边抽屉：</p>
+<ul>
+<li><code>content</code> 是内容 Widget 或可迭代的多个子项。</li>
+<li><code>title</code> 走主题排版与颜色；<code>top_bar</code> 可传 Widget 或字符串；<code>bottom_bar</code> 可传 Widget 或列表（自动包成 <code>Row</code>）；<code>fab</code> 浮在右下并为底部留出 16dp 边距。</li>
+<li><code>drawer</code> 是真正的 <code>DrawerLayout</code> 侧边内容，开启时默认显示 <code>☰</code> 菜单按钮；<code>drawer_width</code> 默认 <code>"280dp"</code>。可用 <code>show_menu_button=False</code> 隐藏。</li>
+<li>实例方法 <code>open_drawer()</code>、<code>close_drawer(animate=True)</code>、<code>toggle_drawer()</code>；<code>drawer_open</code> 反映打开状态；<code>on_drawer_change</code> 接收开关状态。</li>
+<li><code>set_content(content, transition=None)</code> 与 <code>set_bottom_bar(bottom_bar, transition=None)</code> 可动态替换内容/底栏，常配合标签页切换。</li>
+</ul>
+<p>低层辅助函数有 <code>page(title, *, content, **props)</code>、<code>top_bar(title, *actions, **props)</code>、<code>bottom_bar(*items, **props)</code>、<code>fab(text="+", on_click=None, **props)</code>。其中裸 <code>top_bar</code> 的颜色不完全走主题，需要统一外观时优先 <code>Scaffold(title=.../top_bar=...)</code>。<code>bottom_bar</code> 和 <code>fab</code> 的返回控件可传给 <code>Scaffold</code>。</p>
+<p>页面状态保存与恢复：在路由构建函数内创建的 <code>State</code> 和通过 <code>on_create</code> 关联到页面的资源随页面作用域管理。<code>State(persist="unique.key")</code> 会进入 Activity 保存的状态快照，在暂停/停止时保存；手写 <code>Page.on_save_state</code> 返回 JSON 安全的值，下一轮传回 <code>on_restore_state(saved)</code>。系统回收界面后重新打开同一任务时，WuminPy 会恢复持久 State、路由栈和页面保存值；<strong>这不是磁盘持久化</strong>，整个 App 被强制停止或任务被移除后不会保留。需要跨 App 重启保存时用 <code>wumin.util.files</code> 写文件。</p>
+<h2 id="_4">动手改一改<a class="headerlink" href="#_4" title="复制本标题的链接">&para;</a></h2>
+<ol>
+<li>把“关于”页的标题和正文改成自己的话，然后从首页点“替换为关于页”。首页被替换销毁，关于页显示新内容；点“回首页”会创建一份新的首页。</li>
+<li>在 <code>open_detail</code> 里把 <code>{"id": sequence.get()}</code> 改成 <code>{"id": 100 + sequence.get()}</code>。第一次打开详情应显示“商品编号：101”，返回后再打开是 102。</li>
+<li>把详情页的返回按钮从 <code>back("已查看")</code> 改成 <code>back("已购买")</code>，首页的 <code>returned</code> 文本应变成“详情返回：已购买”。</li>
+</ol>
+<h2 id="_5">小练习<a class="headerlink" href="#_5" title="复制本标题的链接">&para;</a></h2>
+<ol>
+<li>在首页点“替换为关于页”再点“回首页”，<code>returned</code> 和 <code>sequence</code> 的值会保留还是重置？如果 <code>loaded = State(0)</code> 写在 <code>home_page</code> 函数里面呢？</li>
+<li>详情页调用 <code>app.router.back()</code> 不传任何值时，<code>on_result</code> 收到什么？如果想把返回值从详情页带到首页，应该改哪一行？</li>
+<li>为什么示例用 <code>Page(Scaffold(title="首页", ...))</code> 而不是 <code>Page(title="首页", ...)</code>？</li>
+</ol>
+<details class="example">
+<summary>参考答案（先自己做完再展开）</summary>
+<p><strong>练习 1：</strong> <code>returned</code> 和 <code>sequence</code> 定义在 <code>home_page</code> 之外，属于更长的闭包/应用级数据，重新创建首页时仍然存在。<code>loaded = State(0)</code> 若写在 <code>home_page</code> 函数体内，它就是页面局部对象，<code>replace</code> 销毁旧页后会随页面一起释放，新首页会得到新的 0。需要跨页面保留时，把 State 放到更高层（例如应用级）或显式使用持久化。</p>
+<p><strong>练习 2：</strong> 不传值相当于 <code>back(None)</code>，<code>on_result</code> 收到 <code>None</code>。要带回数据，在返回按钮的回调里写 <code>app.router.back("你的结果")</code>；返回前确认目标页面和回调仍然存活。</p>
+<p><strong>练习 3：</strong> <code>Page(title=...)</code> 生成的是旧式硬编码深色标题栏，不跟随当前主题；<code>Scaffold(title=...)</code> 使用主题排版和颜色，还能统一放顶部栏、底栏和抽屉。所以新页面应当以 <code>Scaffold</code> 为主。</p>
+</details>
+<h2 id="_6">当前边界<a class="headerlink" href="#_6" title="复制本标题的链接">&para;</a></h2>
+<ul>
+<li>每个页面一个 <code>Page</code> 根；普通根 Widget 也可以替换整个内容，但不会获得页面级钩子或作用域。</li>
+<li>路由页面参数是内存中的 dict，不保证可序列化；跨进程恢复只依赖你保存的 JSON 安全状态。</li>
+<li>默认路由没有转场动画；显式传入的转场和返回时反向播放的规则见<a href="../theme-animation/">主题与动画</a>。</li>
+<li>内置示例包含路由导航、守卫、抽屉、底部导航、转场与综合商店页面；它们是了解组合方式的入口，但应以本页说明的当前 API 为准。</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../lists/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 长列表与模板">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                长列表与模板
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../theme-animation/" class="md-footer__link md-footer__link--next" aria-label="下一页: 主题与动画">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                主题与动画
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.code.annotate", "content.tabs.link", "content.tooltips", "navigation.sections", "navigation.indexes", "navigation.tracking", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

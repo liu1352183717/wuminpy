@@ -47,7 +47,8 @@ def _run(model, arr):
 
 def _imread(path):
     try:
-        import cv2
+        from wumin.cv import _load_cv2
+        cv2 = _load_cv2()
         img = cv2.imread(path, cv2.IMREAD_COLOR)
         if img is not None:
             return img
@@ -77,7 +78,8 @@ def _resize_keep(img, h, max_w=None):
     w = max(2, int(round(iw * h / float(ih))))
     if max_w:
         w = min(w, max_w)
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     return cv2.resize(img, (w, h), interpolation=cv2.INTER_LINEAR)
 
 
@@ -93,7 +95,8 @@ def _order_points(box):
 
 
 def _crop_box(img, box):
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     box = _order_points(box)
     w = int(max(np.linalg.norm(box[0] - box[1]), np.linalg.norm(box[2] - box[3])))
     h = int(max(np.linalg.norm(box[0] - box[3]), np.linalg.norm(box[1] - box[2])))
@@ -106,7 +109,8 @@ def _crop_box(img, box):
 
 def detect(img, det_thresh=0.3, max_side=960, min_area=30):
     """返回文本框（4 点）列表。"""
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     h, w = img.shape[:2]
     scale = min(1.0, max_side / float(max(h, w)))
     rw, rh = int(round(w * scale)), int(round(h * scale))
@@ -146,7 +150,8 @@ def detect(img, det_thresh=0.3, max_side=960, min_area=30):
 
 
 def _angle(crop):
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     h, w = crop.shape[:2]
     if h < 2 or w < 2:
         return 0
@@ -223,7 +228,8 @@ def _decode_batch(out, count):
 
 def recognize_batch(crops, max_w=320, upright=False, batch_size=8):
     """批量识别多行文字（同一批走一次推理），返回 [(text, score)]。"""
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     results = [("", 0.0)] * len(crops)
     prepared = [_prep_rec(c, max_w) for c in crops]
     order = [i for i, x in enumerate(prepared) if x is not None]
@@ -259,7 +265,8 @@ def recognize(crop, max_w=320, upright=False):
 
     upright=True 表示已知文字是正立的（如屏幕截图），跳过方向尝试。
     """
-    import cv2
+    from wumin.cv import _load_cv2
+    cv2 = _load_cv2()
     text, score = _rec(crop, max_w)
     if upright:
         return text, score

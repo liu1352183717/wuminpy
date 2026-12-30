@@ -22,10 +22,9 @@ Cleanup registered via ``self.component_scope`` or passed through
 ``self.scope`` is disposed when the component is disposed.
 """
 
-import traceback
-
-from .scope import Scope, pop_scope, push_scope
-from .view import Widget, register_widget_key
+from . import _errors
+from .scope import Scope, _run_in_scope, pop_scope, push_scope
+from .view import Widget
 
 _FrameLayout = None
 
@@ -89,9 +88,9 @@ class Component(Widget):
                 "%s.build() must return a Widget, got %r"
                 % (self._type_name, type(content).__name__)
             )
-        if content._parent is not None:
-            raise ValueError("widget %s already has a parent" % content._key)
-        content._parent = self
+        if not self._can_adopt(content):
+            raise ValueError("component build() must return a fresh widget")
+        content._claim_parent(self)
         self._component_content = content
 
     def _iter_tree(self):
@@ -117,7 +116,7 @@ class Component(Widget):
         self._ensure_built()
         if self._disposed:
             return
-        self._parent = parent
+        self._claim_parent(parent)
         self._view = self._create_view_main()
         self._apply_prop_values_main()
         for event, handler in list(self._events.items()):
@@ -132,8 +131,7 @@ class Component(Widget):
             child._build_tree_main(self)
             self._attach_child_view_main(child._view, child)
         self._after_build_main()
-        self._mounted = True
-        register_widget_key(self._key, self)
+        self._mark_mounted()
 
     def _notify_mounted(self):
         if self._mount_notified or self._disposed or not self._mounted:
@@ -145,13 +143,11 @@ class Component(Widget):
         fn = getattr(self, name, None)
         if callable(fn):
             try:
-                fn()
-            except Exception:
-                traceback.print_exc()
+                _run_in_scope(self._component_scope, fn)
+            except BaseException:
+                _errors.print_error()
 
-    def _dispose_subtree(self):
-        if self._disposed:
-            return
+    def _dispose_contents(self):
         if self._mount_notified:
             self._mount_notified = False
             self._call_hook("on_unmount")
@@ -159,4 +155,4 @@ class Component(Widget):
         self._component_content = None
         if content is not None:
             content._dispose_subtree()
-        super()._dispose_subtree()
+        super()._dispose_contents()

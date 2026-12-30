@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 完整启动图标：深蓝圆角底 + 白色 W + 蓝色下划线 + 黄色圆点；与 SplashOverlayView 第 0 帧同坐标。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="132dp"
+    android:height="132dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/palette_splash_bg"
+        android:pathData="M20,0 H88 A20,20 0 0,1 108,20 V88 A20,20 0 0,1 88,108 H20 A20,20 0 0,1 0,88 V20 A20,20 0 0,1 20,0 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,78 L76,78"
+        android:strokeWidth="4"
+        android:strokeColor="@color/palette_splash_blue"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M30,42 L44,70 L54,52 L64,70 L78,42"
+        android:strokeWidth="9"
+        android:strokeColor="@color/palette_splash_white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/palette_splash_yellow"
+        android:pathData="M77,38 A5,5 0 1,0 87,38 A5,5 0 1,0 77,38 Z" />
+</vector>

@@ -13,6 +13,7 @@ from run_runtime_all import SLEEP_SCRIPT, check, device, pool, pool_idle, task_b
 MAIN = "com.wumin.wuminpy/.MainActivity"
 SCRIPT = SLEEP_SCRIPT + ".ui.py"
 OUTPUT = SCRIPT + ".json"
+RELEASE = SCRIPT + ".release"
 
 
 def processes():
@@ -56,8 +57,11 @@ def ready():
 def launch(crash=False):
     pid = ready()
     device.rmrf(OUTPUT)
+    device.rmrf(RELEASE)
     device.write_file(SCRIPT, """
-import json, os, sys, threading
+import json, os, sys, threading, time
+unexpected = sorted({"asyncio", "typing", "traceback"}.intersection(sys.modules))
+assert not unexpected, "unused imports during UI warmup: " + str(unexpected)
 from wumin import android_context
 from wumin.util.resources import on_exit
 task = str(android_context.getScriptTaskId())
@@ -65,12 +69,24 @@ entry = [os.getpid(), task, sys.argv[0], threading.current_thread() is threading
 def report():
     with open(%r, "w") as f:
         json.dump(entry, f)
+    deadline = time.monotonic() + 3
+    while not os.path.exists(%r) and time.monotonic() < deadline:
+        time.sleep(.02)
 on_exit(report)
 if %r:
     os._exit(17)
 android_context.finish()
-""" % (OUTPUT, crash))
+""" % (OUTPUT, RELEASE, crash))
     sid = device.call("python_run", path=SCRIPT, timeout=8)["scriptId"]
+    if not crash:
+        try:
+            check(wait_until(lambda: device.exists(OUTPUT), 8, .05), "cleanup did not start", sid)
+            services = subprocess.check_output(
+                ["adb", "shell", "dumpsys", "activity", "services", "com.wumin.wuminpy"], timeout=3)
+            check(any(b"ConnectionRecord" in line and b"UiWarmupService" in line
+                      for line in services.splitlines()), "UI unbound before cleanup completed", sid)
+        finally:
+            device.write_file(RELEASE, "done")
     check(wait_until(lambda: task_by_id(sid).get("finishedAtMs"), 12, 0.15), "task stuck", sid)
     task = task_by_id(sid)
     expected = "CRASHED" if crash else "FINISHED"
@@ -81,17 +97,50 @@ android_context.finish()
     return pid
 
 
+def cancel_during_start(wait_for_start):
+    """Race STOP against both the READY handshake and a busy VM worker."""
+    background()
+    device.write_file(SCRIPT, "import time\nwhile True: time.sleep(.02)\n")
+    foreground()
+    check(wait_until(lambda: processes().get("uiWarmup") == "preparing", 8, .02),
+          "missed preparation window")
+    sid = device.call("python_run", path=SCRIPT, timeout=8)["scriptId"]
+    try:
+        if wait_for_start:
+            check(wait_until(lambda: task_by_id(sid)["state"] == "RUNNING", 6, .01),
+                  "START not acknowledged", task_by_id(sid))
+        check(device.call("runtime_cancel", script_id=sid).get("ok"), "cancel rejected", sid)
+        # The host kills a non-responsive child after 8 seconds. A forced
+        # termination would mask a lost START or a missing returned() signal.
+        check(wait_until(lambda: task_by_id(sid)["state"] == "CANCELLED", 6, .05),
+              "cancel did not settle before watchdog", task_by_id(sid))
+    finally:
+        if not task_by_id(sid).get("finishedAtMs"):
+            device.call("runtime_cancel", script_id=sid)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expiry", action="store_true")
+    parser.add_argument("--crash-runs", type=int, default=1,
+                        help="repeat early process death followed by a real UI launch")
     args = parser.parse_args()
+    if args.crash_runs < 1:
+        parser.error("--crash-runs must be positive")
     device.ensure_forward()
     check(pool_idle(pool()) and not any(t["state"] in ("STARTING", "RUNNING", "STOPPING", "QUEUED")
           for t in device.call("runtime_list_tasks", limit=64)["tasks"]), "device has active tasks")
     try:
+        cancel_during_start(False)
+        cancel_during_start(True)
+        print("PASS UI cancellation at submission and after START", flush=True)
         background()
         foreground()
-        pids = [launch(), launch(crash=True), launch()]
+        pids = [launch()]
+        for _ in range(args.crash_runs):
+            # Death before the first draw can cause Android to restore the
+            # previous Activity. A stale window must not block the next run.
+            pids.extend((launch(crash=True), launch()))
         check(len(set(pids)) == len(pids), "process reused across scripts", pids)
         ready()
         background()
@@ -111,6 +160,7 @@ def main():
     finally:
         device.rmrf(SCRIPT)
         device.rmrf(OUTPUT)
+        device.rmrf(RELEASE)
         foreground()
 
 

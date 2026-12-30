@@ -120,8 +120,9 @@ class DebugSessionManager private constructor() {
         }
     }
 
-    fun taskFinished(taskId: String, error: String?) {
-        sessions[taskId]?.let { finishSession(it, error) }
+    @JvmOverloads
+    fun taskFinished(taskId: String, error: String?, completedNormally: Boolean = false) {
+        sessions[taskId]?.let { finishSession(it, error, completedNormally && it.handshakeDone.get()) }
     }
 
     /** Detach/stop a debug session. Returns false when the task has no session. */
@@ -273,9 +274,7 @@ class DebugSessionManager private constructor() {
         val client = session.client
         client.onStateChanged = { state ->
             when (state) {
-                DapClient.State.RUNNING -> {
-                    if (!isTerminal(session.state)) setState(session, State.RUNNING)
-                }
+                DapClient.State.RUNNING -> setState(session, State.RUNNING)
                 DapClient.State.STOPPED -> Unit // onStopped carries the details
                 DapClient.State.TERMINATED -> {
                     val error = client.transportError ?: if (!session.handshakeDone.get()) "调试握手期间连接关闭" else null
@@ -295,7 +294,9 @@ class DebugSessionManager private constructor() {
             dispatch { listeners.forEach { it.onContinued(session.taskId) } }
         }
         client.onOutput = { text, category ->
-            dispatch { listeners.forEach { it.onOutput(session.taskId, text, category == "stderr") } }
+            if (!session.terminalNotified.get()) {
+                dispatch { listeners.forEach { it.onOutput(session.taskId, text, category == "stderr") } }
+            }
         }
     }
 
@@ -331,7 +332,7 @@ class DebugSessionManager private constructor() {
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun finishSession(session: Session, error: String?) {
+    private fun finishSession(session: Session, error: String?, drainReplies: Boolean = false) {
         val terminal = if (error == null) State.TERMINATED else State.FAILED
         synchronized(session) {
             if (!session.terminalNotified.compareAndSet(false, true)) return
@@ -346,7 +347,11 @@ class DebugSessionManager private constructor() {
             listeners.forEach { it.onTerminated(session.taskId, error) }
         }
         try {
-            session.client.release()
+            if (drainReplies) {
+                session.client.releaseAfterReplies { mainHandler.postDelayed(it, REPLY_DRAIN_MS) }
+            } else {
+                session.client.release()
+            }
         } catch (e: Exception) {
             AppLog.e(TAG, "client release failed for ${session.taskId}: ${e.message}", e)
         }
@@ -435,6 +440,7 @@ class DebugSessionManager private constructor() {
         private const val PORT_MAX = 65535
         private const val INIT_TIMEOUT_S = 8L
         private const val COMMAND_TIMEOUT_S = 5L
+        private const val REPLY_DRAIN_MS = 500L
 
         private val INSTANCE = DebugSessionManager()
 

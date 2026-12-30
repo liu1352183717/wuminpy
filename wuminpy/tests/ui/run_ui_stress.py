@@ -12,19 +12,15 @@ import json
 import os
 import re
 import subprocess
-import sys
 import time
+from pathlib import Path
+
+from run_ui_all import device_session, require_idle, run_task
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(ROOT, "tests", "bridge"))
-import device  # noqa: E402
 
 PKG = "com.wumin.wuminpy"
-SCRIPT_LOCAL = os.path.join(HERE, "stress_ui_long.ui.py")
-SCRIPT_DEVICE = "/sdcard/PYScripts/stress_ui_long.ui.py"
-CFG_DEVICE = "/sdcard/PYScripts/ui_stress_cfg.json"
-RESULT_DEVICE = "/sdcard/PYScripts/ui_stress_result.json"
+SCRIPT_LOCAL = Path(HERE, "stress_ui_long.ui.py")
 
 
 def _sh(adb, cmd, timeout=30):
@@ -32,22 +28,6 @@ def _sh(adb, cmd, timeout=30):
         adb + ["shell", cmd], capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=timeout,
     ).stdout
-
-
-def _push(adb, local, remote):
-    subprocess.run(adb + ["push", local, remote], capture_output=True, timeout=60)
-
-
-def _run_script():
-    last = None
-    for _ in range(40):
-        try:
-            device.call("script_pool", action="reset")
-            return device.call("python_run", path=SCRIPT_DEVICE)
-        except Exception as exc:
-            last = exc
-            time.sleep(0.25)
-    raise RuntimeError("MCP not ready: %r" % (last,))
 
 
 def _parse_meminfo(text):
@@ -74,19 +54,18 @@ def main():
     args = ap.parse_args()
     adb = ["adb", "-s", args.serial]
     os.makedirs(args.out_dir, exist_ok=True)
-    tmp = os.path.join(os.environ.get("TEMP", "/tmp"), "_ui_stress_cfg.json")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"seconds": args.seconds}, f)
-    _push(adb, tmp, CFG_DEVICE)
-    _push(adb, SCRIPT_LOCAL, SCRIPT_DEVICE)
-    _sh(adb, "rm -f " + RESULT_DEVICE)
-    started = time.monotonic()
-    resp = _run_script()
-    print("run: " + str(resp)[:200])
+    if args.seconds <= 0 or args.interval <= 0:
+        ap.error("--seconds and --interval must be positive")
     samples = []
     toggles = 0
-    while time.monotonic() - started < args.seconds + 8.0:
-        time.sleep(args.interval)
+    next_sample = args.interval
+
+    def sample():
+        nonlocal toggles, next_sample
+        elapsed = time.monotonic() - started
+        if elapsed < next_sample:
+            return
+        next_sample = elapsed + args.interval
         out = _sh(
             adb,
             "dumpsys meminfo %s | grep -E 'Java Heap|Native Heap|TOTAL PSS|TOTAL RSS'" % PKG,
@@ -95,19 +74,23 @@ def main():
         rec.update(_parse_meminfo(out))
         rec["toggles"] = toggles
         samples.append(rec)
-        print(rec)
-        sys.stdout.flush()
+        print(rec, flush=True)
         if args.background and (time.monotonic() - started) // 20 > toggles:
             toggles += 1
             _sh(adb, "input keyevent 3")
             time.sleep(1.5)
             _sh(adb, "am start -n " + PKG + "/.MainActivity")
             time.sleep(1.0)
-    txt = _sh(adb, "cat " + RESULT_DEVICE)
-    try:
-        result = json.loads(txt) if txt.strip() else None
-    except Exception:
-        result = None
+
+    with device_session(args.serial) as (device, folder):
+        require_idle(device.call)
+        script = folder + "/" + SCRIPT_LOCAL.name
+        code = SCRIPT_LOCAL.read_text(encoding="utf-8").replace("/sdcard/PYScripts/", folder + "/")
+        device.write_file(folder + "/ui_stress_cfg.json", json.dumps({"seconds": args.seconds}))
+        device.write_file(script, code)
+        started = time.monotonic()
+        run_task(device.call, script, timeout=args.seconds + 45, on_poll=sample)
+        result = device.read_json(folder + "/ui_stress_result.json")
     stamp = time.strftime("%Y%m%d_%H%M%S")
     path = os.path.join(args.out_dir, "stress_%s.json" % stamp)
     with open(path, "w", encoding="utf-8") as f:
@@ -117,10 +100,15 @@ def main():
     print("wrote " + path)
     if result is None:
         print("ERROR: no device stress result")
-        sys.exit(1)
-    print("cycles=%s errors=%s samples=%s" % (
-        result.get("cycles"), len(result.get("errors") or []),
-        len(result.get("samples") or [])))
+        raise SystemExit(1)
+    cycles = result.get("cycles", 0)
+    refreshes = result.get("refreshes", 0)
+    errors = result.get("errors") or []
+    print("cycles=%s refreshes=%s errors=%s samples=%s" % (
+        cycles, refreshes, len(errors), len(result.get("samples") or [])))
+    if errors or not cycles or refreshes != (cycles + 6) // 7:
+        print(errors[0] if errors else "ERROR: incomplete route/list stress run")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

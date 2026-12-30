@@ -1,12 +1,12 @@
 """Native dialogs, bottom sheets and toast helpers for wumin.ui."""
 
-import traceback
-
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
 
+from . import _errors
+from .events import release_listener
 from .host import get_host
-from .view import Widget, invoke_handler
+from .view import Widget, _MountBatch, invoke_handler
 
 _AlertDialog = JavaClass("android.app.AlertDialog")
 _AlertDialog_Builder = JavaClass("android.app.AlertDialog$Builder")
@@ -24,6 +24,74 @@ def _require_dialog_window(host):
             "date_picker/time_picker/bottom_sheet）：它们需要 Activity 窗口 token。"
             "请用普通「运行」查看，或改用页面内的 Show/State 实现。"
         )
+
+
+def _show_window(host, create, *, kind="dialog", on_dismiss=None):
+    """Keep callbacks until dismissal, including back, outside taps and cancellation."""
+    listeners = []
+    unlink = None
+
+    def own(listener):
+        if listener is not None:
+            listeners.append(listener)
+        return listener
+
+    def finish():
+        nonlocal unlink
+        if unlink is not None:
+            unlink()
+            unlink = None
+        while listeners:
+            release_listener(listeners.pop())
+
+    def dismissed():
+        if not listeners:
+            return
+        finish()
+        if on_dismiss is not None:
+            host.post_callback(on_dismiss)
+
+    def show():
+        nonlocal unlink
+        window = create(own)
+        if listeners or on_dismiss is not None:
+            if kind == "snackbar":
+                class _BarCallback(
+                    JavaClass("com.google.android.material.snackbar.BaseTransientBottomBar$BaseCallback"),
+                    metaclass=JavaProxyMeta,
+                ):
+                    def onDismissed(self, bar, event):
+                        dismissed()
+
+                window.addCallback(own(_BarCallback()))
+            else:
+                iface = ("android.widget.PopupMenu$OnDismissListener" if kind == "menu"
+                         else "android.content.DialogInterface$OnDismissListener")
+
+                class _Dismiss(JavaClass(iface), metaclass=JavaProxyMeta):
+                    def onDismiss(self, dialog):
+                        dismissed()
+
+                window.setOnDismissListener(own(_Dismiss()))
+
+            def close():
+                # App teardown can finish before Android posts the dismiss event.
+                try:
+                    host.run_sync(window.dismiss)
+                finally:
+                    finish()
+                    if on_dismiss is not None:
+                        on_dismiss()
+
+            unlink = host.app_scope.add_close(close)
+        window.show()
+        return window
+
+    try:
+        return host.run_sync(show)
+    except BaseException:
+        finish()
+        raise
 
 
 def _make_click_listener(callback):
@@ -53,7 +121,7 @@ def show_alert(
     host = get_host()
     _require_dialog_window(host)
 
-    def _show():
+    def _create(own):
         builder = _AlertDialog_Builder(host.activity)
         if title:
             builder.setTitle(str(title))
@@ -62,17 +130,16 @@ def show_alert(
         builder.setCancelable(bool(cancelable))
         if positive_text:
             builder.setPositiveButton(
-                str(positive_text), _make_click_listener(positive_callback)
+                str(positive_text), own(_make_click_listener(positive_callback))
             )
         if negative_text:
             builder.setNegativeButton(
-                str(negative_text), _make_click_listener(negative_callback)
+                str(negative_text), own(_make_click_listener(negative_callback))
             )
         dialog = builder.create()
-        dialog.show()
         return dialog
 
-    return host.run_sync(_show)
+    return _show_window(host, _create)
 
 
 def alert(title="", message="", positive_text="确定", on_confirm=None):
@@ -113,7 +180,7 @@ def toast(message, duration="short"):
     try:
         host.run_sync(_show)
     except BaseException:
-        traceback.print_exc()
+        _errors.print_error()
 
 
 def prompt(
@@ -132,9 +199,7 @@ def prompt(
     host = get_host()
     _require_dialog_window(host)
 
-    def _show():
-        from wumin.jtypes import jint
-
+    def _create(own):
         builder = _AlertDialog_Builder(host.activity)
         if title:
             builder.setTitle(str(title))
@@ -160,16 +225,15 @@ def prompt(
                     )
 
         if positive_text:
-            builder.setPositiveButton(str(positive_text), _Positive())
+            builder.setPositiveButton(str(positive_text), own(_Positive()))
         if negative_text:
             builder.setNegativeButton(
-                str(negative_text), _make_click_listener(on_cancel)
+                str(negative_text), own(_make_click_listener(on_cancel))
             )
         dialog = builder.create()
-        dialog.show()
         return dialog
 
-    return host.run_sync(_show)
+    return _show_window(host, _create)
 
 
 def snackbar(message, duration="short", action_text=None, on_action=None):
@@ -179,7 +243,7 @@ def snackbar(message, duration="short", action_text=None, on_action=None):
         str(duration).lower(), -1
     )
 
-    def _show():
+    def _create(own):
         from wumin.jtypes import jint
         from wumin.util.context import is_virtual_ui_window
 
@@ -203,11 +267,10 @@ def snackbar(message, duration="short", action_text=None, on_action=None):
                             invoke_handler, on_action, None, "snackbar callback"
                         )
 
-            bar.setAction(str(action_text), _Action())
-        bar.show()
+            bar.setAction(str(action_text), own(_Action()))
         return bar
 
-    return host.run_sync(_show)
+    return _show_window(host, _create, kind="snackbar")
 
 
 def popup_menu(anchor, items, on_select=None, *, gravity=None):
@@ -219,7 +282,7 @@ def popup_menu(anchor, items, on_select=None, *, gravity=None):
     _require_dialog_window(host)
     items = list(items or [])
 
-    def _show():
+    def _create(own):
         from wumin.jtypes import jint
 
         view = getattr(anchor, "_view", anchor)
@@ -249,11 +312,10 @@ def popup_menu(anchor, items, on_select=None, *, gravity=None):
                     )
                 return True
 
-        popup.setOnMenuItemClickListener(_Listener())
-        popup.show()
+        popup.setOnMenuItemClickListener(own(_Listener()))
         return popup
 
-    return host.run_sync(_show)
+    return _show_window(host, _create, kind="menu")
 
 
 def date_picker(
@@ -278,7 +340,7 @@ def date_picker(
     month = int(now.tm_mon if month is None else month)
     day = int(now.tm_mday if day is None else day)
 
-    def _show():
+    def _create(own):
         from wumin.jtypes import jint
 
         DatePickerDialog = JavaClass("android.app.DatePickerDialog")
@@ -295,15 +357,14 @@ def date_picker(
                     )
 
         dialog = DatePickerDialog(
-            host.activity, _Listener(), jint(year), jint(month - 1), jint(day)
+            host.activity, own(_Listener()), jint(year), jint(month - 1), jint(day)
         )
         if title:
             dialog.setTitle(str(title))
         dialog.setCancelable(bool(cancelable))
-        dialog.show()
         return dialog
 
-    return host.run_sync(_show)
+    return _show_window(host, _create)
 
 
 def time_picker(
@@ -323,7 +384,7 @@ def time_picker(
     hour = int(now.tm_hour if hour is None else hour)
     minute = int(now.tm_min if minute is None else minute)
 
-    def _show():
+    def _create(own):
         from wumin.jtypes import jint
 
         TimePickerDialog = JavaClass("android.app.TimePickerDialog")
@@ -341,16 +402,15 @@ def time_picker(
 
         dialog = TimePickerDialog(
             host.activity,
-            _Listener(),
+            own(_Listener()),
             jint(hour),
             jint(minute),
             bool(is_24h),
         )
         dialog.setCancelable(bool(cancelable))
-        dialog.show()
         return dialog
 
-    return host.run_sync(_show)
+    return _show_window(host, _create)
 
 
 def bottom_sheet(
@@ -402,7 +462,7 @@ def bottom_sheet(
                             try:
                                 dialog.dismiss()
                             except Exception:
-                                traceback.print_exc()
+                                _errors.print_error()
                         if on_item is not None:
                             host.post_callback(_on_item, i)
 
@@ -428,6 +488,8 @@ def bottom_sheet(
         )
     if not isinstance(content, Widget):
         raise TypeError("bottom_sheet content must be a Widget")
+    if not content._is_fresh_root():
+        raise ValueError("bottom_sheet content must be a fresh root")
 
     def _on_item(idx):
         if on_item is None:
@@ -438,44 +500,40 @@ def bottom_sheet(
         if disposed["done"]:
             return
         disposed["done"] = True
+        holder.clear()
         try:
             content._dispose_subtree()
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
         if on_dismiss is not None:
             try:
                 invoke_handler(on_dismiss, None, "bottom_sheet.on_dismiss")
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
 
-    content._prepare_tree()
-
-    def _show():
-        from wumin.bridge import JavaClass
-        from wumin.proxy import JavaProxyMeta
-
+    def _create(own):
         sheet_cls = JavaClass("com.google.android.material.bottomsheet.BottomSheetDialog")
         dialog = sheet_cls(host.activity)
         content._build_tree_main(None)
         dialog.setContentView(content._view)
         dialog.setCancelable(bool(cancelable))
 
-        class _DismissListener(
-            JavaClass("android.content.DialogInterface$OnDismissListener"),
-            metaclass=JavaProxyMeta,
-        ):
-            def onDismiss(self, d):
-                try:
-                    host.post_callback(_on_dismiss_script)
-                except Exception:
-                    traceback.print_exc()
-
-        holder["dismiss_listener"] = _DismissListener()
-        dialog.setOnDismissListener(holder["dismiss_listener"])
         holder["dialog"] = dialog
-        dialog.show()
         return dialog
 
-    result = host.run_sync(_show)
-    content._bind_reactive_tree()
-    return result
+    try:
+        with _MountBatch((content,), cleanup=False) as batch:
+            batch.prepare()
+            result = _show_window(host, _create, on_dismiss=_on_dismiss_script)
+            batch.bind()
+        return result
+    except BaseException:
+        dialog = holder.pop("dialog", None)
+        if dialog is not None:
+            try:
+                host.run_sync(dialog.dismiss)
+            except Exception:
+                _errors.print_error()
+        disposed["done"] = True
+        content._dispose_subtree()
+        raise

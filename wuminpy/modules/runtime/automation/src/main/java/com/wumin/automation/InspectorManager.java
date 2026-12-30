@@ -37,9 +37,14 @@ import com.wumin.automation.InspectorBridge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class InspectorManager {
     private static final String TAG = "InspectorManager";
+    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
+    private static final AtomicLong sStartSequence = new AtomicLong();
 
     private static final java.util.concurrent.ExecutorService sIoPool =
             java.util.concurrent.Executors.newCachedThreadPool(r -> {
@@ -50,19 +55,32 @@ public class InspectorManager {
 
     private static WindowManager windowManager;
     private static InspectorOverlayLayout overlayLayout;
-    private static boolean isInspecting = false;
+    private static volatile boolean isInspecting = false;
 
     public interface InspectorListener extends InspectorBridge.InspectorListener {
         void onStateChanged(boolean isInspecting);
     }
-    private static InspectorBridge.InspectorListener statusListener;
+    private static volatile InspectorBridge.InspectorListener statusListener;
 
     // Keep this exact signature in sync with InspectorBridge reflection lookup.
     public static void start(InspectorBridge.InspectorListener listener) {
-        statusListener = listener;
+        if (listener != null) statusListener = listener;
+        sStartSequence.incrementAndGet();
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            startOnMain();
+        } else {
+            sMainHandler.post(InspectorManager::startOnMain);
+        }
+    }
+
+    /** Main-thread only. */
+    private static void startOnMain() {
         if (isInspecting) {
             notifyStateChanged(true);
             return;
+        }
+        if (overlayLayout != null) {
+            stopOnMain(false);
         }
 
         AccessibilityBridge service = AccessibilityBridges.current();
@@ -72,51 +90,145 @@ public class InspectorManager {
             return;
         }
 
-        new Handler(Looper.getMainLooper()).post(() -> {
-            try {
-                windowManager = (WindowManager) service.context().getSystemService(Context.WINDOW_SERVICE);
-                overlayLayout = new InspectorOverlayLayout(service.context());
+        WindowManager wm = null;
+        InspectorOverlayLayout layout = null;
+        boolean added = false;
+        try {
+            wm = (WindowManager) service.context().getSystemService(Context.WINDOW_SERVICE);
+            if (wm == null) throw new IllegalStateException("WindowManager unavailable");
+            layout = new InspectorOverlayLayout(service.context());
 
-                WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                        WindowManager.LayoutParams.MATCH_PARENT,
-                        WindowManager.LayoutParams.MATCH_PARENT,
-                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                        PixelFormat.TRANSLUCENT
-                );
+            WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT
+            );
 
-                windowManager.addView(overlayLayout, params);
-                isInspecting = true;
-                notifyStateChanged(true);
+            wm.addView(layout, params);
+            added = true;
+            windowManager = wm;
+            overlayLayout = layout;
+            isInspecting = true;
+            notifyStateChanged(true);
 
-                overlayLayout.captureScreenSnapshot();
-            } catch (Exception e) {
-                AppLog.w(TAG, "start inspector failed", e);
-                overlayLayout = null;
-                windowManager = null;
-                isInspecting = false;
-                notifyStateChanged(false);
+            layout.captureScreenSnapshot();
+        } catch (Exception e) {
+            AppLog.w(TAG, "start inspector failed", e);
+            if (added && layout != null) {
+                try { wm.removeView(layout); } catch (Exception ignored) {}
             }
-        });
-    }
-
-    private static void notifyStateChanged(boolean inspecting) {
-        if (statusListener != null) {
-            statusListener.onStateChanged(inspecting);
-        }
-    }
-
-    public static void stop() {
-        if (!isInspecting || overlayLayout == null || windowManager == null) return;
-        new Handler(Looper.getMainLooper()).post(() -> {
-            try {
-                windowManager.removeView(overlayLayout);
-            } catch (Exception ignored) {}
+            if (layout != null) layout.dispose();
             overlayLayout = null;
             windowManager = null;
             isInspecting = false;
             notifyStateChanged(false);
-        });
+        }
+    }
+
+    private static void notifyStateChanged(boolean inspecting) {
+        InspectorBridge.InspectorListener listener = statusListener;
+        if (listener == null) return;
+        try {
+            listener.onStateChanged(inspecting);
+        } catch (Exception e) {
+            AppLog.w(TAG, "inspector state listener failed", e);
+        }
+    }
+
+    public static void stop() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            stopOnMain(true);
+        } else {
+            sMainHandler.post(() -> stopOnMain(true));
+        }
+    }
+
+    /** Main-thread only. Always runs so it can cancel a start that is still queued. */
+    private static void stopOnMain(boolean notify) {
+        InspectorOverlayLayout layout = overlayLayout;
+        WindowManager wm = windowManager;
+        overlayLayout = null;
+        windowManager = null;
+        boolean wasInspecting = isInspecting;
+        isInspecting = false;
+        if (layout != null) {
+            if (wm != null) {
+                try { wm.removeView(layout); } catch (Exception ignored) {}
+            }
+            layout.dispose();
+        }
+        if (notify && wasInspecting) notifyStateChanged(false);
+    }
+
+    /** Reflected entry point for callers that need the real startup result. */
+    public static boolean startAndWait(InspectorBridge.InspectorListener listener, long timeoutMs) {
+        if (listener != null) statusListener = listener;
+        final long requestId = sStartSequence.incrementAndGet();
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            startOnMain();
+            return isInspecting;
+        }
+        boolean wasActive = isInspecting;
+        final CountDownLatch latch = new CountDownLatch(1);
+        final boolean[] result = new boolean[1];
+        if (!sMainHandler.post(() -> {
+            try {
+                startOnMain();
+                result[0] = isInspecting;
+            } finally {
+                latch.countDown();
+            }
+        })) {
+            return false;
+        }
+        try {
+            if (!latch.await(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS)) {
+                AppLog.w(TAG, "start inspector timed out");
+                if (!wasActive && sStartSequence.get() == requestId) {
+                    sMainHandler.post(() -> stopOnMain(false));
+                }
+                return false;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            if (!wasActive && sStartSequence.get() == requestId) {
+                sMainHandler.post(() -> stopOnMain(false));
+            }
+            return false;
+        }
+        return result[0];
+    }
+
+    /** Reflected entry point for callers that need to know the overlay is really gone. */
+    public static boolean stopAndWait(long timeoutMs) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            stopOnMain(true);
+            return !isInspecting;
+        }
+        final CountDownLatch latch = new CountDownLatch(1);
+        final boolean[] result = new boolean[1];
+        if (!sMainHandler.post(() -> {
+            try {
+                stopOnMain(true);
+                result[0] = !isInspecting;
+            } finally {
+                latch.countDown();
+            }
+        })) {
+            return false;
+        }
+        try {
+            if (!latch.await(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS)) {
+                AppLog.w(TAG, "stop inspector timed out");
+                return false;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        return result[0];
     }
 
     public static boolean isInspecting() {
@@ -161,6 +273,8 @@ public class InspectorManager {
         private String searchFilter = "";
         private int lastTouchX, lastTouchY;
         private long lastMoveTime = 0;
+        private boolean disposed = false;
+        private long captureGeneration = 0;
         private static final long MOVE_THROTTLE_MS = 80;
 
         public InspectorOverlayLayout(Context context) {
@@ -652,11 +766,38 @@ public class InspectorManager {
         // ═══════════════════════════════════════════════════════
         // 窗口快照
         // ═══════════════════════════════════════════════════════
-        public void captureScreenSnapshot() {
-            if (isCapturing) return;
-            isCapturing = true;
-            windowInfoText.setText("抓取中...");
+        /** Main-thread only. Drops the current snapshot and ignores in-flight capture results. */
+        void dispose() {
+            disposed = true;
+            captureGeneration++;
+            releaseSnapshots();
+            currentTarget = null;
+            isCapturing = false;
+        }
+
+        private void releaseSnapshots() {
+            release(windowSnapshots);
             windowSnapshots.clear();
+        }
+
+        private static void release(List<WindowSnapshot> snapshots) {
+            for (WindowSnapshot snapshot : snapshots) {
+                if (snapshot == null) continue;
+                for (TargetNodeData node : snapshot.nodes) {
+                    if (node == null) continue;
+                    AccessibilityNodeInfo ref = node.nodeRef;
+                    node.nodeRef = null;
+                    AccessibilityNodes.recycle(ref);
+                }
+            }
+        }
+
+        public void captureScreenSnapshot() {
+            if (disposed || isCapturing) return;
+            isCapturing = true;
+            final long generation = ++captureGeneration;
+            windowInfoText.setText("抓取中...");
+            releaseSnapshots();
             currentWindowIndex = 0;
             currentTarget = null;
             infoPanel.setVisibility(GONE);
@@ -667,27 +808,47 @@ public class InspectorManager {
             boxDrawView.invalidate();
 
             sIoPool.execute(() -> {
-                AccessibilityBridge service = AccessibilityBridges.current();
-                if (service != null) {
-                    List<AccessibilityWindowInfo> windows = service.getWindows();
-                    if (windows != null) {
-                        for (int i = 0; i < windows.size(); i++) {
-                            AccessibilityWindowInfo window = windows.get(i);
-                            if (window == null || window.getRoot() == null) continue;
-                            if (window.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
-
-                            WindowSnapshot snapshot = new WindowSnapshot(i, window.getType());
-                            flattenNodes(window.getRoot(), snapshot.nodes, 0);
-
-                            if (!snapshot.nodes.isEmpty()) {
-                                windowSnapshots.add(snapshot);
+                List<WindowSnapshot> captured = new ArrayList<>();
+                boolean failed = false;
+                List<AccessibilityWindowInfo> windows = null;
+                try {
+                    AccessibilityBridge service = AccessibilityBridges.current();
+                    if (service != null) {
+                        windows = service.getWindows();
+                        if (windows != null) {
+                            for (int i = 0; i < windows.size(); i++) {
+                                AccessibilityWindowInfo window = windows.get(i);
+                                if (window == null) continue;
+                                if (window.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+                                AccessibilityNodeInfo root = window.getRoot();
+                                if (root == null) continue;
+                                WindowSnapshot snapshot = new WindowSnapshot(i, window.getType());
+                                captured.add(snapshot);
+                                flattenNodes(root, snapshot.nodes, 0);
+                                if (snapshot.nodes.isEmpty()) captured.remove(snapshot);
                             }
                         }
                     }
+                } catch (Exception e) {
+                    failed = true;
+                    AppLog.w(TAG, "capture inspector snapshot failed", e);
+                } finally {
+                    AccessibilityNodes.recycleWindows(windows);
                 }
+                if (failed) {
+                    release(captured);
+                    captured.clear();
+                }
+                final List<WindowSnapshot> result = captured;
 
-                new Handler(Looper.getMainLooper()).post(() -> {
+                sMainHandler.post(() -> {
+                    if (disposed || generation != captureGeneration) {
+                        release(result);
+                        return;
+                    }
                     isCapturing = false;
+                    releaseSnapshots();
+                    windowSnapshots.addAll(result);
                     if (windowSnapshots.isEmpty()) {
                         windowInfoText.setText("0 节点");
                     } else {
@@ -734,8 +895,16 @@ public class InspectorManager {
 
         private void flattenNodes(AccessibilityNodeInfo node, List<TargetNodeData> list, int depth) {
             if (node == null) return;
-            // 收集所有节点（不仅限于 isVisibleToUser），与 AutoJS 行为一致
-            list.add(new TargetNodeData(node, depth));
+            // 收集所有节点（不仅限于 isVisibleToUser），与 AutoJS 行为一致。
+            // 本方法接管 node 所有权：成功时存入快照，失败时自行回收后再抛出。
+            TargetNodeData data;
+            try {
+                data = new TargetNodeData(node, depth);
+            } catch (Exception e) {
+                AccessibilityNodes.recycle(node);
+                throw e;
+            }
+            list.add(data);
             for (int i = 0; i < node.getChildCount(); i++) {
                 AccessibilityNodeInfo child = node.getChild(i);
                 if (child != null) {

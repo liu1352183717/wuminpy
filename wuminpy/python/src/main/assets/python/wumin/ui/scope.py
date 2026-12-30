@@ -1,22 +1,27 @@
 """Lifecycle scopes with LIFO cleanup, timers and async launching."""
 
-import asyncio
-import inspect
+from contextvars import ContextVar
 import threading
-import traceback
 import weakref
+
+from . import _errors
 
 _live_timers = weakref.WeakSet()
 
-_local = threading.local()
+# The script thread interleaves UI callbacks and asyncio tasks. Context copies
+# must not share a mutable stack when one task suspends inside a nested Scope.
+_scopes = ContextVar("wumin.ui.scopes", default=())
 
 
-def _stack():
-    stack = getattr(_local, "stack", None)
-    if stack is None:
-        stack = []
-        _local.stack = stack
-    return stack
+def _run_in_scope(scope, fn, *args):
+    """Run *fn* with its owning scope active so nested registrations attach there."""
+    if scope is not None and not scope.disposed:
+        push_scope(scope)
+        try:
+            return fn(*args)
+        finally:
+            pop_scope(scope)
+    return fn(*args)
 
 
 class Scope:
@@ -41,15 +46,11 @@ class Scope:
         return self._disposed
 
     def __enter__(self):
-        _stack().append(self)
+        push_scope(self)
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        stack = _stack()
-        if stack and stack[-1] is self:
-            stack.pop()
-        elif self in stack:
-            stack.remove(self)
+        pop_scope(self)
         # Scopes created with ``with`` are disposed on exit; child/component
         # scopes may be created without ``with`` for a longer lifetime.
         self.dispose()
@@ -114,12 +115,17 @@ class Scope:
         else:
             computed = Computed(source)
             observable = computed
+        def deliver(value):
+            if self._disposed:
+                return
+            _run_in_scope(self, callback, value)
+
         if immediate:
             try:
-                callback(observable.get())
+                deliver(observable.get())
             except BaseException:
-                traceback.print_exc()
-        unsub = observable.subscribe(callback)
+                _errors.print_error()
+        unsub = observable.subscribe(deliver)
 
         def cleanup():
             try:
@@ -175,9 +181,9 @@ class Scope:
                 _live_timers.discard(stopped)
                 unlink()
             try:
-                fn(*args)
+                _run_in_scope(self, fn, *args)
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
 
         def tick():
             if self._disposed or stopped.is_set() or sched.host.destroyed:
@@ -219,6 +225,7 @@ class Scope:
 
     def launch(self, awaitable_or_fn, *args, **kwargs):
         """Schedule a coroutine/async function on the App script loop."""
+        import inspect
         from .scheduler import get_scheduler
 
         sched = get_scheduler()
@@ -226,13 +233,18 @@ class Scope:
             raise RuntimeError("async launch requires a running App")
         awaitable = awaitable_or_fn
         if not inspect.iscoroutine(awaitable):
-            if asyncio.isfuture(awaitable):
-                pass
-            elif callable(awaitable):
+            if callable(awaitable):
                 awaitable = awaitable(*args, **kwargs)
-            else:
+            if not inspect.isawaitable(awaitable):
                 raise TypeError("launch expects a coroutine or callable")
-        task = sched.spawn(awaitable)
+        # A Task captures its context at creation. Use only its explicit owner:
+        # app.launch from a page must not retain the page, and a cancelled
+        # page task must not register resources on the App in its finally block.
+        token = _scopes.set((self,))
+        try:
+            task = sched.spawn(awaitable)
+        finally:
+            _scopes.reset(token)
         unlink = self.add_close(task.cancel)
         task.add_done_callback(lambda _: unlink())
         return task
@@ -242,12 +254,11 @@ def _invoke(fn):
     try:
         fn()
     except BaseException:
-        traceback.print_exc()
+        _errors.print_error()
 
 
 def current_scope():
-    stack = _stack()
-    for scope in reversed(stack):
+    for scope in reversed(_scopes.get()):
         if not scope.disposed:
             return scope
     return None
@@ -294,17 +305,17 @@ def watch(source, callback, immediate=True):
 
 
 def push_scope(scope):
-    _stack().append(scope)
+    _scopes.set((*_scopes.get(), scope))
 
 
 def pop_scope(scope=None):
-    stack = _stack()
+    stack = _scopes.get()
     if not stack:
         return None
-    if scope is None:
-        return stack.pop()
-    if stack and stack[-1] is scope:
-        return stack.pop()
+    if scope is None or stack[-1] is scope:
+        _scopes.set(stack[:-1])
+        return stack[-1]
     if scope in stack:
-        stack.remove(scope)
+        index = stack.index(scope)
+        _scopes.set(stack[:index] + stack[index + 1:])
     return scope

@@ -315,6 +315,81 @@ def check_py_ui_exports() -> list[str]:
     return out
 
 
+class _UiBoundaries(ast.NodeVisitor):
+    """Check framework entry points without importing Android or executing scripts."""
+
+    _writes = {
+        "_parent": {"Widget.__init__", "Widget._claim_parent", "Widget._release_parent"},
+        "_mounted": {"Widget.__init__", "Widget._mark_mounted", "Widget._dispose_contents"},
+        "_pending_attached": {"Widget.__init__", "_MountBatch.__enter__", "_MountBatch.__exit__"},
+    }
+    _calls = {"_prepare_tree": "_MountBatch.prepare", "_bind_reactive_tree": "_MountBatch.bind"}
+    _queue = {"_actions", "_queued_structures", "_enqueue", "_run_actions",
+              "_drain_main", "post_merged", "current_batch"}
+
+    def __init__(self, module: str, errors: list[str]):
+        self.module = module
+        self.errors = errors
+        self.scope = []
+
+    def report(self, node, message):
+        self.errors.append(f"wumin/{self.module}:{node.lineno} {message}")
+
+    def visit_ClassDef(self, node):
+        self.scope.append(node.name)
+        self.generic_visit(node)
+        self.scope.pop()
+
+    def visit_FunctionDef(self, node):
+        self.scope.append(node.name)
+        if node.name == "_dispose_subtree" and not self.owns({"Widget._dispose_subtree"}):
+            self.report(node, "清理钩子使用 _dispose_contents，保留统一的销毁入口")
+        self.generic_visit(node)
+        self.scope.pop()
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def owns(self, methods):
+        return self.module == "ui/view.py" and ".".join(self.scope) in methods
+
+    def check_write(self, node, field):
+        if field in self._writes and not self.owns(self._writes[field]):
+            self.report(node, f"禁止直接修改 {field}，请通过 Widget 和 _MountBatch 管理挂载")
+
+    def visit_Attribute(self, node):
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self.check_write(node, node.attr)
+        if node.attr in self._calls and not self.owns({self._calls[node.attr]}):
+            self.report(node, f"{node.attr} 必须由 _MountBatch 调用")
+        if self.module != "ui/host.py":
+            direct_post = (node.attr in {"post", "postDelayed", "postAtTime"}
+                           and isinstance(node.value, ast.Attribute) and node.value.attr == "handler")
+            if direct_post or node.attr in self._queue:
+                self.report(node, f"禁止绕过 UiHost 调度更新 ({node.attr})")
+        self.generic_visit(node)
+
+    def visit_Call(self, node):
+        if (isinstance(node.func, ast.Name) and node.func.id in {"setattr", "delattr"}
+                and len(node.args) >= 2 and isinstance(node.args[1], ast.Constant)):
+            self.check_write(node, node.args[1].value)
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node):
+        if self.module != "ui/host.py" and (node.module or "").split(".")[-1] == "host":
+            for alias in node.names:
+                if alias.name in self._queue or alias.name in {"_BatchFrame", "_StructureUpdate"}:
+                    self.report(node, f"禁止直接导入调度内部对象 {alias.name}，请使用 UiHost")
+
+
+def check_ui_boundaries() -> list[str]:
+    errors = []
+    for package in ("ui", "float"):
+        for path in sorted(files(UI_INIT.parents[1] / package, "*.py", recursive=True)):
+            module = path.relative_to(UI_INIT.parents[1]).as_posix()
+            _UiBoundaries(module, errors).visit(ast.parse(read(path), filename=module))
+    return errors
+
+
 def check_bridge_suite_registry() -> list[str]:
     """tests/bridge 的 suite_*.py 必须全部登记在 verify.py 的 SUITES 里。"""
     out: list[str] = []
@@ -345,6 +420,7 @@ CHECKS = (
     ("module-doc", check_module_doc, True),
     ("framework-packages", check_framework_packages, False),
     ("py-ui-exports", check_py_ui_exports, False),
+    ("ui-lifecycle-and-dispatch", check_ui_boundaries, False),
     ("bridge-suite-registry", check_bridge_suite_registry, False),
 )
 

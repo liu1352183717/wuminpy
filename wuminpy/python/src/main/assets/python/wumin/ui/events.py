@@ -5,10 +5,10 @@ to the owning widget and merely enqueue an event for the Python script thread
 (the Android main thread is never blocked on user Python code).
 """
 
-import traceback
-
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
+
+from . import _errors
 
 _System = JavaClass("java.lang.System")
 
@@ -22,9 +22,8 @@ OnItemSelectedListener = JavaClass("android.widget.AdapterView$OnItemSelectedLis
 OnGroupCheckedChangeListener = JavaClass("android.widget.RadioGroup$OnCheckedChangeListener")
 OnRatingBarChangeListener = JavaClass("android.widget.RatingBar$OnRatingBarChangeListener")
 OnNumberPickerChangedListener = JavaClass("android.widget.NumberPicker$OnValueChangeListener")
-TextWatcher = TextWatcher
 
-# (identity_hash, event) -> widget key
+# (identity_hash, event) -> widget internal event id (never the user-visible key)
 _BINDINGS = {}
 # identity hashes of views whose programmatic setText must not emit text events
 _TEXT_SUPPRESSED = set()
@@ -39,7 +38,7 @@ def reset_for_new_host():
     reuses its interpreter across restarts). Listener proxies created during the
     previous run belong to that script's released object table, so reusing them
     for a new run raises ``LookupError: Java argument has been released``.
-    Widget-key bindings are reset with them for the same reason.
+    Widget event bindings are reset with them for the same reason.
     """
     _dispatchers.clear()
     _BINDINGS.clear()
@@ -53,8 +52,8 @@ def _view_key(view):
         return id(view)
 
 
-def register(view, event, widget_key):
-    _BINDINGS[(_view_key(view), event)] = widget_key
+def register(view, event, widget_id):
+    _BINDINGS[(_view_key(view), event)] = widget_id
 
 
 def unregister(view, event=None):
@@ -80,15 +79,15 @@ def suppress_text(view, flag):
 
 
 def _emit(view, event, value=""):
-    key = _BINDINGS.get((_view_key(view), event))
-    if key is None:
+    event_id = _BINDINGS.get((_view_key(view), event))
+    if event_id is None:
         return
     try:
         from .host import get_host
 
-        get_host().events.put(("ui", key, event, value))
+        get_host().events.put(("ui", event_id, event, value))
     except Exception:
-        traceback.print_exc()
+        _errors.print_error()
 
 
 def _dispatcher(name, factory):
@@ -105,7 +104,7 @@ def _create_click():
             try:
                 _emit(v, "click")
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     return _Click()
 
@@ -116,7 +115,7 @@ def _create_long_click():
             try:
                 _emit(v, "long_click")
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
             return True
 
         # Android 16 (API 36) adds this default method on the listener
@@ -134,7 +133,7 @@ def _create_checked():
             try:
                 _emit(button, "change", "1" if checked else "0")
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     return _Checked()
 
@@ -150,7 +149,7 @@ def _create_radio():
                         index = int(group.indexOfChild(checked))
                 _emit(group, "change", str(index))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     return _Radio()
 
@@ -162,7 +161,7 @@ def _create_seekbar():
                 if from_user:
                     _emit(bar, "change", str(int(progress)))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
         def onStartTrackingTouch(self, bar):
             pass
@@ -173,70 +172,78 @@ def _create_seekbar():
     return _SeekBar()
 
 
-def _create_text():
-    class _Text(TextWatcher, metaclass=JavaProxyMeta):
+def release_listener(listener):
+    """Release an owned listener after native detachment, including failed setup."""
+    import javabridge
+    ref = listener.__proxy__.ref
+    if ref.handle:
+        javabridge.release_object(ref)
+
+
+def bind_owned(owner, view, listener, attach, remove=None):
+    """Pair one widget-owned listener with its native remover or null setter."""
+    from .host import get_host
+
+    def detach():
+        if remove is not None:
+            getattr(view, remove)(listener)
+        else:
+            getattr(view, attach)(None)
+
+    def cleanup():
+        try:
+            host.run_sync(detach)
+        finally:
+            release_listener(listener)
+
+    try:
+        host = get_host()
+        getattr(view, attach)(listener)
+        owner.on_cleanup(cleanup)
+    except BaseException:
+        release_listener(listener)
+        raise
+    return listener
+
+
+# TextWatcher callbacks receive no View. Reuse the proxy type, but keep one
+# instance per input and remove it before the native View can outlive its row.
+_text_watcher_type = None
+
+
+def _make_text_watcher_type():
+    class _Watcher(TextWatcher, metaclass=JavaProxyMeta):
         def beforeTextChanged(self, s, start, count, after):
             pass
 
         def onTextChanged(self, s, start, before, count):
-            try:
-                v = None
-                if _view_key_callback is not None:
-                    v = _view_key_callback  # placeholder, replaced below
-            except Exception:
-                pass
-
-        def afterTextChanged(self, s):
-            try:
-                key = _current_text_view
-                if key is None:
-                    return
-                if key in _TEXT_SUPPRESSED:
-                    return
-                _emit_by_vid(key, "text", "" if s is None else str(s))
-            except Exception:
-                traceback.print_exc()
-
-    return _Text()
-
-
-# TextWatcher does not receive the view; we bind via a unique watcher
-# per view only for text widgets (still one Java proxy class, many tiny
-# instances if needed).  Use a per-view small wrapper class instance with
-# callback to enqueue.
-def bind_text_watcher(java_view, widget_key):
-    """Attach a TextWatcher that forwards changes to the script thread."""
-    vid = _view_key(java_view)
-    _BINDINGS[(vid, "text")] = widget_key
-
-    class _TW(TextWatcher, metaclass=JavaProxyMeta):
-        def beforeTextChanged(self, s, start, count, after):
-            pass
-
-        def onTextChanged(self, s, start, before, count):
-            if vid in _TEXT_SUPPRESSED:
+            if self._vid in _TEXT_SUPPRESSED:
+                return
+            if _BINDINGS.get((self._vid, "text")) != self._event_id:
                 return
             try:
                 from .host import get_host
 
-                get_host().events.put(("ui", widget_key, "text", "" if s is None else str(s)))
+                get_host().events.put(("ui", self._event_id, "text", "" if s is None else str(s)))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
         def afterTextChanged(self, s):
             pass
 
-    watcher = _TW()
-    java_view.addTextChangedListener(watcher)
+    return _Watcher
+
+
+def bind_text_watcher(java_view, owner):
+    global _text_watcher_type
+    if _text_watcher_type is None:
+        _text_watcher_type = _make_text_watcher_type()
+    watcher = _text_watcher_type()
+    watcher._vid = _view_key(java_view)
+    watcher._event_id = owner._event_id
+    bind_owned(owner, java_view, watcher, "addTextChangedListener", "removeTextChangedListener")
+    _BINDINGS[(watcher._vid, "text")] = owner._event_id
     return watcher
-
-
-def _emit_by_vid(vid, event, value):
-    from .host import get_host
-
-    key = _BINDINGS.get((vid, event))
-    if key is not None:
-        get_host().events.put(("ui", key, event, value))
 
 
 def _create_focus():
@@ -245,7 +252,7 @@ def _create_focus():
             try:
                 _emit(v, "focus", "1" if has_focus else "0")
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     return _Focus()
 
@@ -256,7 +263,7 @@ def _create_item_selected():
             try:
                 _emit(parent, "change", str(int(position)))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
         def onNothingSelected(self, parent):
             pass
@@ -264,53 +271,38 @@ def _create_item_selected():
     return _ItemSelected()
 
 
-def _create_text_placeholder():
-    # Placeholder because TextWatcher requires per-view binding (no view arg).
-    class _Text2(TextWatcher, metaclass=JavaProxyMeta):
-        def beforeTextChanged(self, s, start, count, after):
-            pass
-
-        def onTextChanged(self, s, start, before, count):
-            pass
-
-        def afterTextChanged(self, s):
-            pass
-
-    return _Text2()
-
-
-def bind_click(java_view, widget_key):
-    register(java_view, "click", widget_key)
+def bind_click(java_view, widget_id):
+    register(java_view, "click", widget_id)
     java_view.setOnClickListener(_dispatcher("click", _create_click))
 
 
-def bind_long_click(java_view, widget_key):
-    register(java_view, "long_click", widget_key)
+def bind_long_click(java_view, widget_id):
+    register(java_view, "long_click", widget_id)
     java_view.setOnLongClickListener(_dispatcher("long_click", _create_long_click))
 
 
-def bind_checked(java_view, widget_key):
-    register(java_view, "change", widget_key)
+def bind_checked(java_view, widget_id):
+    register(java_view, "change", widget_id)
     java_view.setOnCheckedChangeListener(_dispatcher("checked", _create_checked))
 
 
-def bind_radio(java_view, widget_key):
-    register(java_view, "change", widget_key)
+def bind_radio(java_view, widget_id):
+    register(java_view, "change", widget_id)
     java_view.setOnCheckedChangeListener(_dispatcher("radio", _create_radio))
 
 
-def bind_seekbar(java_view, widget_key):
-    register(java_view, "change", widget_key)
+def bind_seekbar(java_view, widget_id):
+    register(java_view, "change", widget_id)
     java_view.setOnSeekBarChangeListener(_dispatcher("seekbar", _create_seekbar))
 
 
-def bind_focus(java_view, widget_key):
-    register(java_view, "focus", widget_key)
+def bind_focus(java_view, widget_id):
+    register(java_view, "focus", widget_id)
     java_view.setOnFocusChangeListener(_dispatcher("focus", _create_focus))
 
 
-def bind_item_selected(java_view, widget_key):
-    register(java_view, "change", widget_key)
+def bind_item_selected(java_view, widget_id):
+    register(java_view, "change", widget_id)
     java_view.setOnItemSelectedListener(_dispatcher("item_selected", _create_item_selected))
 
 
@@ -321,13 +313,13 @@ def _create_rating():
                 if from_user:
                     _emit(bar, "change", str(float(rating)))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     return _Rating()
 
 
-def bind_ratingbar(java_view, widget_key):
-    register(java_view, "change", widget_key)
+def bind_ratingbar(java_view, widget_id):
+    register(java_view, "change", widget_id)
     java_view.setOnRatingBarChangeListener(_dispatcher("rating", _create_rating))
 
 
@@ -337,13 +329,13 @@ def _create_numberpicker():
             try:
                 _emit(picker, "change", str(int(new_value)))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
 
     return _NumberPicker()
 
 
-def bind_numberpicker(java_view, widget_key):
-    register(java_view, "change", widget_key)
+def bind_numberpicker(java_view, widget_id):
+    register(java_view, "change", widget_id)
     java_view.setOnValueChangedListener(
         _dispatcher("numberpicker", _create_numberpicker)
     )

@@ -2,7 +2,7 @@
 
 普通 .py 直接运行；输入内容点「添加」动态加一行，每行可单独「删除」；标题行可拖动。
 """
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import Button, Column, For, Input, Row, State, Text
 
 items = State(["先点输入框试试", "拖标题可以移动窗口"])
@@ -55,4 +55,5 @@ def ui():
     )
 
 
-floaty.run(ui, x=100, y=400, drag_handle=title)
+win = floaty.Window(ui, x=100, y=400, drag_handle=title)
+win.show()

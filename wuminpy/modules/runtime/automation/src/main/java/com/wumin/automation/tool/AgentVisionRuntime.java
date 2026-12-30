@@ -94,10 +94,63 @@ final class AgentVisionRuntime {
 
     static JSONObject capture(String name, boolean asImage, String region, float scale,
                                       String format) throws Exception {
+        return capture(name, asImage, region, scale, format, "auto");
+    }
+
+    static JSONObject capture(String name, boolean asImage, String region, float scale,
+                                      String format, String source) throws Exception {
+        String src = source == null ? "auto" : source.trim().toLowerCase(Locale.ROOT);
+        if (src.isEmpty()) src = "auto";
+        if (!"auto".equals(src) && !"accessibility".equals(src)
+                && !"mediaprojection".equals(src) && !"shizuku".equals(src)) {
+            throw new ParamException("source 支持 auto/accessibility/mediaprojection/shizuku；"
+                    + "当前 App 窗口截图请用 app_screenshot");
+        }
         boolean jpeg = "jpg".equalsIgnoreCase(format) || "jpeg".equalsIgnoreCase(format);
+        if ("mediaprojection".equals(src)) {
+            com.wumin.core.MediaProjectionBridge bridge =
+                    com.wumin.core.ServiceRegistry.INSTANCE.getOrNull(
+                            com.wumin.core.MediaProjectionBridge.class);
+            if (bridge == null) {
+                throw new IllegalStateException("当前构建不提供 MediaProjection 通道");
+            }
+            if (!bridge.isActive(com.wumin.core.AppContext.get())) {
+                throw new IllegalStateException("MediaProjection 未授权或会话未启动：请先调用 "
+                        + "media_projection action=request 并在系统弹窗中允许；状态可用 "
+                        + "media_projection action=status 查询");
+            }
+        }
         // 按目标格式直接取字节（JPEG 比 PNG 快很多），避免先 PNG 再转码
-        byte[] png = jpeg ? ScreenCapture.captureJpeg(5000, 92) : ScreenCapture.capturePng(5000);
-        if (png == null) throw new IllegalStateException("截屏失败（无障碍未连接或系统不支持）");
+        byte[] png = jpeg ? ScreenCapture.captureJpeg(5000, 92, src)
+                : ScreenCapture.capturePng(5000, src);
+        if (png == null && "mediaprojection".equals(src)) {
+            com.wumin.core.MediaProjectionBridge bridge =
+                    com.wumin.core.ServiceRegistry.INSTANCE.getOrNull(
+                            com.wumin.core.MediaProjectionBridge.class);
+            if (bridge != null && bridge.isActive(com.wumin.core.AppContext.get())) {
+                try {
+                    JSONObject status = new JSONObject(
+                            bridge.status(com.wumin.core.AppContext.get()));
+                    if (status.optBoolean("recording")
+                            || "recording".equals(status.optString("output_mode"))) {
+                        throw new IllegalStateException("MediaProjection 正在录屏，输出已切换到 "
+                                + "MediaRecorder，暂不能截图；请先 media_projection action=record_stop");
+                    }
+                    String detail = status.optString("last_error", "");
+                    throw new IllegalStateException("MediaProjection 已授权但未能取得画面："
+                            + (detail.isEmpty() ? "等待投屏帧超时" : detail));
+                } catch (IllegalStateException e) {
+                    throw e;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        if (png == null) {
+            throw new IllegalStateException("截屏失败（source=" + src + "）：无障碍未连接或系统 <11，"
+                    + "MediaProjection 未授权/未收到画面，且 Shizuku 未就绪；"
+                    + "当前 App 窗口可用 app_screenshot，整屏可先 media_projection action=request "
+                    + "授权，或启动 Shizuku / 从电脑 adb screencap");
+        }
 
         String ext = jpeg ? ".jpg" : ".png";
         boolean untouched = (region == null || region.isEmpty()) && scale >= 0.99f;

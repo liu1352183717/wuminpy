@@ -7,6 +7,9 @@ package com.wumin.ui;
  * 通常只把事件放入 Python 事件队列，由 UI 框架在脚本线程按顺序处理。</p>
  */
 public interface UiEventSink {
+    /** Only the framework's UI dispatchers opt into this fixed interface. */
+    interface HostCallback extends UiEventSink, Runnable, android.view.Choreographer.FrameCallback {}
+
     /**
      * @param name    事件名，如 create/start/resume/pause/stop/destroy/back
      * @param payload 事件附带的字符串数据（可为空串）

@@ -23,6 +23,9 @@ import android.content.Context;
 public class PythonSubclassFactory {
     // JNI 只在代理已注销、Java 仍持有监听器时返回此标记。与正常返回 null 分开。
     private static final Object NO_CALLBACK_TARGET = new Object();
+    // Python 侧已删除/不存在该方法（例如动态删除覆盖）时返回此标记：
+    // 由 Java 侧回退到父类实现，避免通过代理实例 __getattr__ 再次触发同名 Java 方法造成递归。
+    private static final Object MISSING_PYTHON_METHOD = new Object();
     // 身份语义的弱键映射：代理对象本身用弱引用持有，避免 getPyRefForProxy 的
     // 查找表把每个代理永久钉死。ReferenceQueue 负责清除已被 GC 的条目。
     private static final class IdentityWeakRef extends WeakReference<Object> {
@@ -96,6 +99,85 @@ public class PythonSubclassFactory {
         }
     }
 
+    private static Object dispatch(long pyRef, String methodName, Object[] args, Class<?> resultType) {
+        try {
+            // void 方法没有返回值：传 null 让 native 跳过 Python 返回值的 Java 类型转换，
+            // 否则 void 回调返回任意非 None 对象会在桥接层转换失败。
+            Object value = callPythonMethod(pyRef, methodName, args,
+                    resultType == void.class ? null : resultType);
+            if (value == MISSING_PYTHON_METHOD) return MISSING_PYTHON_METHOD;
+            return value == NO_CALLBACK_TARGET ? defaultValue(resultType) : value;
+        } catch (Throwable t) {
+            AppLog.e("PythonSubclassFactory", "Python error", t);
+            String crashDetail = AppLog.getStackTraceString(t);
+            LogManager.getInstance().addLog("☹ 脚本崩溃: " + crashDetail, true, LogSource.SCRIPT);
+            // 原生层失败（空消息，如代理已释放）不要关闭当前界面
+            String msg = t.getMessage();
+            boolean nativeFailure = (msg == null || msg.trim().isEmpty());
+            if (nativeFailure) {
+                return defaultValue(resultType);
+            }
+            // UI 线程：结束 UI 脚本界面（不再继续运行），并返回默认值避免闪退
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                try {
+                    com.wumin.ui.PythonUIActivity activity =
+                            com.wumin.ui.PythonUIActivity.getCurrentActivity();
+                    if (activity != null) activity.finish();
+                } catch (Throwable ignored) {
+                }
+                return defaultValue(resultType);
+            }
+            // 后台线程：这里原来把异常抛回「Java 调用方」，但回调都是在
+            // 线程体里跑的（Runnable.run、监听器回调……），没有任何调用方
+            // 能 catch —— 异常一路走到 Thread 的未捕获处理器，被 App 的
+            // CrashHandler 接住后直接 killProcess。表现就是：Python 回调
+            // 里 raise 一下，整个脚本进程被 SIGKILL，外面等结果的调用永远
+            // 不返回，看起来像死锁（真正的原因是进程已经死了）。
+            // 异常已经记进日志和 LogManager，这里返回默认值，让线程自己
+            // 结束，进程继续活着。
+            // 回调异常怎么处理，按「进程」+「Python 栈帧在不在」两个维度决定：
+            //
+            // 1) 一次性脚本进程（:script_1..5 / :ui_script ...）：
+            //    直接抛出去，让进程崩掉。这是**故意**的 —— 进程是隔离的，
+            //    主 App 不受影响；池子靠 onServiceDisconnected 回收槽位；
+            //    崩溃日志进 CrashHandler；不会给 Java 调用方留下
+            //    "看起来成功、其实是默认值"的假结果。
+            // 2) 主进程 + Python 栈帧在下面（Python 里直接调 th.run()）：
+            //    抛回 Python，它能 catch，语义与普通 Java 异常一致。
+            // 3) 主进程且没有 Python 栈帧：绝不能跟着死，只能记日志 +
+            //    返回默认值，并把这次降级记下来供上层标记失败。
+            if (ProcessInfo.isScriptProcess() || isPythonCall()) {
+                if (t instanceof RuntimeException) throw (RuntimeException) t;
+                if (t instanceof Error) throw (Error) t;
+                throw new RuntimeException(t);
+            }
+            recordDegraded(t);
+            AppLog.e("PythonSubclassFactory",
+                  "主进程回调异常（已降级为默认值）: " + t.getClass().getName());
+            return defaultValue(resultType);
+        }
+    }
+
+    // Same Python ownership, JNI callback and failure policy as a generated
+    // proxy. No generated dex or reflective Method lookup for these three calls.
+    public static final class UiCallback implements com.wumin.ui.UiEventSink.HostCallback {
+        private final long pyRef;
+
+        private UiCallback(long pyRef) { this.pyRef = pyRef; }
+
+        @Override public void run() {
+            dispatch(pyRef, "run", null, void.class);
+        }
+
+        @Override public void doFrame(long timeNanos) {
+            dispatch(pyRef, "doFrame", new Object[]{timeNanos}, void.class);
+        }
+
+        @Override public void onEvent(String name, String payload) {
+            dispatch(pyRef, "onEvent", new Object[]{name, payload}, void.class);
+        }
+    }
+
     public static Object createSubclass(String superClassName, String[] interfaceNames,
                                         final long pyRef, Object[] ctorArgs, String[] methodsToHook) {
         try {
@@ -109,63 +191,24 @@ public class PythonSubclassFactory {
                 superClass = Object.class;
             }
 
+            if (superClass == Object.class && interfaces.size() == 1
+                    && interfaces.get(0) == com.wumin.ui.UiEventSink.HostCallback.class
+                    && (ctorArgs == null || ctorArgs.length == 0)
+                    && methodsToHook.length == 3) {
+                List<String> methods = Arrays.asList(methodsToHook);
+                if (methods.contains("run") && methods.contains("doFrame") && methods.contains("onEvent")) {
+                    UiCallback proxy = new UiCallback(pyRef);
+                    putPyRefForProxy(proxy, pyRef);
+                    return proxy;
+                }
+            }
+
             final HookLookup hooks = new HookLookup(methodsToHook);
             InvocationHandler handler = (proxy, method, args) -> {
                 String methodName = hooks.find(method);
                 if (methodName != null) {
-                    try {
-                        Class<?> resultType = method.getReturnType();
-                        Object value = callPythonMethod(pyRef, methodName, args, resultType);
-                        return value == NO_CALLBACK_TARGET ? defaultValue(resultType) : value;
-                    } catch (Throwable t) {
-                        AppLog.e("PythonSubclassFactory", "Python error", t);
-                        String crashDetail = AppLog.getStackTraceString(t);
-                        LogManager.getInstance().addLog("☹ 脚本崩溃: " + crashDetail, true, LogSource.SCRIPT);
-                        // 原生层失败（空消息，如代理已释放）不要关闭当前界面
-                        String msg = t.getMessage();
-                        boolean nativeFailure = (msg == null || msg.trim().isEmpty());
-                        if (nativeFailure) {
-                            return defaultValue(method.getReturnType());
-                        }
-                        // UI 线程：结束 UI 脚本界面（不再继续运行），并返回默认值避免闪退
-                        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-                            try {
-                                com.wumin.ui.PythonUIActivity activity =
-                                        com.wumin.ui.PythonUIActivity.getCurrentActivity();
-                                if (activity != null) activity.finish();
-                            } catch (Throwable ignored) {
-                            }
-                            return defaultValue(method.getReturnType());
-                        }
-                        // 后台线程：这里原来把异常抛回「Java 调用方」，但回调都是在
-                        // 线程体里跑的（Runnable.run、监听器回调……），没有任何调用方
-                        // 能 catch —— 异常一路走到 Thread 的未捕获处理器，被 App 的
-                        // CrashHandler 接住后直接 killProcess。表现就是：Python 回调
-                        // 里 raise 一下，整个脚本进程被 SIGKILL，外面等结果的调用永远
-                        // 不返回，看起来像死锁（真正的原因是进程已经死了）。
-                        // 异常已经记进日志和 LogManager，这里返回默认值，让线程自己
-                        // 结束，进程继续活着。
-                        // 回调异常怎么处理，按「进程」+「Python 栈帧在不在」两个维度决定：
-                        //
-                        // 1) 一次性脚本进程（:script_1..5 / :ui_script ...）：
-                        //    直接抛出去，让进程崩掉。这是**故意**的 —— 进程是隔离的，
-                        //    主 App 不受影响；池子靠 onServiceDisconnected 回收槽位；
-                        //    崩溃日志进 CrashHandler；不会给 Java 调用方留下
-                        //    "看起来成功、其实是默认值"的假结果。
-                        // 2) 主进程 + Python 栈帧在下面（Python 里直接调 th.run()）：
-                        //    抛回 Python，它能 catch，语义与普通 Java 异常一致。
-                        // 3) 主进程且没有 Python 栈帧：绝不能跟着死，只能记日志 +
-                        //    返回默认值，并把这次降级记下来供上层标记失败。
-                        if (ProcessInfo.isScriptProcess() || isPythonCall()) {
-                            if (t instanceof RuntimeException) throw (RuntimeException) t;
-                            if (t instanceof Error) throw (Error) t;
-                            throw new RuntimeException(t);
-                        }
-                        recordDegraded(t);
-                        AppLog.e("PythonSubclassFactory",
-                              "主进程回调异常（已降级为默认值）: " + t.getClass().getName());
-                        return defaultValue(method.getReturnType());
-                    }
+                    Object value = dispatch(pyRef, methodName, args, method.getReturnType());
+                    if (value != MISSING_PYTHON_METHOD) return value;
                 }
                 try {
                     return ProxyBuilder.callSuper(proxy, method, args);
@@ -175,11 +218,15 @@ public class PythonSubclassFactory {
                     // .onLongClickUseDefaultHapticFeedback）没有 Object 里的
                     // 对应实现，会抛 NoSuchMethodError。这里按 Java 接口默认
                     // 返回值处理，避免代理一调用就崩溃。
-                    if (t instanceof NoSuchMethodError
-                            && method.getDeclaringClass().isInterface()) {
+                    if (method.getDeclaringClass().isInterface()) {
                         if ("onLongClickUseDefaultHapticFeedback".equals(method.getName())) {
                             return Boolean.TRUE;
                         }
+                        return defaultValue(method.getReturnType());
+                    }
+                    if (t instanceof NoSuchMethodError
+                            || t instanceof AbstractMethodError
+                            || Modifier.isAbstract(method.getModifiers())) {
                         return defaultValue(method.getReturnType());
                     }
                     throw t;

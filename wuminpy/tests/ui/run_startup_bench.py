@@ -90,9 +90,9 @@ def _read_result(adb, run_id):
     return rec if isinstance(rec, dict) and rec.get("run") == run_id else None
 
 
-def _write_cfg(adb, mode, scene, run_id, budget_ms):
+def _write_cfg(adb, mode, scene, run_id, budget_ms, async_probe):
     payload = json.dumps(
-        {"mode": mode, "scene": scene, "run": run_id, "budget_ms": budget_ms}
+        {"mode": mode, "scene": scene, "run": run_id, "budget_ms": budget_ms, "async_probe": async_probe}
     )
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "cfg.json")
@@ -101,9 +101,11 @@ def _write_cfg(adb, mode, scene, run_id, budget_ms):
         _push(adb, path, CFG_DEVICE)
 
 
-def _wait_host(require_warmup=False):
+def _wait_host(adb, require_warmup=False):
     # Retry only a read. A lost response to python_run must not start a duplicate.
     deadline = time.monotonic() + 15.0
+    refresh_at = time.monotonic() + 2.0
+    refreshed = False
     while True:
         try:
             snapshot = device.call("runtime_list_processes", timeout=3)
@@ -113,7 +115,23 @@ def _wait_host(require_warmup=False):
                 raise
         else:
             if not roles.get("ui_script") and (not require_warmup or snapshot.get("uiWarmup") == "ready"):
-                return
+                # This snapshot precedes python_run. The child may finish
+                # preparing before Activity.onCreate actually claims it.
+                return snapshot.get("uiWarmup", "unknown")
+            # The idle lease expires after 60 s. Starting an already foreground
+            # Activity again does not deliver a new visibility transition.
+            if (require_warmup and not refreshed and time.monotonic() >= refresh_at
+                    and not roles.get("ui_script") and snapshot.get("uiWarmup") == "idle"):
+                refreshed = True
+                _sh(adb, "input keyevent KEYCODE_HOME")
+                try:
+                    while time.monotonic() < deadline:
+                        processes = device.call("runtime_list_processes", timeout=3)["processes"]
+                        if any(p["role"] == "main" and p["importance"] > 100 for p in processes):
+                            break
+                        time.sleep(.15)
+                finally:
+                    _sh(adb, "am start -W -n " + MAIN)
             if time.monotonic() >= deadline:
                 raise RuntimeError("UI unavailable, warmup=%s roles=%s" % (snapshot.get("uiWarmup"), roles))
         time.sleep(0.2)
@@ -144,24 +162,26 @@ def _launch_timings(task, rec):
     launch = {
         "task_to_ready": ready - created,
         "ready_to_script": entry - ready,
+        "task_to_script": entry - created,
         "script_to_app": app - entry,
         "ui_import": rec["ui_import_ms"],
     }
     for stage in ("first_draw", "first_interactive", "mount_done"):
         launch["task_to_" + stage] = app - created + rec["timings_ms"][stage]
+        launch["script_to_" + stage] = app - entry + rec["timings_ms"][stage]
     if rec["scene"] in ("scroll_form", "lazy_form", "batch_form", "auto_form"):
         launch["task_to_viewport_ready"] = app - created + rec["timings_ms"]["viewport_ready"]
     return launch
 
 
-def _one_run(adb, mode, scene, run_id, budget_ms, phase):
+def _one_run(adb, mode, scene, run_id, budget_ms, phase, async_probe):
     if phase == "cold":
         _sh(adb, "am force-stop " + PKG)
         time.sleep(0.2)
         _sh(adb, "am start -n " + MAIN)
-    _write_cfg(adb, mode, scene, run_id, budget_ms)
+    _write_cfg(adb, mode, scene, run_id, budget_ms, async_probe)
     started = time.monotonic()
-    _wait_host(phase == "prewarmed")
+    warmup_before_run = _wait_host(adb, phase == "prewarmed")
     resp = device.call("python_run", path=SCRIPT_DEVICE, timeout=10)
     if not resp.get("scriptId"):
         return {"error": "launch failed: " + str(resp)[:300]}
@@ -173,9 +193,10 @@ def _one_run(adb, mode, scene, run_id, budget_ms, phase):
             rec["wall_ms"] = (time.monotonic() - started) * 1000.0
             task = _wait_exit(resp["scriptId"])
             rec["prewarmed"] = task.get("uiPrewarmed")
+            rec["warmup_before_run"] = warmup_before_run
             if phase == "prewarmed" and rec["prewarmed"] is not True:
                 rec.setdefault("error", "prewarmed process was not claimed")
-            if (rec.get("scene") != scene or rec.get("mode") != mode
+            if (rec.get("scene") != scene or rec.get("mode") != mode or rec.get("async_probe") != async_probe
                     or rec.get("progressive") != (mode != "sync")
                     or (mode != "sync" and rec.get("mount_stats", {}).get("adaptive") != (mode == "adaptive"))
                     or not rec.get("frame_stats", {}).get("complete")
@@ -252,6 +273,7 @@ def main():
     ap.add_argument("--runs", type=int, default=20)
     ap.add_argument("--warmup", type=int, default=1)
     ap.add_argument("--budget-ms", type=float, default=8.0)
+    ap.add_argument("--async-probe", action="store_true", help="exercise coroutine startup with a polling task")
     ap.add_argument("--out-dir", default=os.path.join(HERE, "results"))
     args = ap.parse_args()
     modes = args.modes.split(",")
@@ -277,7 +299,7 @@ def main():
             for i in range(args.warmup + args.runs):
                 run_id += 1
                 try:
-                    rec = _one_run(adb, mode, args.scene, run_id, budgets[mode], phase)
+                    rec = _one_run(adb, mode, args.scene, run_id, budgets[mode], phase, args.async_probe)
                 except Exception as exc:
                     rec = {"error": str(exc), "run": run_id, "phase": phase}
                 if rec.get("cfg_error") or "error" in rec:
@@ -289,11 +311,14 @@ def main():
                 runs.append(rec)
             summary = _group(runs, "timings_ms", METRICS + ["viewport_ready"])
             launch_summary = _group(runs, "launch_ms", (
-                "task_to_ready", "ready_to_script", "script_to_app", "ui_import",
+                "task_to_ready", "ready_to_script", "task_to_script", "script_to_app", "ui_import",
+                "script_to_first_draw", "script_to_first_interactive", "script_to_mount_done",
                 "task_to_first_draw", "task_to_first_interactive", "task_to_mount_done",
                 "task_to_viewport_ready"))
             mount_summary = _group(runs, "mount_stats", (
-                "widgets_built", "text_batched", "text_batch_calls", "slices", "frames",
+                "widgets_built", "text_batched", "text_batch_calls",
+                "tree_batched", "tree_batch_calls", "predicted_yields",
+                "slices", "frames",
                 "over_budget_slices", "dropped_frames", "max_unit_ms", "over_budget_units",
                 "max_slice_ms", "total_ms", "root_build_ms", "attach_ms", "budget_yields",
                 "containers", "atomic_subtrees"))
@@ -308,6 +333,8 @@ def main():
             results[mode + "_" + phase] = {
                 "n": len(runs), "summary": summary, "mount": mount_summary,
                 "prewarmed": sum(r.get("prewarmed") is True for r in runs),
+                "warmup_before_run": {state: sum(r["warmup_before_run"] == state for r in runs)
+                                       for state in sorted({r["warmup_before_run"] for r in runs})},
                 "launch_ms": launch_summary,
                 "frame_stats": frame_summary, "errors": errors, "runs": runs,
                 "host_init": host_init_summary, "deltas": deltas,
@@ -341,7 +368,7 @@ def main():
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out_path = os.path.join(args.out_dir, "startup_%s_%s.json" % (args.scene, stamp))
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"scene": args.scene, "serial": args.serial,
+        json.dump({"scene": args.scene, "serial": args.serial, "async_probe": args.async_probe,
                    "budget_ms": args.budget_ms, "results": results}, f,
                   ensure_ascii=False, indent=2)
     print("wrote " + out_path)

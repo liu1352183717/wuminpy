@@ -3,7 +3,7 @@
 普通 .py 直接运行；点输入框会弹输入法（悬浮窗默认 focusable=True），
 拖动标题行移动窗口。
 """
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import Button, Column, Input, Row, State, Text
 
 note = State("")
@@ -34,4 +34,5 @@ def ui():
     )
 
 
-floaty.run(ui, x=120, y=400, drag_handle=title)
+win = floaty.Window(ui, x=120, y=400, drag_handle=title)
+win.show()

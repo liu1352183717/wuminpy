@@ -1,0 +1,1978 @@
+/*
+ * WuminPy 文档站 · 主题令牌与组件样式
+ * ---------------------------------------------------------------------------
+ * 取色目标：App 首次启动/未改预设时的默认视觉。
+ *   主色：AccentPreset.ROSE（AccentStore 未知或空值也回落 ROSE）
+ *         modules/base/ui-kit/.../accent/AccentPreset.java、AccentStore.java
+ *         modules/base/ui-kit/src/main/res/values{,-night}/colors_accent.xml
+ *   背景：日间 BgPreset.CREAM，夜间 BgPreset.INK（BgPreset.defaultFor）
+ *         modules/base/ui-kit/src/main/res/values{,-night}/colors_bg.xml
+ *   角色映射：同目录 styles_accent.xml、styles_bg.xml。
+ *   secondary / tertiary / error：沿用 host-config 的日/夜基础令牌。
+ * 文件内的 --wumin-* 只做 Material for MkDocs → App 实际主题角色的映射。
+ * 用户可在 App 内切换其他主色/背景预设；本站固定匹配默认的 Rose + Cream/Ink。
+ * 同步主题时，先改下面两组令牌，再检查 docs-site/scripts/check_theme_tokens.py。
+ */
+
+:root {
+  --wumin-font-sans: "MiSans", "HarmonyOS Sans SC", "Noto Sans SC", "Source Han Sans SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --wumin-font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas,
+    "Liberation Mono", monospace;
+}
+
+/* ── 日间：Accent Rose + Bg Cream ──────────────────────────────────────── */
+[data-md-color-scheme="default"] {
+  --wumin-primary: #A34E6E;
+  --wumin-on-primary: #FFFFFF;
+  --wumin-primary-container: #F8D9E4;
+  --wumin-on-primary-container: #3E0E22;
+  --wumin-secondary: #9A8FAA;
+  --wumin-secondary-container: #EBE4D8;
+  --wumin-on-secondary-container: #1B1B1F;
+  --wumin-tertiary: #6C8C6F;
+  --wumin-tertiary-container: #DCF5DC;
+  --wumin-on-tertiary-container: #1F3A22;
+  --wumin-error: #A85454;
+  --wumin-on-error: #FFFFFF;
+  --wumin-background: #FAF7F2;
+  --wumin-surface: #FAF7F2;
+  --wumin-surface-container: #F2EDE4;
+  --wumin-surface-container-high: #EBE4D8;
+  --wumin-on-surface: #1B1B1F;
+  --wumin-surface-variant: #F2EDE4;
+  --wumin-on-surface-variant: #49454F;
+  --wumin-outline: rgba(27, 27, 31, 0.38);
+  --wumin-code-bg: #F2EDE4;
+  --wumin-code-fg: #1B1B1F;
+  --wumin-footer-bg: #3E0E22;
+  --wumin-footer-bg-dark: #2A0917;
+  --wumin-footer-fg: rgba(255, 255, 255, 0.94);
+  --wumin-footer-fg-muted: rgba(255, 255, 255, 0.68);
+  /* RGB 分量用于 rgba() 兼容写法：旧版 Android WebView（如 Chrome 87）不支持 color-mix()。 */
+  --wumin-primary-rgb: 163, 78, 110;
+  --wumin-on-primary-rgb: 255, 255, 255;
+  --wumin-primary-container-rgb: 248, 217, 228;
+  --wumin-on-primary-container-rgb: 62, 14, 34;
+  --wumin-secondary-rgb: 154, 143, 170;
+  --wumin-secondary-container-rgb: 235, 228, 216;
+  --wumin-on-secondary-container-rgb: 27, 27, 31;
+  --wumin-tertiary-rgb: 108, 140, 111;
+  --wumin-tertiary-container-rgb: 220, 245, 220;
+  --wumin-on-tertiary-container-rgb: 31, 58, 34;
+  --wumin-error-rgb: 168, 84, 84;
+  --wumin-on-error-rgb: 255, 255, 255;
+  --wumin-surface-rgb: 250, 247, 242;
+  --wumin-surface-container-rgb: 242, 237, 228;
+  --wumin-surface-container-high-rgb: 235, 228, 216;
+  --wumin-on-surface-rgb: 27, 27, 31;
+  --wumin-on-surface-variant-rgb: 73, 69, 79;
+  --wumin-outline-rgb: 27, 27, 31;
+  --wumin-outline-alpha: 0.38;
+
+  --md-primary-fg-color: var(--wumin-primary);
+  --md-primary-fg-color--light: #C47A96;
+  --md-primary-fg-color--dark: var(--wumin-footer-bg);
+  --md-primary-bg-color: var(--wumin-on-primary);
+  --md-primary-bg-color--light: rgba(255, 255, 255, 0.72);
+  --md-accent-fg-color: var(--wumin-primary);
+  --md-accent-fg-color--transparent: rgba(163, 78, 110, 0.1);
+  --md-typeset-a-color: var(--wumin-primary);
+  --md-default-bg-color: var(--wumin-background);
+  --md-default-fg-color: var(--wumin-on-surface);
+  --md-default-fg-color--light: var(--wumin-on-surface-variant);
+  --md-default-fg-color--lighter: rgba(73, 69, 79, 0.64);
+  --md-default-fg-color--lightest: rgba(73, 69, 79, 0.14);
+  --md-code-bg-color: var(--wumin-code-bg);
+  --md-code-fg-color: var(--wumin-code-fg);
+  --md-typeset-mark-color: rgba(248, 217, 228, 0.9);
+  --md-typeset-kbd-color: var(--wumin-surface-container);
+  --md-typeset-table-color: rgba(27, 27, 31, 0.16);
+  --md-footer-bg-color: var(--wumin-footer-bg);
+  --md-footer-bg-color--dark: var(--wumin-footer-bg-dark);
+  --md-footer-fg-color: var(--wumin-footer-fg);
+  --md-footer-fg-color--light: var(--wumin-footer-fg-muted);
+  --md-footer-fg-color--lighter: rgba(255, 255, 255, 0.46);
+
+  --wumin-border: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.24));
+  --wumin-card-bg: var(--wumin-surface-container);
+  --wumin-shadow: 0 18px 50px rgba(62, 14, 34, 0.1);
+  --wumin-shadow-soft: 0 8px 26px rgba(62, 14, 34, 0.06);
+}
+
+/* ── 夜间：Accent Rose + Bg Ink ────────────────────────────────────────── */
+[data-md-color-scheme="slate"] {
+  --wumin-primary: #F2A8C4;
+  --wumin-on-primary: #101010;
+  --wumin-primary-container: #7B2E4C;
+  --wumin-on-primary-container: #F8D9E4;
+  --wumin-secondary: #B9AECE;
+  --wumin-secondary-container: #201D22;
+  --wumin-on-secondary-container: #FFFFFF;
+  --wumin-tertiary: #8ABF8E;
+  --wumin-tertiary-container: #3A5C3D;
+  --wumin-on-tertiary-container: #DCF5DC;
+  --wumin-error: #CF8F8F;
+  --wumin-on-error: #3F2A2A;
+  --wumin-background: #0E0D0F;
+  --wumin-surface: #0E0D0F;
+  --wumin-surface-container: #171519;
+  --wumin-surface-container-high: #201D22;
+  --wumin-on-surface: #FFFFFF;
+  --wumin-surface-variant: #171519;
+  --wumin-on-surface-variant: #E6E6E6;
+  --wumin-outline: rgba(255, 255, 255, 0.38);
+  --wumin-code-bg: #201D22;
+  --wumin-code-fg: #FFFFFF;
+  --wumin-footer-bg: #171519;
+  --wumin-footer-bg-dark: #0E0D0F;
+  --wumin-footer-fg: #FFFFFF;
+  --wumin-footer-fg-muted: #E6E6E6;
+  --wumin-primary-rgb: 242, 168, 196;
+  --wumin-on-primary-rgb: 16, 16, 16;
+  --wumin-primary-container-rgb: 123, 46, 76;
+  --wumin-on-primary-container-rgb: 248, 217, 228;
+  --wumin-secondary-rgb: 185, 174, 206;
+  --wumin-secondary-container-rgb: 32, 29, 34;
+  --wumin-on-secondary-container-rgb: 255, 255, 255;
+  --wumin-tertiary-rgb: 138, 191, 142;
+  --wumin-tertiary-container-rgb: 58, 92, 61;
+  --wumin-on-tertiary-container-rgb: 220, 245, 220;
+  --wumin-error-rgb: 207, 143, 143;
+  --wumin-on-error-rgb: 63, 42, 42;
+  --wumin-surface-rgb: 14, 13, 15;
+  --wumin-surface-container-rgb: 23, 21, 25;
+  --wumin-surface-container-high-rgb: 32, 29, 34;
+  --wumin-on-surface-rgb: 255, 255, 255;
+  --wumin-on-surface-variant-rgb: 230, 230, 230;
+  --wumin-outline-rgb: 255, 255, 255;
+  --wumin-outline-alpha: 0.38;
+
+  --md-primary-fg-color: var(--wumin-primary);
+  --md-primary-fg-color--light: #FFD8E6;
+  --md-primary-fg-color--dark: #D989AA;
+  --md-primary-bg-color: var(--wumin-on-primary);
+  --md-primary-bg-color--light: rgba(16, 16, 16, 0.72);
+  --md-accent-fg-color: var(--wumin-primary);
+  --md-accent-fg-color--transparent: rgba(242, 168, 196, 0.12);
+  --md-typeset-a-color: var(--wumin-primary);
+  --md-default-bg-color: var(--wumin-background);
+  --md-default-fg-color: var(--wumin-on-surface);
+  --md-default-fg-color--light: var(--wumin-on-surface-variant);
+  --md-default-fg-color--lighter: rgba(230, 230, 230, 0.66);
+  --md-default-fg-color--lightest: rgba(230, 230, 230, 0.14);
+  --md-code-bg-color: var(--wumin-code-bg);
+  --md-code-fg-color: var(--wumin-code-fg);
+  --md-typeset-mark-color: rgba(123, 46, 76, 0.85);
+  --md-typeset-kbd-color: var(--wumin-surface-container-high);
+  --md-typeset-table-color: rgba(230, 230, 230, 0.22);
+  --md-footer-bg-color: var(--wumin-footer-bg);
+  --md-footer-bg-color--dark: var(--wumin-footer-bg-dark);
+  --md-footer-fg-color: var(--wumin-footer-fg);
+  --md-footer-fg-color--light: var(--wumin-footer-fg-muted);
+  --md-footer-fg-color--lighter: rgba(255, 255, 255, 0.56);
+
+  --wumin-border: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.28));
+  --wumin-card-bg: var(--wumin-surface-container);
+  --wumin-shadow: 0 22px 58px rgba(0, 0, 0, 0.42);
+  --wumin-shadow-soft: 0 8px 26px rgba(0, 0, 0, 0.24);
+}
+
+/* ── 基础排版与焦点 ─────────────────────────────────────────────────────── */
+html {
+  font-family: var(--wumin-font-sans);
+}
+
+body,
+input,
+button,
+select,
+textarea {
+  font-family: var(--wumin-font-sans);
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--wumin-font-mono);
+}
+
+::selection {
+  background: var(--wumin-primary-container);
+  color: var(--wumin-on-primary-container);
+}
+
+.md-grid {
+  box-sizing: border-box;
+  max-width: 1400px;
+  padding-inline: clamp(16px, 2vw, 24px);
+}
+
+.md-typeset {
+  font-size: 0.82rem;
+  line-height: 1.8;
+  color: var(--md-default-fg-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+.md-typeset p,
+.md-typeset li {
+  line-height: 1.85;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  color: var(--wumin-on-surface);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.md-typeset h1 {
+  font-size: 2.05rem;
+  line-height: 1.3;
+  margin-bottom: 0.8rem;
+  font-weight: 800;
+}
+
+.md-typeset h2 {
+  font-size: 1.38rem;
+  margin-top: 2.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--wumin-border);
+}
+
+.md-typeset h3 {
+  font-size: 1.05rem;
+  margin-top: 1.9rem;
+}
+
+.md-typeset a {
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+
+.md-typeset a:hover {
+  color: var(--wumin-primary);
+}
+
+.md-typeset .headerlink {
+  color: var(--wumin-primary);
+}
+
+.md-typeset .wumin-lead {
+  font-size: 0.98rem;
+  line-height: 1.85;
+  color: var(--wumin-on-surface-variant);
+  max-width: 44rem;
+  margin-bottom: 1.6rem;
+}
+
+.md-content__inner {
+  padding-bottom: 3.2rem;
+}
+
+.md-content__inner:has(.wumin-hero) {
+  max-width: 100%;
+  margin-inline: auto;
+  padding-top: 1.75rem;
+}
+
+.md-content__inner:has(.wumin-hero) > h1 {
+  display: none;
+}
+
+/* 旧版 Android WebView（如 Chrome 87）不支持 :has()；App 注入主题脚本时给首页加类名。 */
+.md-content__inner.wumin-home {
+  max-width: 100%;
+  margin-inline: auto;
+  padding-top: 1.75rem;
+}
+
+.md-content__inner.wumin-home > h1 {
+  display: none;
+}
+
+/* App 内「文档中心」：原生栏已有返回与离线标记，网页顶栏标题更醒目，内容按手机阅读比例收紧。
+   rem 基准从 Material 的 20px 调到 17px：正文约 14px，标题、行高、段间距和组件一起缩小约 15%；
+   顶栏的标题字号、高度与图标尺寸单独锁定，保持之前确认的醒目程度和点击面积。 */
+.wumin-app-docs {
+  font-size: 17px;
+}
+
+.wumin-app-docs .md-header__title {
+  font-size: 1.27rem; /* 17px × 1.27 ≈ 21.6px */
+  height: 48px;
+  line-height: 48px;
+  font-weight: 800;
+  letter-spacing: 0.005em;
+}
+
+.wumin-app-docs .md-header__title .md-header__topic {
+  font-weight: 800;
+}
+
+.wumin-app-docs .md-header__button {
+  padding: 8px;
+  margin: 4px;
+}
+
+.wumin-app-docs .md-header__button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.wumin-app-docs .md-typeset pre > code {
+  font-size: 0.8rem; /* 13.6px，仍保留代码可读性 */
+}
+
+.wumin-app-docs .md-typeset :not(pre) > code {
+  font-size: 0.88em;
+}
+
+/* 正文与首页共用更紧的阅读节奏：段落不再沿用桌面端的宽行距与超大展示字号。 */
+.wumin-app-docs .md-typeset p,
+.wumin-app-docs .md-typeset li {
+  line-height: 1.72;
+}
+
+.wumin-app-docs .md-typeset .wumin-lead {
+  font-size: 0.86rem; /* 14.6px，比正文略大而不压过标题，也减少手机上末行孤字 */
+  margin-bottom: 1.25rem;
+}
+
+.wumin-app-docs .md-typeset .wumin-hero__title {
+  font-size: 1.9rem; /* 32.3px，原手机端 40px */
+  line-height: 1.2;
+}
+
+.wumin-app-docs .wumin-hero__lead {
+  margin: 0.85rem 0 1.15rem;
+}
+
+.wumin-app-docs .md-content__inner.wumin-home {
+  /* 与 .md-grid 的左右留白同一条曲线：手机 16px，宽屏最多 24px。 */
+  padding-top: clamp(16px, 2vw, 24px);
+}
+
+.wumin-app-docs .md-content__inner::before {
+  display: none; /* 去掉 Material 在内容开头额外加的 0.4rem 占位块。 */
+}
+
+.wumin-app-docs .md-main__inner {
+  margin-top: 0;
+}
+
+.wumin-app-docs .wumin-hero {
+  margin-top: 0;
+}
+
+/* ── 顶栏、导航、搜索、页脚 ─────────────────────────────────────────────── */
+.md-header {
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  box-shadow: 0 2px 18px rgba(var(--wumin-on-primary-container-rgb), 0.18);
+}
+
+[data-md-color-scheme="slate"] .md-header {
+  box-shadow: 0 2px 22px rgba(0, 0, 0, 0.45);
+}
+
+.md-header__title {
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 2rem;
+  width: 2rem;
+}
+
+.md-header__button.md-logo img {
+  border-radius: 50%;
+}
+
+.md-search__form {
+  border-radius: 999px;
+  background-color: rgba(var(--wumin-on-primary-rgb), 0.14);
+}
+
+[data-md-color-scheme="slate"] .md-search__form {
+  background-color: rgba(var(--wumin-on-primary-rgb), 0.10);
+}
+
+.md-search__input::placeholder {
+  color: rgba(var(--wumin-on-primary-rgb), 0.74);
+}
+
+.md-search-result__meta {
+  background-color: var(--wumin-surface-variant);
+  color: var(--wumin-on-surface-variant);
+}
+
+.md-search-result__link:hover,
+.md-search-result__link:focus {
+  background-color: rgba(var(--wumin-primary-rgb), 0.10);
+}
+
+.md-tabs {
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.md-sidebar__scrollwrap::-webkit-scrollbar {
+  width: 0.28rem;
+}
+
+.md-sidebar__scrollwrap::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.4));
+  border-radius: 99px;
+}
+
+.md-nav {
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.md-nav__title {
+  font-weight: 700;
+  color: var(--wumin-on-surface);
+}
+
+.md-nav__link:hover {
+  color: var(--wumin-primary);
+}
+
+.md-nav__link--active,
+.md-nav__item--active > .md-nav__link:not(.md-nav__container) {
+  color: var(--wumin-primary);
+  font-weight: 650;
+}
+
+.md-nav--primary .md-nav__item--section > .md-nav__link {
+  margin-top: 0.45rem;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.md-nav--primary .md-nav__item--section > .md-nav__link--active {
+  color: var(--wumin-primary);
+}
+
+.md-nav--secondary .md-nav__title {
+  padding-bottom: 0.3rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--wumin-on-surface-variant);
+}
+
+.md-nav--secondary .md-nav__link {
+  margin-top: 0.32rem;
+}
+
+.md-nav--secondary .md-nav__link--active {
+  color: var(--wumin-primary);
+}
+
+.md-footer {
+  background-color: var(--md-footer-bg-color);
+  color: var(--md-footer-fg-color);
+}
+
+.md-footer-meta {
+  background-color: var(--md-footer-bg-color--dark);
+  color: var(--md-footer-fg-color);
+}
+
+.md-copyright {
+  color: var(--md-footer-fg-color--light);
+  font-size: 0.64rem;
+}
+
+.md-typeset .md-button {
+  border-radius: 999px;
+  padding: 0.58em 1.35em;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--md-primary-fg-color);
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.md-typeset .md-button:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--wumin-shadow-soft);
+}
+
+/* ── 代码块、复制按钮、行内代码与表格 ─────────────────────────────────── */
+.md-typeset code {
+  font-size: 0.78em;
+  border-radius: 0.34rem;
+  padding: 0.12em 0.34em;
+}
+
+.md-typeset pre > code {
+  font-size: 0.76rem;
+  line-height: 1.72;
+  /* 右侧给常显的复制/选行按钮留位，避免最后几列被按钮盖住。 */
+  padding: 0.9rem 5.2rem 0.9rem 1rem;
+  border-radius: 0.72rem;
+}
+
+.md-typeset .highlight {
+  margin: 1rem 0 1.25rem;
+}
+
+.md-typeset .highlight pre {
+  border: 1px solid var(--wumin-border);
+  border-radius: 0.8rem;
+  background-color: var(--wumin-code-bg);
+  box-shadow: var(--wumin-shadow-soft);
+  overflow: hidden;
+}
+
+.md-typeset .highlight pre > code {
+  border-radius: 0;
+  background-color: transparent;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .highlight pre {
+  border-color: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.22));
+  box-shadow: none;
+}
+
+/* Material 9.8+ 在客户端插入 .md-code__button（复制 / 行选择）；让它常显并清楚可点。 */
+.md-typeset .md-code__nav {
+  top: 0.5rem;
+  right: 0.5rem;
+  gap: 0.12rem;
+  padding: 0.16rem;
+  border: 1px solid var(--wumin-border);
+  border-radius: 0.55rem;
+  background-color: rgba(var(--wumin-surface-rgb), 0.86);
+  backdrop-filter: blur(8px);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.md-typeset .md-code__button {
+  width: 1.65rem;
+  height: 1.65rem;
+  color: var(--wumin-primary);
+  border-radius: 0.4rem;
+  opacity: 0.92;
+  outline-color: var(--wumin-primary);
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.md-typeset .md-code__button:hover,
+.md-typeset .md-code__button:focus-visible {
+  opacity: 1;
+  color: var(--wumin-on-primary-container);
+  background-color: var(--wumin-primary-container);
+}
+
+.md-typeset .md-code__button.md-code__button--active {
+  opacity: 1;
+  /* 选中模式用实心主色，和悬停/按下的浅色底明确区分；手机上不依赖鼠标悬停。 */
+  color: var(--wumin-on-primary) !important;
+  background-color: var(--wumin-primary);
+}
+
+.md-typeset .highlight span.filename,
+.md-typeset .highlight + .filename,
+.md-typeset .code-title {
+  border-radius: 0.8rem 0.8rem 0 0;
+  background-color: var(--wumin-surface-variant);
+  color: var(--wumin-on-surface);
+}
+
+/* 行号与选中区域在高亮背景上保持可读。 */
+.md-typeset .highlight .linenos,
+.md-typeset .highlight .linenodiv {
+  color: var(--wumin-on-surface-variant);
+}
+
+.md-typeset code .hll,
+.md-typeset .highlight .hll {
+  background-color: rgba(var(--wumin-primary-rgb), 0.20);
+}
+
+/* Material 默认把复制反馈画成近黑直角块，且 .md-typeset 会把内文染成同色。
+   改成跟随主题的圆角胶囊提示，保证日/夜模式都有清晰对比度。 */
+.md-dialog {
+  min-width: 0;
+  padding: 0.52rem 0.86rem;
+  border: 1px solid rgba(var(--wumin-primary-rgb), 0.32);
+  border-radius: 999px;
+  background-color: var(--wumin-primary-container);
+  box-shadow: var(--wumin-shadow);
+}
+
+.md-dialog__inner.md-typeset {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--wumin-on-primary-container);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.md-dialog__inner.md-typeset::before {
+  content: "✓";
+  color: var(--wumin-primary);
+  font-weight: 800;
+}
+
+.md-typeset table:not([class]) {
+  border-radius: 0.7rem;
+  border: 1px solid var(--wumin-border);
+  background-color: var(--wumin-card-bg);
+  box-shadow: none;
+  font-size: 0.76rem;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: rgba(var(--wumin-primary-rgb), 0.11);
+  color: var(--wumin-on-surface);
+  font-weight: 700;
+}
+
+.md-typeset table:not([class]) td {
+  border-top-color: var(--wumin-border);
+}
+
+.md-typeset table:not([class]) tr:last-child td {
+  border-bottom: none;
+}
+
+/* ── 提示块：映射到主题的 primary / tertiary / error ─────────────────── */
+.md-typeset .admonition,
+.md-typeset details {
+  border-radius: 0.8rem;
+  border-left-width: 0.22rem;
+  background-color: var(--wumin-card-bg);
+  box-shadow: var(--wumin-shadow-soft);
+  font-size: 0.79rem;
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  font-weight: 700;
+  letter-spacing: 0.005em;
+}
+
+.md-typeset .admonition.note,
+.md-typeset details.note,
+.md-typeset .admonition.info,
+.md-typeset details.info {
+  border-color: var(--wumin-primary);
+  background-color: rgba(var(--wumin-primary-rgb), 0.07);
+}
+
+.md-typeset .admonition.note > .admonition-title,
+.md-typeset details.note > summary,
+.md-typeset .admonition.info > .admonition-title,
+.md-typeset details.info > summary {
+  background-color: rgba(var(--wumin-primary-rgb), 0.15);
+  color: var(--wumin-primary);
+}
+
+.md-typeset .note > .admonition-title:before,
+.md-typeset .note > summary:before,
+.md-typeset .info > .admonition-title:before,
+.md-typeset .info > summary:before {
+  background-color: var(--wumin-primary);
+}
+
+.md-typeset .admonition.tip,
+.md-typeset details.tip,
+.md-typeset .admonition.success,
+.md-typeset details.success,
+.md-typeset .admonition.example,
+.md-typeset details.example {
+  border-color: var(--wumin-tertiary);
+  background-color: rgba(var(--wumin-tertiary-rgb), 0.07);
+}
+
+.md-typeset .admonition.tip > .admonition-title,
+.md-typeset details.tip > summary,
+.md-typeset .admonition.success > .admonition-title,
+.md-typeset details.success > summary,
+.md-typeset .admonition.example > .admonition-title,
+.md-typeset details.example > summary {
+  background-color: rgba(var(--wumin-tertiary-rgb), 0.15);
+  color: var(--wumin-tertiary);
+}
+
+[data-md-color-scheme="default"] .md-typeset .admonition.tip > .admonition-title,
+[data-md-color-scheme="default"] .md-typeset details.tip > summary,
+[data-md-color-scheme="default"] .md-typeset .admonition.success > .admonition-title,
+[data-md-color-scheme="default"] .md-typeset details.success > summary,
+[data-md-color-scheme="default"] .md-typeset .admonition.example > .admonition-title,
+[data-md-color-scheme="default"] .md-typeset details.example > summary {
+  color: var(--wumin-on-tertiary-container);
+}
+
+.md-typeset .tip > .admonition-title:before,
+.md-typeset .tip > summary:before,
+.md-typeset .success > .admonition-title:before,
+.md-typeset .success > summary:before,
+.md-typeset .example > .admonition-title:before,
+.md-typeset .example > summary:before {
+  background-color: var(--wumin-tertiary);
+}
+
+.md-typeset .admonition.warning,
+.md-typeset details.warning,
+.md-typeset .admonition.danger,
+.md-typeset details.danger,
+.md-typeset .admonition.caution,
+.md-typeset details.caution {
+  border-color: var(--wumin-error);
+  background-color: rgba(var(--wumin-error-rgb), 0.07);
+}
+
+.md-typeset .admonition.warning > .admonition-title,
+.md-typeset details.warning > summary,
+.md-typeset .admonition.danger > .admonition-title,
+.md-typeset details.danger > summary,
+.md-typeset .admonition.caution > .admonition-title,
+.md-typeset details.caution > summary {
+  background-color: rgba(var(--wumin-error-rgb), 0.15);
+  color: var(--wumin-error);
+}
+
+.md-typeset .warning > .admonition-title:before,
+.md-typeset .warning > summary:before,
+.md-typeset .danger > .admonition-title:before,
+.md-typeset .danger > summary:before,
+.md-typeset .caution > .admonition-title:before,
+.md-typeset .caution > summary:before {
+  background-color: var(--wumin-error);
+}
+
+.md-typeset .admonition.note:focus-within,
+.md-typeset .admonition.info:focus-within,
+.md-typeset details.note:focus-within,
+.md-typeset details.info:focus-within {
+  box-shadow: 0 0 0 0.2rem rgba(var(--wumin-primary-rgb), 0.14);
+}
+
+.md-typeset .admonition.tip:focus-within,
+.md-typeset .admonition.success:focus-within,
+.md-typeset .admonition.example:focus-within,
+.md-typeset details.tip:focus-within,
+.md-typeset details.success:focus-within,
+.md-typeset details.example:focus-within {
+  box-shadow: 0 0 0 0.2rem rgba(var(--wumin-tertiary-rgb), 0.16);
+}
+
+.md-typeset .admonition.warning:focus-within,
+.md-typeset .admonition.danger:focus-within,
+.md-typeset .admonition.caution:focus-within,
+.md-typeset details.warning:focus-within,
+.md-typeset details.danger:focus-within,
+.md-typeset details.caution:focus-within {
+  box-shadow: 0 0 0 0.2rem rgba(var(--wumin-error-rgb), 0.16);
+}
+
+/* 标签页：沿用主题 tokens，保持代码示例切换清晰。 */
+.md-typeset .tabbed-set {
+  border-radius: 0.8rem;
+  margin: 1.1rem 0 1.3rem;
+}
+
+.md-typeset .tabbed-labels {
+  gap: 0.2rem;
+  border-bottom: 1px solid var(--wumin-border);
+  box-shadow: none;
+}
+
+.md-typeset .tabbed-labels > label {
+  padding: 0.55em 0.95em;
+  border-radius: 0.55rem 0.55rem 0 0;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.72rem;
+  font-weight: 650;
+  border-bottom: 0;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.md-typeset .tabbed-labels > label > a {
+  display: inline-block;
+  padding: 0;
+  color: inherit;
+}
+
+.md-typeset .tabbed-labels > label > a > code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--wumin-font-mono);
+  font-size: 0.92em;
+  font-weight: 650;
+}
+
+.md-typeset .tabbed-labels > label:hover {
+  color: var(--wumin-primary);
+  background-color: rgba(var(--wumin-primary-rgb), 0.07);
+}
+
+/* Material 9.8 的联动指示条由 JS 更新 --md-indicator-*，颜色走 ::before。 */
+.md-typeset .tabbed-alternate .tabbed-labels:before {
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--wumin-primary);
+}
+
+.md-typeset .tabbed-set > input:nth-child(1):checked ~ .tabbed-labels > label:nth-child(1),
+.md-typeset .tabbed-set > input:nth-child(2):checked ~ .tabbed-labels > label:nth-child(2),
+.md-typeset .tabbed-set > input:nth-child(3):checked ~ .tabbed-labels > label:nth-child(3),
+.md-typeset .tabbed-set > input:nth-child(4):checked ~ .tabbed-labels > label:nth-child(4),
+.md-typeset .tabbed-set > input:nth-child(5):checked ~ .tabbed-labels > label:nth-child(5),
+.md-typeset .tabbed-set > input:nth-child(6):checked ~ .tabbed-labels > label:nth-child(6),
+.md-typeset .tabbed-set > input:nth-child(7):checked ~ .tabbed-labels > label:nth-child(7),
+.md-typeset .tabbed-set > input:nth-child(8):checked ~ .tabbed-labels > label:nth-child(8),
+.md-typeset .tabbed-set > input:nth-child(9):checked ~ .tabbed-labels > label:nth-child(9) {
+  color: var(--wumin-primary);
+  background-color: rgba(var(--wumin-primary-rgb), 0.09);
+}
+
+.md-typeset .tabbed-block .highlight {
+  margin-top: 0.65rem;
+}
+
+/* ── 首页 Hero ──────────────────────────────────────────────────────────── */
+.wumin-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(1.4rem, 3.5vw, 3rem);
+  overflow: hidden;
+  margin: 0.2rem 0 1.15rem;
+  padding: clamp(1.5rem, 4vw, 3.3rem);
+  border: 1px solid var(--wumin-border);
+  border-radius: 1.75rem;
+  background-color: var(--wumin-surface);
+  background-image: linear-gradient(135deg,
+      rgba(var(--wumin-primary-container-rgb), 0.74) 0%,
+      rgba(var(--wumin-surface-rgb), 0) 54%,
+      rgba(var(--wumin-tertiary-container-rgb), 0.62) 100%);
+  box-shadow: var(--wumin-shadow);
+}
+
+.wumin-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -42%;
+  right: -12%;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--wumin-primary-rgb), 0.24), transparent 68%);
+  pointer-events: none;
+}
+
+[data-md-color-scheme="slate"] .wumin-hero {
+  border-color: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.24));
+  background-color: var(--wumin-surface);
+  background-image: linear-gradient(135deg,
+      rgba(var(--wumin-primary-container-rgb), 0.48) 0%,
+      rgba(var(--wumin-surface-rgb), 0) 55%,
+      rgba(var(--wumin-tertiary-container-rgb), 0.40) 100%);
+}
+
+.wumin-hero__copy {
+  min-width: 0;
+}
+
+.wumin-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem;
+  margin-bottom: 1.05rem;
+  color: var(--wumin-on-surface-variant);
+  font-family: var(--wumin-font-mono);
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.wumin-eyebrow__dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--wumin-primary);
+  box-shadow: 0 0 0 0.2rem rgba(var(--wumin-primary-rgb), 0.18);
+}
+
+.wumin-draft-tag {
+  padding: 0.12rem 0.5rem;
+  border: 1px solid rgba(var(--wumin-primary-rgb), 0.45);
+  border-radius: 999px;
+  color: var(--wumin-primary);
+  font-family: var(--wumin-font-sans);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.wumin-hero__title {
+  margin: 0;
+  color: var(--wumin-on-surface);
+  font-size: clamp(1.95rem, 4.1vw, 3.25rem);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 1.19;
+}
+
+.wumin-hero__title .wumin-hero__accent {
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--wumin-primary);
+  background: linear-gradient(100deg, var(--wumin-primary), var(--wumin-on-primary-container));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.wumin-hero__lead {
+  max-width: 29rem;
+  margin: 1.1rem 0 1.5rem;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.9rem;
+  line-height: 1.9;
+}
+
+.wumin-hero__lead strong {
+  color: var(--wumin-on-surface);
+  font-weight: 700;
+}
+
+.wumin-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.wumin-hero .wumin-button {
+  margin: 0;
+  font-size: 0.76rem;
+}
+
+.wumin-hero .wumin-button--ghost {
+  border-color: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.55));
+  color: var(--wumin-on-surface);
+  background-color: rgba(var(--wumin-surface-rgb), 0.55);
+}
+
+.wumin-hero .wumin-button--ghost:hover {
+  border-color: var(--wumin-primary);
+  color: var(--wumin-primary);
+  background-color: rgba(var(--wumin-primary-container-rgb), 0.45);
+}
+
+.wumin-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin-top: 1.35rem;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.68rem;
+}
+
+.wumin-hero__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wumin-hero__meta span::before {
+  content: "";
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 50%;
+  background: var(--wumin-tertiary);
+}
+
+.wumin-hero__visual {
+  position: relative;
+  min-width: 0;
+  perspective: 1000px;
+}
+
+.wumin-window {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.08rem;
+  background: #171519;
+  box-shadow: 0 26px 60px rgba(18, 18, 18, 0.38), 0 2px 0 rgba(255, 255, 255, 0.06) inset;
+  transform: rotate(1.15deg);
+}
+
+[data-md-color-scheme="slate"] .wumin-window {
+  border-color: rgba(242, 168, 196, 0.16);
+  box-shadow: 0 26px 62px rgba(0, 0, 0, 0.58);
+}
+
+.wumin-window__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.68rem 0.9rem;
+  border-bottom: 1px solid rgba(230, 225, 230, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  color: #E6E6E6;
+  font-family: var(--wumin-font-mono);
+  font-size: 0.58rem;
+}
+
+.wumin-window__dots {
+  display: inline-flex;
+  gap: 0.32rem;
+}
+
+.wumin-window__dots i {
+  width: 0.46rem;
+  height: 0.46rem;
+  border-radius: 50%;
+  background: #CF8F8F;
+}
+
+.wumin-window__dots i:nth-child(2) {
+  background: #B9AECE;
+}
+
+.wumin-window__dots i:nth-child(3) {
+  background: #8ABF8E;
+}
+
+.wumin-window__name {
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.wumin-window__lang {
+  margin-left: auto;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(242, 168, 196, 0.12);
+  color: #F2A8C4;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+}
+
+.md-typeset .wumin-window__code {
+  margin: 0;
+  padding: 1rem 1.1rem 0.7rem;
+  background: transparent;
+  color: #FFFFFF;
+  font-family: var(--wumin-font-mono);
+  font-size: clamp(0.6rem, 0.9vw, 0.7rem);
+  line-height: 1.85;
+  tab-size: 4;
+  white-space: pre;
+  overflow: hidden;
+  border: 0;
+  box-shadow: none;
+}
+
+.md-typeset .wumin-window__code code {
+  padding: 0;
+  background: transparent;
+  color: #FFFFFF;
+  font-family: var(--wumin-font-mono);
+  font-size: clamp(0.6rem, 0.9vw, 0.7rem);
+  line-height: 1.85;
+  border: 0;
+  border-radius: 0;
+}
+
+/* 保留给未来可能在 Hero 内嵌入的装饰性代码窗；产品首页当前展示真实 App 截图。 */
+.md-typeset .wumin-hero__visual .md-code__nav {
+  display: none;
+}
+
+.wumin-window__result {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin: 0 0.72rem 0.72rem;
+  padding: 0.52rem 0.72rem;
+  border: 1px solid rgba(138, 191, 142, 0.22);
+  border-radius: 0.55rem;
+  background: rgba(58, 92, 61, 0.22);
+  color: #DCF5DC;
+  font-family: var(--wumin-font-mono);
+  font-size: 0.64rem;
+}
+
+.wumin-result-label {
+  color: #8ABF8E;
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.8;
+  white-space: nowrap;
+}
+
+.wumin-result-output {
+  white-space: pre-line;
+  line-height: 1.75;
+}
+
+.tok-k { color: #F2A8C4; }
+.tok-m { color: #FFFFFF; }
+.tok-f { color: #F8D9E4; }
+.tok-s { color: #8ABF8E; }
+.tok-n { color: #B9AECE; }
+.tok-c { color: rgba(230, 230, 230, 0.6); font-style: italic; }
+.tok-p { color: rgba(230, 230, 230, 0.78); }
+.tok-o { color: #F2A8C4; }
+
+/* ── 首页配色条与内容区 ────────────────────────────────────────────────── */
+.wumin-color-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 2.1rem;
+}
+
+.wumin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.34rem 0.68rem 0.34rem 0.46rem;
+  border: 1px solid var(--wumin-border);
+  border-radius: 999px;
+  background-color: rgba(var(--wumin-surface-rgb), 0.72);
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.64rem;
+  line-height: 1.4;
+}
+
+.wumin-chip code {
+  padding: 0;
+  background: transparent;
+  color: var(--wumin-on-surface);
+  font-size: 0.61rem;
+  border: 0;
+}
+
+.wumin-swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 0.82rem;
+  height: 0.82rem;
+  border: 1px solid rgba(127, 127, 127, 0.22);
+  border-radius: 50%;
+}
+
+.swatch-light-primary { background: #A34E6E; }
+.swatch-light-surface { background: #FAF7F2; }
+.swatch-dark-primary { background: #F2A8C4; }
+.swatch-dark-surface { background: #0E0D0F; }
+.swatch-night-elevated { background: #171519; }
+.swatch-light-secondary { background: #EBE4D8; }
+.swatch-dark-secondary { background: #201D22; }
+.swatch-light-tertiary { background: #DCF5DC; }
+.swatch-dark-tertiary { background: #8ABF8E; }
+.swatch-error-light { background: #A85454; }
+.swatch-error-dark { background: #CF8F8F; }
+.swatch-light-on-surface { background: #1B1B1F; }
+.swatch-dark-on-surface { background: #FFFFFF; }
+
+.wumin-section-head {
+  margin: 0.35rem 0 1.05rem;
+}
+
+.wumin-kicker {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--wumin-primary);
+  font-family: var(--wumin-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.wumin-section-head h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--wumin-on-surface);
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.wumin-section-head p {
+  margin: 0.42rem 0 0;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.82rem;
+}
+
+.wumin-cards.grid.cards {
+  margin: 0 0 2.4rem;
+}
+
+.md-typeset .wumin-cards.grid.cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.md-typeset .wumin-cards.grid.cards > ul {
+  display: contents;
+  margin: 0;
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.05rem 1.1rem 1rem;
+  border: 1px solid var(--wumin-border);
+  border-top: 1px solid var(--wumin-border);
+  border-radius: 1.05rem;
+  background-color: var(--wumin-card-bg);
+  background-image: linear-gradient(150deg,
+      rgba(var(--wumin-surface-rgb), 0.58),
+      rgba(var(--wumin-primary-container-rgb), 0.16));
+  box-shadow: var(--wumin-shadow-soft);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--wumin-primary-rgb), 0.55);
+  box-shadow: var(--wumin-shadow);
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li > p {
+  margin: 0.25rem 0 0;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.74rem;
+  line-height: 1.78;
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li > p:first-child {
+  margin: 0 0 0.55rem;
+}
+
+.wumin-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--wumin-primary);
+  font-family: var(--wumin-font-mono);
+  font-size: 0.57rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.wumin-card-kicker::before {
+  content: "";
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 50%;
+  background: var(--wumin-primary);
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li > p:nth-child(2) {
+  margin-top: 0;
+  color: var(--wumin-on-surface);
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li > p:nth-child(4) {
+  margin-top: auto;
+  padding-top: 0.72rem;
+}
+
+.md-typeset .wumin-cards .wumin-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--wumin-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.md-typeset .wumin-cards .wumin-card-link::after {
+  content: "→";
+  transition: transform 160ms ease;
+}
+
+.md-typeset .wumin-cards.grid.cards > ul > li:hover .wumin-card-link::after {
+  transform: translateX(3px);
+}
+
+/* 模板说明页专用：色板、原则卡片与按钮示例。 */
+.wumin-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1.1rem 0 1.5rem;
+}
+
+.wumin-palette-card {
+  overflow: hidden;
+  border: 1px solid var(--wumin-border);
+  border-radius: 1rem;
+  background-color: var(--wumin-card-bg);
+  box-shadow: var(--wumin-shadow-soft);
+}
+
+.wumin-palette-card__top {
+  height: 3.6rem;
+  background: var(--swatch, var(--wumin-primary));
+}
+
+.wumin-palette-card__body {
+  padding: 0.75rem 0.9rem 0.85rem;
+}
+
+.wumin-palette-card__body strong {
+  display: block;
+  color: var(--wumin-on-surface);
+  font-size: 0.78rem;
+}
+
+.wumin-palette-card__body code {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 0.66rem;
+}
+
+.wumin-palette-card__body small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.64rem;
+}
+
+.wumin-mini-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.wumin-mini-card {
+  padding: 0.9rem;
+  border: 1px solid var(--wumin-border);
+  border-radius: 0.9rem;
+  background-color: var(--wumin-card-bg);
+}
+
+.wumin-mini-card strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--wumin-on-surface);
+  font-size: 0.76rem;
+}
+
+.wumin-mini-card span {
+  display: block;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.68rem;
+  line-height: 1.7;
+}
+
+.wumin-demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.1rem 0 1.5rem;
+}
+
+/* ── 产品首页：真实 App 图标、手机截图、规格条、截图廊与开始区 ───────── */
+.wumin-app-icon {
+  flex: 0 0 auto;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  box-shadow: 0 2px 9px rgba(14, 13, 15, 0.22);
+}
+
+.wumin-nowrap {
+  white-space: nowrap;
+}
+
+.wumin-phone-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0;
+}
+
+.wumin-phone-stage__glow {
+  position: absolute;
+  width: 27rem;
+  height: 27rem;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+      rgba(var(--wumin-primary-rgb), 0.28) 0%,
+      rgba(var(--wumin-tertiary-rgb), 0.12) 44%,
+      transparent 71%);
+  filter: blur(5px);
+  pointer-events: none;
+}
+
+[data-md-color-scheme="slate"] .wumin-phone-stage__glow {
+  background: radial-gradient(circle,
+      rgba(var(--wumin-primary-rgb), 0.26) 0%,
+      rgba(var(--wumin-tertiary-rgb), 0.14) 44%,
+      transparent 71%);
+}
+
+.md-typeset figure.wumin-phone {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: clamp(205px, 17.5vw, 232px);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 2.25rem;
+  background: #171519;
+  box-shadow: 0 34px 66px rgba(14, 13, 15, 0.34), 0 8px 20px rgba(14, 13, 15, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transform: rotate(1.2deg);
+}
+
+[data-md-color-scheme="slate"] .wumin-phone {
+  border-color: rgba(242, 168, 196, 0.2);
+  box-shadow: 0 36px 70px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.md-typeset .wumin-phone__screen {
+  position: relative;
+  overflow: hidden;
+  height: 0;
+  padding-top: 220%;
+  border-radius: 1.85rem;
+  background: #FAF7F2;
+}
+
+.md-typeset .wumin-phone__screen img {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wumin-float-badge {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  padding: 0.54rem 0.72rem;
+  border: 1px solid var(--wumin-border);
+  border-radius: 0.9rem;
+  background-color: rgba(var(--wumin-surface-rgb), 0.88);
+  box-shadow: var(--wumin-shadow-soft);
+  backdrop-filter: blur(12px);
+}
+
+.wumin-float-badge--top {
+  top: 15%;
+  left: 0.1rem;
+  transform: rotate(-2deg);
+}
+
+.wumin-float-badge--bottom {
+  right: 0.1rem;
+  bottom: 11%;
+  transform: rotate(1.5deg);
+}
+
+.wumin-float-badge small {
+  display: block;
+  margin-bottom: 0.08rem;
+  color: var(--wumin-primary);
+  font-family: var(--wumin-font-mono);
+  font-size: 0.49rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+}
+
+.wumin-float-badge strong {
+  display: block;
+  color: var(--wumin-on-surface);
+  font-size: 0.67rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.wumin-float-badge__dot {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.2rem;
+  border-radius: 50%;
+  background: var(--wumin-tertiary);
+  box-shadow: 0 0 0 0.22rem rgba(var(--wumin-tertiary-rgb), 0.20);
+}
+
+.wumin-float-badge__play {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.45rem;
+  height: 1.45rem;
+  padding-left: 0.08rem;
+  border-radius: 50%;
+  background: var(--wumin-primary);
+  color: var(--wumin-on-primary);
+  font-size: 0.5rem;
+}
+
+.wumin-fact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 2.15rem;
+}
+
+.wumin-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.34rem 0.7rem;
+  border: 1px solid var(--wumin-border);
+  border-radius: 999px;
+  background-color: rgba(var(--wumin-surface-container-rgb), 0.76);
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.66rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.wumin-fact small {
+  color: var(--wumin-primary);
+  font-family: var(--wumin-font-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.md-typeset .wumin-cards.grid.cards.wumin-cards--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 四张开发者指南卡：宽屏一行四张，平板两列，手机沿用下方的单列规则。 */
+@media screen and (min-width: 1201px) {
+  .md-typeset .wumin-cards.grid.cards.wumin-cards--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 901px) and (max-width: 1200px) {
+  .md-typeset .wumin-cards.grid.cards.wumin-cards--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.wumin-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.05rem;
+  margin: 1.25rem 0 0.65rem;
+}
+
+.md-typeset figure.wumin-shot {
+  display: block;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+
+.wumin-shot__phone {
+  box-sizing: border-box;
+  width: min(100%, 232px);
+  margin: 0 auto;
+  padding: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 2.05rem;
+  background: #171519;
+  box-shadow: var(--wumin-shadow-soft), 0 18px 36px rgba(14, 13, 15, 0.18);
+}
+
+[data-md-color-scheme="slate"] .wumin-shot__phone {
+  border-color: rgba(242, 168, 196, 0.18);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.44);
+}
+
+.wumin-shot__phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.66rem;
+}
+
+.wumin-shot figcaption {
+  width: min(100%, 238px);
+  margin: 0.75rem auto 0;
+  text-align: center;
+}
+
+.wumin-shot figcaption strong {
+  display: block;
+  margin-bottom: 0.22rem;
+  color: var(--wumin-on-surface);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.wumin-shot figcaption span {
+  display: block;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.68rem;
+  line-height: 1.72;
+}
+
+.wumin-gallery-note {
+  margin: 0.55rem 0 2.7rem;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.64rem;
+  text-align: center;
+}
+
+.wumin-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+  align-items: center;
+  gap: clamp(1.4rem, 3.5vw, 3rem);
+  margin: 1rem 0 2.6rem;
+  padding: clamp(1.5rem, 3.6vw, 2.8rem);
+  border: 1px solid var(--wumin-border);
+  border-radius: 1.5rem;
+  background-color: var(--wumin-surface-container);
+  background-image: linear-gradient(135deg,
+      rgba(var(--wumin-primary-container-rgb), 0.38) 0%,
+      rgba(var(--wumin-surface-container-rgb), 0) 56%,
+      rgba(var(--wumin-tertiary-container-rgb), 0.42) 100%);
+  box-shadow: var(--wumin-shadow-soft);
+}
+
+[data-md-color-scheme="slate"] .wumin-start {
+  background-color: var(--wumin-surface-container);
+  background-image: linear-gradient(135deg,
+      rgba(var(--wumin-primary-container-rgb), 0.30) 0%,
+      rgba(var(--wumin-surface-container-rgb), 0) 54%,
+      rgba(var(--wumin-tertiary-container-rgb), 0.24) 100%);
+}
+
+.wumin-start__copy {
+  min-width: 0;
+}
+
+.wumin-start__copy h2 {
+  margin: 0.18rem 0 0.55rem;
+  padding: 0;
+  border: 0;
+  color: var(--wumin-on-surface);
+  font-size: clamp(1.4rem, 2.3vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.wumin-start__lead {
+  max-width: 30rem;
+  margin: 0 0 1.1rem;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.82rem;
+  line-height: 1.85;
+}
+
+.wumin-steps {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0 0 1.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.wumin-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.wumin-step-index {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 0.62rem;
+  background-color: var(--wumin-primary-container);
+  color: var(--wumin-on-primary-container);
+  font-family: var(--wumin-font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.wumin-steps strong {
+  display: block;
+  color: var(--wumin-on-surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.wumin-steps p {
+  margin: 0.12rem 0 0;
+  color: var(--wumin-on-surface-variant);
+  font-size: 0.73rem;
+  line-height: 1.75;
+}
+
+.wumin-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.md-typeset .wumin-start__actions .wumin-button {
+  margin: 0;
+  padding: 0.54em 1.2em;
+  font-size: 0.72rem;
+}
+
+.md-typeset .wumin-start__actions .wumin-button--ghost {
+  border-color: rgba(var(--wumin-outline-rgb), calc(var(--wumin-outline-alpha) * 0.58));
+  color: var(--wumin-on-surface);
+  background-color: rgba(var(--wumin-surface-rgb), 0.62);
+}
+
+.md-typeset .wumin-start__actions .wumin-button--ghost:hover {
+  border-color: var(--wumin-primary);
+  color: var(--wumin-primary);
+  background-color: rgba(var(--wumin-primary-container-rgb), 0.44);
+}
+
+.wumin-start__visual {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.wumin-start .wumin-window {
+  width: 100%;
+  max-width: 29rem;
+  transform: rotate(0.8deg);
+}
+
+.wumin-section-head--docs {
+  margin-top: 0.2rem;
+}
+
+/* ── 响应式 ─────────────────────────────────────────────────────────────── */
+@media screen and (max-width: 1100px) {
+  .wumin-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.8rem;
+  }
+
+  .wumin-hero__lead {
+    max-width: 38rem;
+  }
+
+  .wumin-window {
+    max-width: 34rem;
+    transform: none;
+  }
+
+  .wumin-start {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.8rem;
+  }
+
+  .wumin-start__visual {
+    width: 100%;
+    max-width: 32rem;
+    margin-inline: auto;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .md-typeset .wumin-cards.grid.cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wumin-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.4rem;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .md-typeset h1 {
+    font-size: 1.68rem;
+  }
+
+  /* 窄屏表格只在必要时断行：hello.py 等短 token 保持完整，长命令在空格处换行，避免整格 nowrap 把相邻列挤窄。 */
+  .md-typeset table:not([class]) code {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* 手机上的宽表保留可读列宽，在同一张表的横向滚动容器内滑动，避免中文被压成一字一行。 */
+  .md-typeset__scrollwrap .md-typeset__table > table:not([class]) {
+    min-width: 32rem;
+  }
+
+  /* 手机上按钮单独占代码块顶部一行，不盖住第一行代码。 */
+  .md-typeset .highlight pre > code {
+    padding-top: 2.55rem;
+  }
+
+  .wumin-hero {
+    padding: 1.35rem;
+    border-radius: 1.3rem;
+  }
+
+  .wumin-hero__title {
+    font-size: 1.65rem;
+  }
+
+  .wumin-hero__title .wumin-hero__accent {
+    display: inline;
+    white-space: normal;
+  }
+
+  /* App 内手机端分区标题收一档，避免「一台手机…工作台」只把最后一个字挤到下一行。 */
+  .wumin-app-docs .wumin-section-head h2 {
+    font-size: 1.2rem;
+    line-height: 1.32;
+  }
+
+  /* App 内文章页：手机上只保留 .md-grid 的 16px 边距，去掉内容容器再叠的一层缩进。 */
+  .wumin-app-docs .md-content__inner:not(.wumin-home) {
+    margin-inline: 0;
+  }
+
+  .wumin-hero__visual {
+    display: none;
+  }
+
+  .wumin-app-icon {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+
+  .wumin-fact-strip {
+    gap: 0.35rem;
+  }
+
+  .wumin-gallery {
+    display: flex;
+    gap: 0.95rem;
+    overflow-x: auto;
+    margin-inline: -0.15rem;
+    padding: 0.2rem 0.15rem 0.9rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .wumin-shot {
+    flex: 0 0 min(68vw, 15rem);
+    scroll-snap-align: center;
+  }
+
+  .wumin-gallery-note {
+    margin-bottom: 2.1rem;
+    text-align: left;
+  }
+
+  .wumin-start {
+    padding: 1.35rem;
+    border-radius: 1.3rem;
+  }
+
+  .wumin-start .wumin-window {
+    max-width: 100%;
+    transform: none;
+  }
+
+  .wumin-swatches,
+  .wumin-mini-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .wumin-color-strip {
+    gap: 0.35rem;
+  }
+}
+
+@media screen and (max-width: 560px) {
+  .md-typeset .wumin-cards.grid.cards {
+    grid-template-columns: 1fr;
+  }
+
+  .md-typeset .wumin-cards.grid.cards.wumin-cards--two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

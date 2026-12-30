@@ -1,19 +1,18 @@
 """Page routing and simple application scaffolds for wumin.ui."""
 
+import collections
 import inspect
-import traceback
-
-import asyncio
 
 from wumin.bridge import JavaClass
 from wumin.proxy import JavaProxyMeta
 
+from . import _errors
 from .host import get_host
 from .layouts import Column, FrameLayout, Row
 from .view import Widget, invoke_handler
 from .widgets import Button, Text, FloatingActionButton
 from .anim import SharedElementTransition, resolve_transition
-from .scope import Scope, pop_scope, push_scope
+from .scope import Scope, _run_in_scope, pop_scope, push_scope
 
 
 def _accepts_args(fn, *args):
@@ -62,7 +61,7 @@ class RouteHandle:
             try:
                 callback(result)
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
         self._callbacks.clear()
 
     def is_done(self):
@@ -70,11 +69,12 @@ class RouteHandle:
 
     def __await__(self):
         """Allow ``result = await router.push("/select")``."""
-        if self._done:
-            async def _resolved():
-                return self.result
+        return self._wait().__await__()
 
-            return _resolved().__await__()
+    async def _wait(self):
+        if self._done:
+            return self.result
+        import asyncio
         loop = asyncio.get_running_loop()
         future = loop.create_future()
 
@@ -89,7 +89,12 @@ class RouteHandle:
                 pass
 
         self.then(_on_result)
-        return future.__await__()
+        try:
+            return await future
+        finally:
+            # Cancelling one waiter must not cancel the route or other waiters.
+            if not self._done:
+                self._callbacks.remove(_on_result)
 
 
 class Page(Column):
@@ -135,34 +140,26 @@ class Page(Column):
         scope = getattr(self, "_page_scope", None)
         if scope is None:
             scope = getattr(self, "_widget_scope", None)
-        pushed = scope is not None and not scope.disposed
-        if pushed:
-            push_scope(scope)
         try:
-            return fn(*args)
+            return _run_in_scope(scope, fn, *args)
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
             return None
-        finally:
-            if pushed:
-                pop_scope(scope)
 
-    def _dispose_subtree(self):
-        if self._disposed:
-            return
+    def _dispose_contents(self):
         if self._route_created:
             self._route_created = False
             if self._route_visible:
                 self._route_visible = False
                 self._call_hook("page_on_hide")
             self._call_hook("page_on_destroy")
-        super()._dispose_subtree()
+        super()._dispose_contents()
         scope = getattr(self, "_page_scope", None)
         if scope is not None:
             try:
                 scope.dispose()
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
 
 
 class Router(FrameLayout):
@@ -174,6 +171,9 @@ class Router(FrameLayout):
         self._default_transition = transition
         self._stack = []
         self._guards = []
+        self._navigating = False
+        self._closing = False
+        self._pending_nav = collections.deque()
         super().__init__(**props)
 
     def set_transition(self, transition):
@@ -209,7 +209,7 @@ class Router(FrameLayout):
             try:
                 result = guard(path, params) if _accepts_args(guard, path, params) else guard(path)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
                 return False, path
             if result is False:
                 return False, path
@@ -263,7 +263,7 @@ class Router(FrameLayout):
         if not isinstance(widget, Widget):
             page_scope.dispose()
             raise TypeError("route builder %r must return a Widget" % path)
-        if widget._parent is not None or widget._disposed:
+        if not self._can_adopt(widget):
             page_scope.dispose()
             raise ValueError("route builder must return a fresh widget")
         if isinstance(widget, Page):
@@ -298,28 +298,68 @@ class Router(FrameLayout):
 
         host.run_sync(action)
 
-    def push(self, path, params=None, *, on_result=None, transition=None):
-        return self._navigate(path, params, on_result, transition)
+    def _cancel_pending(self):
+        while self._pending_nav:
+            _, handle = self._pending_nav.popleft()
+            if handle is not None:
+                handle._resolve(None)
 
-    def _navigate(self, path, params, on_result=None, transition=None, *, mode="push"):
-        params = dict(params or {})
-        allowed, target = self._run_guards(path, params)
-        if not allowed:
-            handle = RouteHandle(path, params)
-            handle._resolve(None)
-            if on_result is not None:
-                handle.then(on_result)
-            return handle
-        path = target
-        handle = RouteHandle(path, params)
+    def _run_serialized(self, action, handle=None):
+        """Run one navigation; requests issued during its hooks wait for it to finish."""
+        if self._closing:
+            if handle is not None:
+                handle._resolve(None)
+                return handle
+            return False
+        if self._navigating:
+            self._pending_nav.append((action, handle))
+            return handle if handle is not None else True
+        self._navigating = True
+        try:
+            return action()
+        finally:
+            try:
+                while self._pending_nav:
+                    pending, queued = self._pending_nav.popleft()
+                    try:
+                        pending()
+                    except BaseException:
+                        # A queued caller already has the handle. A committed
+                        # page still owns it even if its transition failed.
+                        if queued is not None and not any(e[3] is queued for e in self._stack):
+                            queued._resolve(None)
+                        _errors.print_error()
+            finally:
+                self._navigating = False
+
+    def push(self, path, params=None, *, on_result=None, transition=None):
+        return self._request_navigation("push", path, params, on_result, transition)
+
+    def _request_navigation(self, mode, path, params, on_result=None, transition=None):
+        # Snapshot once at request time. A queued request and the committed
+        # stack entry share one handle, including redirects and guard changes.
+        handle = RouteHandle(path, dict(params or {}))
         if on_result is not None:
             handle.then(on_result)
+        return self._run_serialized(lambda: self._navigate(handle, transition, mode), handle)
+
+    def _navigate(self, handle, transition, mode):
+        params = handle.params
+        allowed, path = self._run_guards(handle.path, params)
+        if not allowed or self._closing:
+            handle._resolve(None)
+            return handle
+        handle.path = path
         if transition is None:
             transition = self._default_transition
         t = resolve_transition(transition)
         if t is not None:
             handle.transition = t
         widget = self._build_page(path, params)
+        if self._closing:
+            self._dispose_page(widget)
+            handle._resolve(None)
+            return handle
         previous = self.current
         if previous:
             prev_widget = previous[2]
@@ -327,15 +367,19 @@ class Router(FrameLayout):
                 try:
                     t.capture_source(prev_widget)
                 except BaseException:
-                    traceback.print_exc()
+                    _errors.print_error()
         try:
             self.add(widget)
-            if previous:
+            if previous and not self._closing:
                 self._hide_page(prev_widget)
         except BaseException:
-            self.remove(widget)
+            super().remove(widget)
             self._dispose_page(widget)
             raise
+        # A mount or hide hook may remove the router from its parent.
+        if self._closing:
+            handle._resolve(None)
+            return handle
         removed = []
         if mode == "replace" and previous:
             removed.append(self._stack.pop())
@@ -344,8 +388,8 @@ class Router(FrameLayout):
             self._stack.clear()
         self._stack.append((path, params, widget, handle))
         for _, _, old, _ in removed:
-            self.remove(old)
-        if isinstance(widget, Page):
+            super().remove(old)
+        if isinstance(widget, Page) and not self._closing:
             widget._route_created = True
             widget._call_hook("page_on_create", params)
         try:
@@ -357,12 +401,15 @@ class Router(FrameLayout):
         return handle
 
     def replace(self, path, params=None):
-        return self._navigate(path, params, mode="replace")
+        return self._request_navigation("replace", path, params)
 
     def back(self, result=None, transition=None):
+        return self._run_serialized(lambda: self._back_now(result, transition))
+
+    def _back_now(self, result=None, transition=None):
         if len(self._stack) <= 1:
             return False
-        top_path, _top_params, top_widget, top_handle = self._stack[-1]
+        _, _, widget, top_handle = self._stack[-1]
         if transition is None:
             pushed_transition = getattr(top_handle, "transition", None)
             if isinstance(pushed_transition, SharedElementTransition):
@@ -372,41 +419,88 @@ class Router(FrameLayout):
         else:
             tr = transition
         t = resolve_transition(tr)
-        path, params, widget, handle = top_path, _top_params, top_widget, top_handle
         if t is not None and hasattr(t, "capture_source"):
             try:
                 t.capture_source(widget)
             except BaseException:
-                traceback.print_exc()
-        self._stack.pop()
-        self.remove(widget)
+                _errors.print_error()
         if self._stack:
-            self._show_page(self._stack[-1][2], t)
-        handle._resolve(result)
+            self._drop_routes(len(self._stack) - 1, len(self._stack), result, t)
         return True
 
     def pop_to(self, path, result=None):
-        if not any(entry[0] == path for entry in self._stack):
-            raise KeyError("route not in stack: %s" % path)
-        popped = []
-        while self._stack and self._stack[-1][0] != path:
-            cur_path, _, widget, handle = self._stack.pop()
-            self.remove(widget)
-            popped.append(handle)
-        if popped:
-            self._show_page(self._stack[-1][2], self._default_transition)
-        for handle in popped:
-            handle._resolve(result)
-        return True
+        return self._run_serialized(lambda: self._pop_to_now(path, result))
+
+    def _pop_to_now(self, path, result=None):
+        for index in reversed(range(len(self._stack))):
+            if self._stack[index][0] == path:
+                self._drop_routes(index + 1, len(self._stack), result, self._default_transition)
+                return True
+        raise KeyError("route not in stack: %s" % path)
+
+    def _drop_routes(self, start, stop, result=None, transition=None):
+        if start == stop:
+            return
+        reveal = stop == len(self._stack)
+        removed = self._stack[start:stop]
+        del self._stack[start:stop]
+        try:
+            for _, _, widget, _ in reversed(removed):
+                super().remove(widget)
+            if reveal and self._stack:
+                self._show_page(self._stack[-1][2], transition)
+        finally:
+            # The pop is committed even if the incoming transition fails.
+            for _, _, _, handle in reversed(removed):
+                handle._resolve(result)
+
+    def remove(self, child):
+        """Keep the route stack consistent when using the container API."""
+        def remove_now():
+            for index, entry in enumerate(self._stack):
+                if entry[2] is child:
+                    self._drop_routes(index, index + 1)
+                    return
+            super(Router, self).remove(child)
+
+        self._run_serialized(remove_now)
+        return self
+
+    def clear(self):
+        self._run_serialized(self._clear_now)
+        return self
+
+    def _clear_now(self):
+        entries, self._stack = self._stack, []
+        try:
+            super().clear()
+        finally:
+            for _, _, _, handle in reversed(entries):
+                handle._resolve(None)
+
+    def _dispose_contents(self):
+        if self._closing:
+            return
+        self._closing = True
+        entries, self._stack = self._stack, []
+        try:
+            super()._dispose_contents()
+        finally:
+            for child in self._children:
+                child._release_parent(self)
+            self._children.clear()
+            for _, _, _, handle in reversed(entries):
+                handle._resolve(None)
+            self._cancel_pending()
 
     def clear_and_push(self, path, params=None):
-        return self._navigate(path, params, mode="clear")
+        return self._request_navigation("clear", path, params)
 
     def _dispose_page(self, widget):
         try:
             widget._dispose_subtree()
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
 
     def export_state(self):
         """Snapshot the route stack and page save-state hooks as JSON-safe data."""
@@ -422,6 +516,11 @@ class Router(FrameLayout):
 
     def restore_stack(self, snapshot):
         """Rebuild a saved route stack without transitions or guards."""
+        if self._closing or self._navigating:
+            return False
+        return self._run_serialized(lambda: self._restore_stack_now(snapshot))
+
+    def _restore_stack_now(self, snapshot):
         if self._stack or not isinstance(snapshot, dict):
             return False
         entries = snapshot.get("stack")
@@ -441,50 +540,58 @@ class Router(FrameLayout):
         saved = snapshot.get("saved")
         if not isinstance(saved, dict):
             saved = {}
-        built = []
         try:
             for index, (path, params, entry) in enumerate(normalized):
                 widget = self._build_page(path, params)
-                built.append(widget)
+                if self._closing:
+                    self._dispose_page(widget)
+                    return False
                 handle = RouteHandle(path, params)
                 self._stack.append((path, params, widget, handle))
                 self.add(widget)
+                if self._closing:
+                    return False
                 if isinstance(widget, Page):
                     widget._route_created = True
                     widget._call_hook("page_on_create", params)
                     saved_state = entry.get("state", saved.get(path))
-                    if saved_state is not None:
+                    if saved_state is not None and not self._closing:
                         widget._call_hook("page_on_restore_state", saved_state)
+                if self._closing:
+                    return False
                 is_top = index == len(normalized) - 1
                 if not is_top:
                     self._set_visible(widget, False)
                 else:
                     self._show_page(widget)
         except BaseException:
-            traceback.print_exc()
-            for widget in reversed(built):
+            _errors.print_error()
+            entries, self._stack = self._stack, []
+            for _, _, widget, handle in reversed(entries):
                 try:
-                    self.remove(widget)
+                    super().remove(widget)
                 except BaseException:
-                    traceback.print_exc()
+                    _errors.print_error()
                 self._dispose_page(widget)
-            self._stack = []
+                handle._resolve(None)
+            # The restore hooks can enqueue navigation. Those requests belong
+            # to the discarded pages, not the fallback initial route.
+            self._cancel_pending()
             return False
-        return True
+        return not self._closing
 
     def on_system_back(self):
         """Handle Android back: ask current page, then pop if possible."""
+        return self._run_serialized(self._on_system_back_now)
+
+    def _on_system_back_now(self):
         if not self._stack:
             return False
         widget = self._stack[-1][2]
-        if isinstance(widget, Page) and widget.page_on_back is not None:
-            try:
-                if widget.page_on_back() is True:
-                    return True
-            except BaseException:
-                traceback.print_exc()
+        if isinstance(widget, Page) and widget._call_hook("page_on_back") is True:
+            return True
         if len(self._stack) > 1:
-            return self.back()
+            return self._back_now()
         return False
 
 
@@ -567,8 +674,7 @@ class Scaffold(FrameLayout):
                 on_click=self.toggle_drawer,
             )
             if isinstance(header, Row):
-                menu_btn._parent = header
-                header._children.insert(0, menu_btn)
+                header._add_initial_child(menu_btn, first=True)
             elif header is None:
                 header = Row(menu_btn, padding="4dp")
             else:
@@ -658,23 +764,24 @@ class Scaffold(FrameLayout):
                 try:
                     host.post_callback(owner._on_drawer_native_state, True)
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
             def onDrawerClosed(self, drawer_view):
                 try:
                     host.post_callback(owner._on_drawer_native_state, False)
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
 
             def onDrawerStateChanged(self, new_state):
                 pass
 
-        self._drawer_listener = _DrawerListener()
-        root._view.addDrawerListener(self._drawer_listener)
+        from .events import bind_owned
+        self._drawer_listener = bind_owned(
+            self, root._view, _DrawerListener(), "addDrawerListener", "removeDrawerListener")
 
     def _on_drawer_native_state(self, opened):
         opened = bool(opened)
-        if opened == self._drawer_open:
+        if self._disposed or opened == self._drawer_open:
             return
         self._drawer_open = opened
         if self._on_drawer_change is not None:
@@ -685,7 +792,7 @@ class Scaffold(FrameLayout):
                     "scaffold.on_drawer_change",
                 )
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
 
     def open_drawer(self):
         root = self._drawer_root

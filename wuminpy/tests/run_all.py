@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """WuminPy 全量测试入口（Windows 主机 / 手机 proot 都能跑）。
 
-依赖：手机 App 已安装并开启 MCP，token 在 /sdcard/Download/DSH-Go/.agent-token。
+依赖：手机 App 已安装并开启 MCP，token 在 /sdcard/Android/data/com.wumin.wuminpy/files/agent-token
+（旧版 /sdcard/Download/DSH-Go/.agent-token 仍作为回退）。
 
     python3 tests/run_all.py            # 全部
     python3 tests/run_all.py --fast     # bridge 用 fast、auto 跳过 apps/perf
@@ -17,7 +18,10 @@ import sys
 import time
 import urllib.request
 
-TOKEN_FILE = "/sdcard/Download/DSH-Go/.agent-token"
+TOKEN_FILES = (
+    "/sdcard/Android/data/com.wumin.wuminpy/files/agent-token",
+    "/sdcard/Download/DSH-Go/.agent-token",
+)
 URL = "http://127.0.0.1:8099/mcp"
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_PKG = "com.wumin.wuminpy"
@@ -65,12 +69,21 @@ def token():
     env = (os.environ.get("WUMIN_TOKEN") or "").strip()
     if env:
         return env
-    try:
-        with open(TOKEN_FILE) as f:
-            return f.read().splitlines()[0].strip()
-    except OSError:
-        out = subprocess.check_output(["adb", "shell", "cat", TOKEN_FILE], text=True)
-        return out.splitlines()[0].strip()
+    for path in TOKEN_FILES:
+        try:
+            with open(path) as f:
+                return f.read().splitlines()[0].strip()
+        except OSError:
+            continue
+    for path in TOKEN_FILES:
+        try:
+            out = subprocess.check_output(["adb", "shell", "cat", path], text=True)
+        except Exception:
+            continue
+        token = out.splitlines()[0].strip() if out else ""
+        if token and "No such file" not in token:
+            return token
+    raise RuntimeError("找不到 MCP token: " + " / ".join(TOKEN_FILES))
 
 
 def rpc(method, params, timeout=1800):
@@ -113,7 +126,7 @@ def run_device_side(name, host_dir, runner, extra_env=""):
 
 
 def prepare_device_test_env(auto_dir, assets_root):
-    """补齐设备侧测试前置：无障碍靶子、任务看板预热界面、配方脚本与 wumin.util.adapt 模块。"""
+    """补齐设备侧测试前置：无障碍靶子/事件靶子、配方脚本与 wumin.util.adapt 模块。"""
     adb("shell", "mkdir -p /sdcard/PYScripts/auto_tests /sdcard/PYScripts/示例/08_recipes",
         check=True, stdout=subprocess.DEVNULL)
     for src, dst in [
@@ -121,8 +134,10 @@ def prepare_device_test_env(auto_dir, assets_root):
          "/sdcard/PYScripts/auto_tests/target_ui.ui.py"),
         (os.path.join(auto_dir, "perf_target.ui.py"),
          "/sdcard/PYScripts/auto_tests/perf_target.ui.py"),
-        (os.path.join(assets_root, "example", "02_ui", "55_ui_kanban.ui.py"),
-         "/sdcard/PYScripts/示例/05_任务看板.ui.py"),
+        (os.path.join(auto_dir, "events_target.ui.py"),
+         "/sdcard/PYScripts/auto_tests/events_target.ui.py"),
+        (os.path.join(auto_dir, "review_target.ui.py"),
+         "/sdcard/PYScripts/auto_tests/review_target.ui.py"),
         (os.path.join(assets_root, "python", "wumin", "util", "adapt.py"),
          "/sdcard/PYScripts/wumin/util/adapt.py"),
     ]:

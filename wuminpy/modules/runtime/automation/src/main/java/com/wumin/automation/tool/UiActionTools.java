@@ -124,13 +124,16 @@ final class UiActionTools {
                         new AgentTools.P().add("name", "string", "可选文件名")
                                 .add("region", "string", "裁剪区域 x,y,w,h")
                                 .add("scale", "number", "缩放比例 0.1-1，默认 1")
+                                .add("source", "string",
+                                        "截屏通道：auto（默认，无障碍→MediaProjection→Shizuku）/ "
+                                                + "accessibility / mediaprojection / shizuku")
                                 .add("as_image", "boolean", "是否直接返回 base64 图像，默认 false").json());
             }
 
             @Override public JSONObject execute(Context context, JSONObject a) throws Exception {
                 return AgentVisionRuntime.capture(a.optString("name", ""), a.optBoolean("as_image", false),
                         a.optString("region", ""), (float) a.optDouble("scale", 1.0),
-                        a.optString("format", "png"));
+                        a.optString("format", "png"), a.optString("source", "auto"));
             }
         });
     }

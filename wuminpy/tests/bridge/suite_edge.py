@@ -1085,6 +1085,224 @@ t("batch_single", lambda: batch([(Math, "max", [1, 2])])[0], 2)
 t("batch_overloads", lambda: batch([(Math, "max", [1, 2]), (Math, "max", [1.5, 2.5])]), [2, 2.5])
 t("batch_eight", lambda: batch([(Math, "max", [i, i + 1]) for i in range(8)]), [i + 1 for i in range(8)])
 
+def batch_mixed_sites():
+    left, right = A(), A()
+    calls = [(left, "add", "left"), (right, "add", "right"),
+             (Math, "max", (1, 2)), (Math, "min", (1, 2)),
+             (Math, "max", (1.5, 2.5)), (Math, "max", (1, 2**40)),
+             (left, "get", 0), (right.ref, "get", 0),
+             (Math, "max", (3, 4)), (left, "size", None)]
+    return batch(iter(calls * 2))
+t("batch_mixed_sites", batch_mixed_sites,
+  [True, True, 2, 1, 2.5, 2**40, "left", "right", 4, 1,
+   True, True, 2, 1, 2.5, 2**40, "left", "right", 4, 2])
+
+def batch_reentrant_release():
+    target = A()
+    current = [-4]
+    seen = []
+    class Change(JavaClass("java.lang.Runnable"), metaclass=JavaProxyMeta):
+        def run(self):
+            seen.extend(batch([(Math, "abs", -7)] * 2))
+            current[0] = -1.5
+            javabridge.release_object(target.ref)
+    change = Change()
+    thread = JavaClass("java.lang.Thread")(change)
+    read = (False, target.ref, "size", ())
+    absolute = (True, "java.lang.Math", "abs", current)
+    results = javabridge.call_batch([read, read, absolute, absolute,
+                                     (False, thread.ref, "run", ()), read, absolute])
+    return (seen == [7, 7] and results[:5] == [0, 0, 4, 4, None]
+            and javabridge.is_instance(results[5], "java.lang.Throwable")
+            and results[6] == 1.5)
+t("batch_reentrant_release", batch_reentrant_release, True)
+
+def batch_snapshot_arguments():
+    args = [0]
+    def rows():
+        for i in range(10):
+            args[0] = -i
+            yield Math, "abs", args
+    return batch(rows())
+t("batch_snapshot_arguments", batch_snapshot_arguments, list(range(10)))
+
+def batch_live_class_name():
+    # Reusing a Java class must not freeze its name while consuming a generator.
+    original = Math.__java_name__
+    def rows():
+        yield Math, "max", [2, 3]
+        type.__setattr__(Math, "__java_name__", "java.lang.Integer")
+        yield Math, "parseInt", ["42"]
+        type.__setattr__(Math, "__java_name__", original)
+        yield Math, "abs", [-4]
+    try:
+        return batch(rows())
+    finally:
+        type.__setattr__(Math, "__java_name__", original)
+t("batch_live_class_name", batch_live_class_name, [3, 42, 4])
+
+def batch_live_descriptor():
+    original = Math.__java_name__
+    reads = []
+    class Name:
+        def __get__(self, obj, owner):
+            reads.append(owner)
+            return "java.lang.Integer"
+    def rows():
+        yield Math, "abs", -3
+        type.__setattr__(Math, "__java_name__", Name())
+        yield Math, "parseInt", "42"
+    try:
+        return batch(rows()) == [3, 42] and reads == [Math]
+    finally:
+        type.__setattr__(Math, "__java_name__", original)
+t("batch_live_descriptor", batch_live_descriptor, True)
+
+def batch_custom_meta():
+    names = iter(["java.lang.Math", "java.lang.Integer"])
+    class Meta(type):
+        @property
+        def __java_name__(cls):
+            return next(names)
+    class Dynamic(metaclass=Meta):
+        __java_name__ = "ignored"
+    return batch([(Dynamic, "abs", -3), (Dynamic, "parseInt", "42")])
+t("batch_custom_meta", batch_custom_meta, [3, 42])
+
+def batch_deleted_class_name():
+    original = Math.__java_name__
+    target = A()
+    def rows():
+        yield target, "add", "unexpected"
+        yield Math, "abs", -1
+        type.__delattr__(Math, "__java_name__")
+        yield Math, "abs", -2
+    try:
+        batch(rows())
+    except TypeError as exc:
+        return target.size() == 0 and "第 2 项" in str(exc)
+    finally:
+        type.__setattr__(Math, "__java_name__", original)
+    return False
+t("batch_deleted_class_name", batch_deleted_class_name, True)
+
+def batch_throw_once():
+    # A failing Java call has already modified the target. Never retry it.
+    calls = []
+    class Task(JavaClass("java.lang.Runnable"), metaclass=JavaProxyMeta):
+        def run(self):
+            calls.append(len(calls))
+            if len(calls) == 3:
+                raise ValueError("third call")
+    task = Task()
+    thread = JavaClass("java.lang.Thread")(task)
+    results = batch([(thread, "run", ())] * 4)
+    return (len(calls) == 4 and results[:2] == [None, None] and results[3] is None
+            and javabridge.is_instance(results[2], "java.lang.Throwable"))
+t("batch_throw_once", batch_throw_once, True)
+
+def batch_cache_reset():
+    class Reset(JavaClass("java.lang.Runnable"), metaclass=JavaProxyMeta):
+        def run(self):
+            javabridge.clear_class_cache()
+    reset = Reset()
+    thread = JavaClass("java.lang.Thread")(reset)
+    target = A()
+    ops = [(Math, "abs", -3), (target, "add", 1)] * 3
+    return batch(ops + [(thread, "run", ())] + ops + [(target, "size", ())])
+t("batch_cache_reset", batch_cache_reset, [3, True] * 3 + [None] + [3, True] * 3 + [6])
+
+def bound_ctor_after_clear():
+    # Only the generic _convert_args fallback probes an int's proxy dictionary.
+    # Check that the same bound constructor recovers without switching overloads.
+    probes = []
+    class Capacity(int):
+        def __getattribute__(self, name):
+            if name == "__dict__":
+                probes.append(name)
+            return super().__getattribute__(name)
+    ctor = javabridge.bind_ctor("java.util.ArrayList")
+    capacity = Capacity(3)
+    def call():
+        ref = ctor(capacity)
+        try:
+            assert javabridge.call_instance(ref, "size", ()) == 0
+        finally:
+            javabridge.release_object(ref)
+    call()
+    call()
+    for _ in range(3):
+        javabridge.clear_class_cache()
+        call()
+        probes.clear()
+        for _ in range(4):
+            call()
+        if probes:
+            return "still falling back after clear: %d lookups" % len(probes)
+    return True
+t("bound_ctor_after_clear", bound_ctor_after_clear, True)
+
+def batch_cache_rotation():
+    targets = [A() for _ in range(13)]
+    calls = [(v, "add", i) for i, v in enumerate(targets)]
+    calls.extend((v, "get", 0) for v in targets)
+    calls.extend([(Arr, "asList", [[1, 2]]), (ManyArgs, "sum40", tuple(range(40)))])
+    return batch(calls * 4)
+t("batch_cache_rotation", batch_cache_rotation,
+  ([True] * 13 + list(range(13)) + [[[1, 2]], sum(range(40))]) * 4)
+
+def batch_dynamic_receiver():
+    left, right = A(), A()
+    left.add("left")
+    right.add("right")
+    reads = []
+    class Dynamic(JavaObject):
+        @property
+        def ref(self):
+            reads.append(len(reads))
+            return left.ref if len(reads) % 2 else right.ref
+    target = Dynamic.__new__(Dynamic)
+    results = batch([(target, "get", 0)] * 4)
+    return results, len(reads)
+t("batch_dynamic_receiver", batch_dynamic_receiver, (["left", "right"] * 2, 4))
+
+def batch_wrapped_arguments():
+    class Task(JavaClass("java.lang.Runnable"), metaclass=JavaProxyMeta):
+        def run(self):
+            pass
+    task = Task()
+    target = A()
+    obj = JavaClass("java.lang.StringBuilder")("sample")
+    values = batch([(target, "add", task), (target, "add", obj),
+                    (target, "get", 1), (target, "toArray", None)])
+    return (values[:2] == [True, True] and isinstance(values[2], JavaObject)
+            and javabridge.is_same_object(values[2], obj)
+            and javabridge.is_same_object(values[3][0], task.__proxy__)
+            and javabridge.is_same_object(values[3][1], obj))
+t("batch_wrapped_arguments", batch_wrapped_arguments, True)
+
+def scalar_returns_with_proxies():
+    from wumin.jtypes import jboolean, jbyte, jshort, jint, jlong, jfloat, jdouble, jchar
+    class ListProxy(A, metaclass=JavaProxyMeta):
+        pass
+    class MapProxy(HM, metaclass=JavaProxyMeta):
+        pass
+    proxies = [ListProxy(), MapProxy()]
+    values = [jboolean(True), jbyte(-7), jshort(1000), jint(123), jlong(2**40),
+              jfloat(1.25), jdouble(2.5), jchar("中"), "a\x00😀", None]
+    expected = [True, -7, 1000, 123, 2**40, 1.25, 2.5, "中", "a\x00😀", None]
+    target = A()
+    for obj in values + proxies:
+        target.add(obj)
+    def valid(items):
+        return (len(items) == len(expected) + 2 and items[-2] is proxies[0]
+                and items[-1] is proxies[1]
+                and all(type(x) is type(y) and x == y for x, y in zip(items, expected)))
+    indices = range(target.size())
+    return (valid([target.get(i) for i in indices]) and valid(target.toArray())
+            and valid(batch([(target, "get", i) for i in indices])))
+t("scalar_returns_with_proxies", scalar_returns_with_proxies, True)
+
 def batch_invalid_before_dispatch():
     class BadFlag:
         def __bool__(self):

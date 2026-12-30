@@ -22,7 +22,9 @@ from wumin.ui import (
     State,
     Text,
     Theme,
+    Widget,
     get_host,
+    get_widget_by_key,
     set_theme,
     diag_get,
 )
@@ -38,8 +40,7 @@ except Exception:
 
 DURATION = float(CFG.get("seconds", 120))
 
-status = State("start")
-items = State([["row-%d" % i, "v0"] for i in range(120)])
+items = State([("row-%d" % i, "v0") for i in range(120)])
 
 
 def build_detail(params):
@@ -80,8 +81,7 @@ def _proc_stats():
 
 def _sample():
     gc.collect()
-    widgets = sum(1 for o in gc.get_objects() if type(o).__name__ in (
-        "Widget", "Text", "Column", "Row", "Page", "Router", "For"))
+    widgets = sum(1 for o in gc.get_objects() if issubclass(type(o), Widget))
     data = {
         "t": round(time.perf_counter() - started, 2),
         "gc_objects": len(gc.get_objects()),
@@ -98,9 +98,11 @@ async def drive():
 
     host = get_host()
     router = app.router
+    home = router.current
     errors = []
     samples = []
     cycles = 0
+    refreshes = 0
     started = time.perf_counter()
     next_sample = 0.0
     while time.perf_counter() - started < DURATION:
@@ -109,13 +111,23 @@ async def drive():
             host.sync()
             if cycles % 7 == 0:
                 cur = list(items.get())
-                cur[cycles % len(cur)][1] = "v%d" % cycles
+                index = cycles % len(cur)
+                # Never mutate a row shared with the previous State snapshot.
+                value = "v%d" % (cycles + 1)
+                cur[index] = (cur[index][0], value)
                 items.set(cur)
+                row = get_widget_by_key("r-" + cur[index][0])
+                actual = host.run_sync(lambda: str(row.view.getText()))
+                if actual != value:
+                    raise AssertionError("stale row %d: %r != %r" % (index, actual, value))
+                refreshes += 1
             if cycles % 9 == 0:
                 set_theme(Theme(mode="dark" if (cycles // 9) % 2 == 0 else "light"))
                 host.sync()
             router.back()
             host.sync()
+            if not handle.is_done() or router.current is not home or router.stack_depth != 1:
+                raise AssertionError("route did not return to the original page")
             cycles += 1
         except Exception:
             errors.append(traceback.format_exc())
@@ -123,21 +135,23 @@ async def drive():
                 break
         now = time.perf_counter() - started
         if now >= next_sample:
-            samples.append(_sample())
+            # Do not count every previous diagnostic dictionary as live app
+            # objects in the next GC sample. Strings are not tracked by GC.
+            samples.append(json.dumps(_sample()))
             next_sample = now + 5.0
         await sleep(0.002)
-    return {"cycles": cycles, "errors": errors, "samples": samples}
+    return {"cycles": cycles, "refreshes": refreshes, "errors": errors,
+            "samples": [json.loads(sample) for sample in samples]}
 
 
-app = App()
-app.route("/home", initial=True)(build_list)
-app.add_route("/detail", build_detail)
+app = App(router)
 
 
 def finish(result):
     payload = dict(
         duration_seconds=DURATION,
         cycles=result["cycles"],
+        refreshes=result.get("refreshes", 0),
         errors=result["errors"],
         samples=result["samples"],
     )

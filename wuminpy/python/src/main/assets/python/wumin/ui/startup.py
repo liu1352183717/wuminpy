@@ -47,8 +47,13 @@ class StartupProbe:
     def start(self):
         timings = dict(getattr(self, "_prepared_timings", {}) or {})
         mark = time.perf_counter()
-        display = self.host.activity.getWindowManager().getDefaultDisplay()
-        self.refresh_hz = float(display.getRefreshRate())
+        from wumin.util.context import get_script_refresh_hz
+
+        rate = get_script_refresh_hz(self.host.activity)
+        if rate is None:
+            display = self.host.activity.getWindowManager().getDefaultDisplay()
+            rate = float(display.getRefreshRate())
+        self.refresh_hz = rate
         now = time.perf_counter()
         timings["display"] = round((now - mark) * 1000.0, 3)
         mark = now
@@ -137,9 +142,14 @@ class StartupProbe:
         if self.listener is not None:
             listener, self.listener = self.listener, None
             listener._probe = None
-            observer = self.view.getViewTreeObserver()
-            if observer.isAlive():
-                observer.removeOnDrawListener(listener)
+            from .events import release_listener
+            try:
+                if self.view is not None:
+                    observer = self.view.getViewTreeObserver()
+                    if observer.isAlive():
+                        observer.removeOnDrawListener(listener)
+            finally:
+                release_listener(listener)
 
     def close(self):
         if self.closed:

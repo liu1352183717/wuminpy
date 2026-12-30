@@ -71,6 +71,56 @@ class DesignTests(unittest.TestCase):
         self.put("tests/ui/run_ui_all.py", 'SUITES = []  # ("suite_new.ui.py", "new.json")')
         self.assertTrue(design.check_ui_suite_registry())
 
+    def test_ui_lifecycle_boundaries(self):
+        folder = design.UI_INIT.parent.relative_to(design.ROOT).as_posix()
+        self.put(folder + "/view.py", """
+class Widget:
+    def _mark_mounted(self):
+        self._mounted = True
+    def other(self):
+        self._mounted = True
+""")
+        self.put(folder + "/extra/view.py", """
+class Custom:
+    def _dispose_subtree(self):
+        self._parent = None
+        setattr(self, "_pending_attached", False)
+        self._prepare_tree()
+        self._bind_reactive_tree()
+""")
+        errors = design.check_ui_boundaries()
+        self.assertEqual(len(errors), 6, errors)
+        self.assertIn("extra/view.py:3", "\n".join(errors))
+
+    def test_float_uses_ui_mount_and_dispatch(self):
+        folder = design.UI_INIT.parents[1].relative_to(design.ROOT).as_posix()
+        self.put(folder + "/float/window.py", "root._prepare_tree()\nhost.handler.post(fn)")
+        errors = design.check_ui_boundaries()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(all("wumin/float/window.py:" in error for error in errors))
+
+    def test_ui_dispatch_boundaries(self):
+        folder = design.UI_INIT.parent.relative_to(design.ROOT).as_posix()
+        self.put(folder + "/host.py", "host.handler.post(fn)\nhost._actions.append(fn)")
+        self.put(folder + "/good.py", """
+# host._enqueue(fn)
+host.post(fn)
+host.update_structure(self, apply, value)
+host.run_sync(read)
+child._claim_parent(self)
+child._mark_mounted()
+""")
+        self.assertFalse(design.check_ui_boundaries())
+        self.put(folder + "/bad.py", """
+from .host import current_batch as frame
+host.handler.post(fn)
+host._actions.clear()
+host._enqueue(fn)
+""")
+        errors = design.check_ui_boundaries()
+        self.assertEqual(len(errors), 4, errors)
+        self.assertTrue(all("bad.py:" in error for error in errors))
+
     def test_full_mode_cannot_drop_suite(self):
         self.put("tests/bridge/suite_new.py", "")
         self.put("tests/bridge/verify.py",

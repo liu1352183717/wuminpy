@@ -36,6 +36,11 @@ public final class ProcessInfo {
         return sScript;
     }
 
+    /** 是否跑在独立的 MCP 守护进程（manifest 中 android:process=":mcp_guard"）。 */
+    public static boolean isMcpGuardProcess() {
+        return processName().endsWith(":mcp_guard");
+    }
+
     private static String readCmdline() {
         java.io.FileInputStream in = null;
         try {

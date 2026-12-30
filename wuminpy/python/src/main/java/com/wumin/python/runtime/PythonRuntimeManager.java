@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -97,7 +98,14 @@ public final class PythonRuntimeManager {
         void onBindFailed(String scriptId, String error);
     }
 
+    /** 任务终态事件：底层执行器主动上报，MCP 任务层事件驱动地同步状态。 */
+    public interface TaskOutcomeListener {
+        void onTaskOutcome(String scriptId, String state, String error, long finishedAtMs);
+    }
+
     private final Object mLock = new Object();
+    private final CopyOnWriteArrayList<TaskOutcomeListener> mOutcomeListeners =
+            new CopyOnWriteArrayList<>();
     final ProcessSlot[] mSlots = new ProcessSlot[SERVICE_CLASSES.length];
     /** scriptId → 任务账目（保留最近结束的 N 个用于诊断）。 */
     private final Map<String, TaskRecord> mTasks = new LinkedHashMap<>();
@@ -259,27 +267,45 @@ public final class PythonRuntimeManager {
                     ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
                     am.getMemoryInfo(memory);
                     if (memory.lowMemory) return;
-                    uiBinding = binding;
                     uiWarmupStartMs = android.os.SystemClock.uptimeMillis();
                     uiWarmupRequests++;
-                    Intent intent = new Intent(mAppContext, UiWarmupService.class);
-                    if (!mAppContext.bindService(intent, binding,
-                            Context.BIND_AUTO_CREATE | Context.BIND_NOT_FOREGROUND)) {
-                        releaseWarmupLocked();
-                        return;
-                    }
                 } catch (RuntimeException unavailable) {
                     Log.w(TAG, "UI warmup unavailable", unavailable);
-                    releaseWarmupLocked();
                     return;
                 }
+                if (!bindUiLocked(binding)) return;
                 mWatchdog.postDelayed(() -> {
                     synchronized (mLock) {
-                        if (uiBinding == binding && !binding.ready) releaseWarmupLocked();
+                        if (uiBinding == binding && !binding.ready && !binding.claimed) releaseWarmupLocked();
                     }
                 }, START_TIMEOUT_MS);
             }
         }, delayMs);
+    }
+
+    private boolean bindUiLocked(UiBinding binding) {
+        uiBinding = binding;
+        try {
+            Intent intent = new Intent(mAppContext, UiWarmupService.class);
+            if (mAppContext.bindService(intent, binding,
+                    Context.BIND_AUTO_CREATE | Context.BIND_NOT_FOREGROUND)) return true;
+        } catch (RuntimeException unavailable) {
+            Log.w(TAG, "UI binding unavailable", unavailable);
+        }
+        releaseWarmupLocked();
+        return false;
+    }
+
+    // Android may reclaim an empty process between Activity.onDestroy and
+    // Python resource cleanup. Keep the binding until DONE, including cold starts.
+    private void holdUiUntilDoneLocked() {
+        if (uiBinding != null) {
+            uiBinding.claimed = true;
+        } else {
+            UiBinding active = new UiBinding();
+            active.claimed = true;
+            bindUiLocked(active);
+        }
     }
 
     private void releaseWarmupLocked() {
@@ -295,15 +321,15 @@ public final class PythonRuntimeManager {
     }
 
     private final class UiBinding implements ServiceConnection {
-        boolean ready;
+        boolean ready, claimed;
 
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
             synchronized (mLock) {
-                if (uiBinding != this) return;
+                if (uiBinding != this || claimed) return;
                 android.os.Message prepare = android.os.Message.obtain(null, UiWarmupService.PREPARE);
                 prepare.replyTo = new Messenger(new Handler(mWatchdog.looper(), msg -> {
                     synchronized (mLock) {
-                        if (uiBinding == this && msg.what == UiWarmupService.READY && !ready) {
+                        if (uiBinding == this && !claimed && msg.what == UiWarmupService.READY && !ready) {
                             uiWarmupReady++;
                             uiWarmupLastWaitMs = android.os.SystemClock.uptimeMillis() - uiWarmupStartMs;
                             uiWarmupWaitTotalMs += uiWarmupLastWaitMs;
@@ -362,7 +388,7 @@ public final class PythonRuntimeManager {
     }
 
     private final class DedicatedRun {
-        final TaskRecord task;
+        TaskRecord task;
         final Intent intent;
         final String key;
         DedicatedRun next;
@@ -383,12 +409,48 @@ public final class PythonRuntimeManager {
             // A fresh Messenger per launch prevents late messages reaching a successor.
             intent.putExtra(DedicatedScript.HOST, new Messenger(new Handler(mWatchdog.looper(), msg -> {
                 synchronized (mLock) {
+                    // Android can restore the old Intent in a fresh process if
+                    // Python exits before the first frame. That Activity has
+                    // its own endpoint, but no task left to send it START.
+                    if (msg.what == DedicatedScript.READY && msg.replyTo != null
+                            && "ui".equals(key) && (dedicated.get(key) != this || child != null)) {
+                        if (!msg.replyTo.equals(child) && msg.arg2 == 1
+                                && dedicated.get(key) == null
+                                && task.state == TaskRecord.State.CRASHED) {
+                            // The UI process was reclaimed while its task stayed in
+                            // recents. Android restored the Activity from its saved
+                            // state and delivered READY through the old Messenger.
+                            // Reuse that channel as a fresh attempt of the same task;
+                            // the previous (crashed) record remains in mFinished.
+                            TaskRecord restored = new TaskRecord(
+                                    task.id, task.type, task.filePath, task.debug, task.priority);
+                            restored.slotName = task.slotName;
+                            restored.generation = ++dedicatedGeneration;
+                            restored.state = TaskRecord.State.STARTING;
+                            task = restored;
+                            done = false;
+                            error = null;
+                            child = null;
+                            next = null;
+                            dedicated.put(key, this);
+                            mTasks.put(restored.id, restored);
+                        } else if (!msg.replyTo.equals(child)) {
+                            try {
+                                msg.replyTo.send(android.os.Message.obtain(null, DedicatedScript.REJECT));
+                            } catch (RemoteException ignored) {
+                                // The restored Activity has already gone away.
+                            }
+                            return true;
+                        } else {
+                            return true;
+                        }
+                    }
                     if (dedicated.get(key) != this) return true;
                     if (msg.what == DedicatedScript.READY && child == null && msg.replyTo != null) {
                         if ("ui".equals(key)) {
                             task.uiPrewarmed = msg.arg1 == 1;
                             if (msg.arg1 == 1) uiWarmupHits++; else uiWarmupMisses++;
-                            releaseWarmupLocked();
+                            holdUiUntilDoneLocked();
                         }
                         child = msg.replyTo;
                         task.resources.attach(child);
@@ -411,6 +473,7 @@ public final class PythonRuntimeManager {
                         mWatchdog.schedule(task, this::timeout, STOP_HOST_TIMEOUT_MS);
                     } else if (msg.what == DedicatedScript.DONE && child != null && !done) {
                         done = true;
+                        if ("ui".equals(key)) releaseWarmupLocked();
                         error = msg.getData().getString(PythonRunner.EXTRA_ERROR);
                         task.resources.finish(msg.getData().getIntArray(TaskResources.COUNTS));
                         mWatchdog.schedule(task, this::timeout, FINISH_DEATH_WAIT_MS);
@@ -498,7 +561,11 @@ public final class PythonRuntimeManager {
 
         void complete(TaskRecord.State state, String message) {
             finishTaskLocked(task, state, message);
-            mWatchdog.post(() -> RuntimeProcessUtil.sendLocalFinished(mAppContext, task.id, task.generation, message));
+            // A restored UI may replace task before the watchdog sends this broadcast.
+            String finishedId = task.id;
+            long finishedGeneration = task.generation;
+            mWatchdog.post(() -> RuntimeProcessUtil.sendLocalFinished(
+                    mAppContext, finishedId, finishedGeneration, message));
         }
     }
 
@@ -606,13 +673,34 @@ public final class PythonRuntimeManager {
         if (rec.debug) {
             String id = rec.id;
             String failure = state == TaskRecord.State.FAILED || state == TaskRecord.State.CRASHED ? error : null;
-            mWatchdog.post(() -> DebugSessionManager.getInstance().taskFinished(id, failure));
+            mWatchdog.post(() -> DebugSessionManager.getInstance().taskFinished(
+                    id, failure, state == TaskRecord.State.FINISHED));
         }
         mFinished.addLast(rec);
         if (mFinished.size() > MAX_FINISHED_TASKS) {
             TaskRecord oldest = mFinished.removeFirst();
             mTasks.remove(oldest.id, oldest);
         }
+        notifyTaskOutcomeLocked(rec);
+    }
+
+    private void notifyTaskOutcomeLocked(TaskRecord rec) {
+        for (TaskOutcomeListener listener : mOutcomeListeners) {
+            try {
+                listener.onTaskOutcome(rec.id, rec.state.name(), rec.error, rec.finishedAtMs);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public void addTaskOutcomeListener(TaskOutcomeListener listener) {
+        if (listener != null && !mOutcomeListeners.contains(listener)) {
+            mOutcomeListeners.add(listener);
+        }
+    }
+
+    public void removeTaskOutcomeListener(TaskOutcomeListener listener) {
+        if (listener != null) mOutcomeListeners.remove(listener);
     }
 
     private void scheduleQueueExpiryLocked(TaskRecord rec, long ttlMs) {
@@ -1242,6 +1330,43 @@ public final class PythonRuntimeManager {
         }
         synchronized (mLock) {
             return task.resources.describe(task, live, timeout);
+        }
+    }
+
+    /**
+     * 读取一个脚本任务的权威状态（包括已结束进入历史窗口的任务）。
+     * 返回 found/state/terminal/error/finished_at 等；供 MCP 任务层查询终态与错误原因。
+     */
+    public JSONObject taskOutcome(String scriptId) throws org.json.JSONException {
+        JSONObject out = new JSONObject();
+        if (scriptId == null) {
+            out.put("found", false);
+            return out;
+        }
+        synchronized (mLock) {
+            TaskRecord rec = mTasks.get(scriptId);
+            if (rec == null) {
+                for (TaskRecord finished : mFinished) {
+                    if (scriptId.equals(finished.id)) {
+                        rec = finished;
+                        break;
+                    }
+                }
+            }
+            if (rec == null) {
+                out.put("found", false);
+                return out;
+            }
+            out.put("found", true);
+            out.put("script_id", rec.id);
+            out.put("state", rec.state.name());
+            out.put("terminal", rec.isTerminal());
+            out.put("type", rec.type);
+            out.put("file_path", rec.filePath == null ? "" : rec.filePath);
+            out.put("error", rec.error == null ? "" : rec.error);
+            out.put("finished_at", rec.finishedAtMs);
+            out.put("created_at", rec.createdAtMs);
+            return out;
         }
     }
 

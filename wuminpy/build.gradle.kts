@@ -428,6 +428,11 @@ project(":app") {
 
                     // Wumin packages are shipped under python/lib/python3.14/wumin only.
                     delete(file("$mergedPythonDir/wumin"))
+                    // Inspect merged assets, including examples supplied by library modules.
+                    val stray = fileTree(mergedPythonDir.parentFile) {
+                        include("**/__pycache__/**", "example/**/*.pyc", "**/*.pyc.bak")
+                    }.files.firstOrNull()
+                    check(stray == null) { "Desktop Python cache leaked into Android assets: $stray" }
                 }
             }
         }

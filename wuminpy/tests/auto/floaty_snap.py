@@ -1,22 +1,15 @@
 # -*- coding: utf-8 -*-
 import json, time
-import wumin.ui.floaty as floaty
+from wumin import floaty
 import wumin.auto as auto
-from wumin.ui import LinearLayout, TextView
+from wumin.ui import Text
 
 res = {}
-def build(ctx):
-    box = LinearLayout(ctx, "vertical")
-    box.padding(24, 16)
-    box.background_color(0xFF2E7D32)
-    t = TextView(ctx, "SNAP_TEST")
-    t.text_size(22)
-    t.text_color(0xFFFFFFFF)
-    box.add_child(t)
-    return box
+def build():
+    return Text("FLOATY_TEST", padding="18dp", background="@surface")
 
 try:
-    win = floaty.panel(build, title="贴边测试", x=100, y=700)
+    win = floaty.show(build, draggable=True, snap=True, x=100, y=700)
     time.sleep(1.0)
     res["start"] = win.position()
     # 拖到最左 → 应贴左边
@@ -30,6 +23,7 @@ try:
     res["right_snap"] = win.position()
     win.close()
 except Exception as e:
+    floaty.close_all()
     import traceback
     res["error"] = repr(e); res["tb"] = traceback.format_exc()
 open("/sdcard/PYScripts/floaty_snap.json", "w").write(json.dumps(res, ensure_ascii=False, indent=1))

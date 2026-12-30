@@ -237,7 +237,9 @@ public final class AgentTools {
             }
         }
         o.put("urls", urls);
-        o.put("token_file", "/sdcard/Download/DSH-Go/.agent-token");
+        o.put("token_file", AgentServer.tokenFilePath(context));
+        o.put("agent_debug", AgentServer.isAgentDebugEnabled(context));
+        o.put("watchdog", AgentServer.watchdogStatus(context));
         if (reboot) o.put("rebooting", true);
         o.put("hint", "带 ?token= 或请求头 X-Agent-Token；支持 Accept: text/event-stream");
         return o;

@@ -37,6 +37,7 @@ public class KeepAliveBootReceiver extends BroadcastReceiver {
             AppLog.i(TAG, action + " keepalive attempt");
             if (AgentServer.isEnabled(app)) {
                 McpKeepAliveService.start(app);
+                com.wumin.wuminpy.keepalive.McpWatchdogService.start(app);
             }
         } catch (Throwable t) {
             AppLog.w(TAG, action + " restore keepalive failed", t);

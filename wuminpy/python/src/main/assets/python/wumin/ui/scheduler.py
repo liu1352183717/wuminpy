@@ -8,13 +8,24 @@ the event loop, which computes the next wake-up timeout from the loop's timer
 heap instead of polling at a fixed rate.
 """
 
-import asyncio
 import functools
 import threading
-import traceback
+import time
+
+from . import _errors
 
 _scheduler = None
 _scheduler_lock = threading.Lock()
+_asyncio_module = None
+
+
+def _load_asyncio():
+    """Import asyncio only when a loop, timer or coroutine is actually needed."""
+    global _asyncio_module
+    if _asyncio_module is None:
+        import asyncio as module
+        _asyncio_module = module
+    return _asyncio_module
 
 
 def set_scheduler(scheduler):
@@ -33,12 +44,29 @@ class Scheduler:
 
     def __init__(self, host):
         self.host = host
-        self.loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(self.loop)
+        self._loop = None
+        self._asyncio = None
+        self._loop_attached = False
+        self._lock = threading.Lock()
+        self._timer_ops = []
         self._owner_thread = threading.get_ident()
         self._tasks = set()
         self._closed = False
         self._pumping = False
+
+    @property
+    def loop(self):
+        """Return the script event loop, creating it on first use."""
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("async scheduler is not running")
+            if self._loop is None:
+                self._asyncio = _load_asyncio()
+                self._loop = self._asyncio.new_event_loop()
+            if not self._loop_attached and threading.get_ident() == self._owner_thread:
+                self._asyncio.set_event_loop(self._loop)
+                self._loop_attached = True
+            return self._loop
 
     # ---- wake helpers ----
 
@@ -56,24 +84,32 @@ class Scheduler:
         if self._closed:
             raise RuntimeError("async scheduler is not running")
         handle = None
-        deadline = self.loop.time() + seconds
+        # Compute the deadline at submission, including time spent waiting for
+        # the script thread. Worker threads must not install their own loops.
+        deadline = time.monotonic() + seconds
+        cancelled = False
 
         def arm():
             nonlocal handle
-            if not self._closed:
-                handle = self.loop.call_at(deadline, callback)
+            if not self._closed and not cancelled:
+                handle = self.loop.call_later(max(0.0, deadline - time.monotonic()), callback)
 
         def disarm():
+            nonlocal cancelled
+            cancelled = True
             if handle is not None:
                 handle.cancel()
 
         def dispatch(fn):
-            if self._closed:
-                return
             if threading.get_ident() == self._owner_thread:
                 fn()
-            else:
-                self.loop.call_soon_threadsafe(fn)
+                return
+            with self._lock:
+                if self._closed:
+                    return
+                wake = not self._timer_ops
+                self._timer_ops.append(fn)
+            if wake:
                 self.wake_host()
 
         dispatch(arm)
@@ -81,9 +117,12 @@ class Scheduler:
 
     def spawn(self, awaitable):
         """Schedule *awaitable* on the script-thread loop and return its Task."""
-        if self._closed or self.loop.is_closed():
+        if self._closed:
             raise RuntimeError("async scheduler is not running")
-        task = asyncio.ensure_future(awaitable, loop=self.loop)
+        loop = self.loop
+        if loop.is_closed():
+            raise RuntimeError("async scheduler is not running")
+        task = self._asyncio.ensure_future(awaitable, loop=loop)
         self._tasks.add(task)
 
         def done(t):
@@ -94,7 +133,7 @@ class Scheduler:
                 except BaseException:
                     exc = None
                 if exc is not None:
-                    traceback.print_exception(type(exc), exc, exc.__traceback__)
+                    _errors.print_error(exc)
             self.wake_host()
 
         task.add_done_callback(done)
@@ -105,23 +144,36 @@ class Scheduler:
 
     def pump(self):
         """Run currently ready callbacks and due timers once, then return."""
-        if self._closed or self.loop.is_closed() or self._pumping:
+        if self._closed or self._pumping:
             return
         self._pumping = True
         try:
+            if self._timer_ops:
+                with self._lock:
+                    ops, self._timer_ops = self._timer_ops, []
+                for op in ops:
+                    op()
+            loop = self._loop
+            if loop is None or loop.is_closed():
+                return
+            if not self._loop_attached and threading.get_ident() == self._owner_thread:
+                self._asyncio.set_event_loop(loop)
+                self._loop_attached = True
             # ``call_soon(loop.stop)`` is processed after callbacks that were
             # already ready; run_forever therefore returns in the same tick.
-            self.loop.call_soon(self.loop.stop)
-            self.loop.run_forever()
+            loop.call_soon(loop.stop)
+            loop.run_forever()
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
         finally:
             self._pumping = False
 
     def next_timeout(self, default=0.5):
         """Seconds until the next loop timer, or *default* when idle."""
-        loop = self.loop
-        if loop.is_closed():
+        if self._timer_ops:
+            return 0.0
+        loop = self._loop
+        if loop is None or loop.is_closed():
             return default
         try:
             # A coroutine may have scheduled another step in the last pump.
@@ -139,10 +191,16 @@ class Scheduler:
         return default
 
     def close(self):
-        if self._closed:
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            self._timer_ops.clear()
+            loop = self._loop
+        if loop is None:
+            self._tasks.clear()
             return
-        self._closed = True
-        loop = self.loop
+        asyncio = self._asyncio
         # This loop belongs exclusively to the App. Include nested create_task()
         # calls, which do not pass through Scope.launch().
         tasks = {t for t in self._tasks if not t.done()}
@@ -164,18 +222,20 @@ class Scheduler:
                 if pending:
                     loop.run_until_complete(asyncio.sleep(0))
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
         self._tasks.clear()
         try:
             if not loop.is_closed():
                 loop.close()
         except BaseException:
-            traceback.print_exc()
-        try:
-            if asyncio.get_event_loop() is loop:
-                asyncio.set_event_loop(None)
-        except Exception:
-            pass
+            _errors.print_error()
+        if self._loop_attached:
+            try:
+                if asyncio.get_event_loop() is loop:
+                    asyncio.set_event_loop(None)
+            except Exception:
+                pass
+            self._loop_attached = False
 
 
 async def run_in_thread(fn, *args, **kwargs):
@@ -184,7 +244,7 @@ async def run_in_thread(fn, *args, **kwargs):
     Returns the callable's result when awaited.  A wake-up callback is posted
     to the host queue on completion so the script loop re-pumps promptly.
     """
-    loop = asyncio.get_running_loop()
+    loop = _load_asyncio().get_running_loop()
     call = functools.partial(fn, *args, **kwargs)
     future = loop.run_in_executor(None, call)
 
@@ -199,4 +259,4 @@ async def run_in_thread(fn, *args, **kwargs):
 
 async def sleep(seconds):
     """Async sleep that yields to other UI work on the script thread."""
-    await asyncio.sleep(max(0.0, float(seconds)))
+    await _load_asyncio().sleep(max(0.0, float(seconds)))

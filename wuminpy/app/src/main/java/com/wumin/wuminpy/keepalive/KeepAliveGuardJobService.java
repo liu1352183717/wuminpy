@@ -28,6 +28,12 @@ public class KeepAliveGuardJobService extends JobService {
                 try {
                     boolean started = KeepAliveGuard.tryWakeOwner(getApplicationContext());
                     AppLog.i(TAG, "守护 Job id=" + jobId + " 拉起结果=" + started);
+                    try {
+                        if (com.wumin.automation.tool.AgentServer.isEnabled(getApplicationContext())) {
+                            McpWatchdogService.start(getApplicationContext());
+                        }
+                    } catch (Throwable ignored) {
+                    }
                     if (jobId == KeepAliveGuard.JOB_ID_RECOVERY) {
                         // 恢复 Job 执行时顺便确认周期守护还在，防止覆盖安装/清任务后只剩单次任务。
                         KeepAliveGuard.ensurePeriodic(getApplicationContext());

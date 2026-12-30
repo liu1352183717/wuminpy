@@ -8,10 +8,11 @@
     tools:ignore="ResourceName">
 
     <androidx.appcompat.widget.AppCompatImageView
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:id="@+id/float_home"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_gravity="center"
-        android:background="@drawable/circle_bluegray"
+        android:background="@drawable/float_bg_ball"
         android:contentDescription="悬浮菜单"
         android:elevation="6dp"
         android:padding="9dp"

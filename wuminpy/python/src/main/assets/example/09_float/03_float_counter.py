@@ -2,7 +2,7 @@
 
 普通 .py 直接运行；拖动标题行移动，点 +1/-1/重置 看 State 实时刷新。
 """
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import Button, Column, Row, State, Text
 
 count = State(0)

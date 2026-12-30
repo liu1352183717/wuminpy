@@ -94,6 +94,126 @@ def get_current_script_id():
     return None
 
 
+def bind_script_window(activity, name, signature):
+    """Bind one Activity instance method with an explicit signature.
+
+    ``JavaObject.__getattr__`` enumerates the whole class member table on its
+    first attribute access. A signed instance binding resolves only the
+    requested JNI method, so host code that needs a few known methods can
+    skip that scan. Works for PythonUIActivity subclasses; returns None when
+    the host lacks the method and for unusable wrappers.
+    """
+    try:
+        ref = activity.ref
+        return javabridge.bind_instance(ref, name, signature)
+    except Exception:
+        return None
+
+
+def get_script_choreographer(activity):
+    """Return the PythonUIActivity's cached Choreographer, or None.
+
+    Presentation and floating windows have no cached clock and fall back to
+    their own main-thread lookup.
+    """
+    bound = bind_script_window(
+        activity, "getScriptChoreographer", "()Landroid/view/Choreographer;")
+    if bound is None:
+        return None
+    try:
+        return bound()
+    except Exception:
+        return None
+
+
+def get_script_config(activity):
+    """Return (uiMode, orientation) without scanning Activity/Resources."""
+    get_resources = bind_script_window(
+        activity, "getResources", "()Landroid/content/res/Resources;")
+    if get_resources is None:
+        return None
+    try:
+        resources = get_resources()
+        get_config = javabridge.bind_instance(
+            resources.ref, "getConfiguration", "()Landroid/content/res/Configuration;")
+        config = get_config()
+        return (int(javabridge.get_field(config.ref, "", "uiMode")),
+                int(javabridge.get_field(config.ref, "", "orientation")))
+    except Exception:
+        return None
+
+
+def get_script_display_metrics(activity):
+    """Return (density, scaledDensity) without scanning the Activity API."""
+    get_resources = bind_script_window(
+        activity, "getResources", "()Landroid/content/res/Resources;")
+    if get_resources is None:
+        return None
+    try:
+        resources = get_resources()
+        get_metrics = javabridge.bind_instance(
+            resources.ref, "getDisplayMetrics", "()Landroid/util/DisplayMetrics;")
+        metrics = get_metrics()
+        return (float(javabridge.get_field(metrics.ref, "", "density")),
+                float(javabridge.get_field(metrics.ref, "", "scaledDensity")))
+    except Exception:
+        return None
+
+
+def get_script_refresh_hz(activity):
+    """Return the default display refresh rate without member scans."""
+    get_manager = bind_script_window(
+        activity, "getWindowManager", "()Landroid/view/WindowManager;")
+    if get_manager is None:
+        return None
+    try:
+        manager = get_manager()
+        get_display = javabridge.bind_instance(
+            manager.ref, "getDefaultDisplay", "()Landroid/view/Display;")
+        display = get_display()
+        get_rate = javabridge.bind_instance(display.ref, "getRefreshRate", "()F")
+        return float(get_rate())
+    except Exception:
+        return None
+
+
+def call_script_window(activity, name, signature, *args):
+    """Call a PythonUIActivity method via signed instance binding.
+
+    Returns ``(handled, value)``. ``handled`` is False for other host types or
+    when binding is unavailable, so callers keep the generic attribute path.
+    Java exceptions raised by the method itself still propagate.
+    """
+    bound = bind_script_window(activity, name, signature)
+    if bound is None:
+        return False, None
+    return True, bound(*args)
+
+
+def _owns_script_window(activity, script_id):
+    """True when *activity* is still the registered window for *script_id*."""
+    bound = bind_script_window(activity, "ownsScriptWindow", "(Ljava/lang/String;)Z")
+    if bound is None:
+        return False
+    try:
+        return bool(bound(script_id))
+    except Exception:
+        return False
+
+
+def _injected_activity(script_id):
+    # Only trust a registered window for the active task. A service context,
+    # a replaced Activity or a virtual window must use the normal lookup.
+    try:
+        import wumin
+        activity = vars(wumin).get("android_context")
+        if not isinstance(activity, JavaObject):
+            return None
+        return activity if _owns_script_window(activity, script_id) else None
+    except Exception:
+        return None
+
+
 def get_current_activity(required: bool = False):
     """Return the current Python UI host window for this script, or None.
 
@@ -102,14 +222,20 @@ def get_current_activity(required: bool = False):
     with the same window-host methods), so wumin.ui's UiHost can drive a
     Presentation instead of an Activity without a separate host API.
     """
-    activity = None
-    ui_activity = _get_python_ui_activity_class()
     script_id = get_current_script_id()
+    activity = _injected_activity(script_id) if script_id else None
+    if activity is not None:
+        return activity
+    ui_activity = _get_python_ui_activity_class()
     if ui_activity is not None:
         if script_id:
             try:
                 activity = ui_activity.getActivityForScript(script_id)
             except Exception:
+                activity = None
+            # The registry can still hold a window that has begun destroying.
+            # Apply the same ownership check as the injected path.
+            if activity is not None and not _owns_script_window(activity, script_id):
                 activity = None
         if activity is None and script_id is None:
             try:

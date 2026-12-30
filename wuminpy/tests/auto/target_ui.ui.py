@@ -5,6 +5,7 @@ from wumin.ui.layouts import VStack
 from wumin.ui.widgets import Text, Button, EditText, Switch
 
 MARK = "/sdcard/PYScripts/auto_click_ok.txt"
+JSON_TEXT = 'JSON"引号\\反斜杠\n换行\t制表😀'
 
 app = App()
 
@@ -24,6 +25,10 @@ def page():
         edit,
         sw,
         Text("尾部文本"),
+        # 含正则特殊字符的字面量文本：验证 startsWith/endsWith 不再按正则解释
+        Text("REGEX.A+B[测试]").text_size(13),
+        # 含 JSON 特殊字符的字面量文本：验证精确匹配与 raw JSON 序列化转义往返
+        Text(JSON_TEXT).text_size(13),
     ).fill_width().padding(16)
 
 

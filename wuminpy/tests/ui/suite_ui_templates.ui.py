@@ -114,7 +114,7 @@ async def exercise():
         clicked.clear()
         target = next(iter(tpl._controller._views.values()))
         child, item = target
-        app.host.events.put(("ui", child._children[1]._key, "click", ""))
+        app.host.events.put(("ui", child._children[1]._event_id, "click", ""))
         await sleep(0.4)
         check("template_click_current_item", clicked == [item],
               clicked=clicked, item=item)

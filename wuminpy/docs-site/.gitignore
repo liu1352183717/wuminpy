@@ -1,0 +1,5 @@
+# MkDocs 构建输出
+site/
+# 本机预览缓存
+.cache/
+__pycache__/

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮 HUD 的深色回退基底；正常从主题 colorSurface 系列角色取色，随背景预设与明暗自适应。 -->
+<resources>
+    <color name="palette_float_hud_glass_top">#0C1724</color>
+    <color name="palette_float_hud_glass_bottom">#040810</color>
+    <color name="palette_float_hud_panel_top">#0A1420</color>
+    <color name="palette_float_hud_panel_bottom">#03070C</color>
+    <color name="palette_float_hud_muted">#8D9DA8</color>
+    <color name="palette_float_hud_fallback_primary">#D81B60</color>
+
+    <!-- 启动画面品牌色：取自桌面图标 ic_launcher 的深蓝底、白 W、蓝色下划线与黄色圆点。 -->
+    <color name="palette_splash_bg">#1A1D2E</color>
+    <color name="palette_splash_grid">#1AFFFFFF</color>
+    <color name="palette_splash_white">#FFFFFF</color>
+    <color name="palette_splash_blue">#3776AB</color>
+    <color name="palette_splash_blue_bright">#6CC4FF</color>
+    <color name="palette_splash_yellow">#FFD43B</color>
+    <color name="palette_splash_text_soft">#C9D2E8</color>
+</resources>

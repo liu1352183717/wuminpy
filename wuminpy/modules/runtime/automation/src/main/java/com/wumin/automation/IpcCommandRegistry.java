@@ -1,5 +1,7 @@
 package com.wumin.automation;
 
+import com.wumin.logger.AppLog;
+
 import org.json.JSONObject;
 
 import java.io.PrintWriter;
@@ -33,6 +35,21 @@ final class IpcCommandRegistry {
             return;
         }
         CommandHandler handler = HANDLERS.get(action);
-        if (handler != null) handler.handle(action, cmd, writer, service);
+        if (handler == null) {
+            JSONObject response = new JSONObject();
+            response.put("status", "error");
+            response.put("msg", "unknown action: " + action);
+            writer.println(response.toString());
+            return;
+        }
+        try {
+            handler.handle(action, cmd, writer, service);
+        } catch (Exception e) {
+            AppLog.e("IPC", "command failed: " + action, e);
+            JSONObject response = new JSONObject();
+            response.put("status", "error");
+            response.put("msg", "command failed: " + action);
+            writer.println(response.toString());
+        }
     }
 }

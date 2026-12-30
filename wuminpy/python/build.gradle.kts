@@ -119,7 +119,7 @@ android {
     // list, which ignores asset directories beginning with an underscore.
     // aapt 默认会忽略以下划线开头的资源目录，这里只关掉 .git 的忽略；
     // wumin.util.adapt.py / wumin.util.images.py 现在是普通源码，随 assets 一起发布。
-    aaptOptions.ignoreAssetsPattern = "!.git"
+    aaptOptions.ignoreAssetsPattern = "!.git:__pycache__:*.pyc.bak"
 
     sourceSets.getByName("main") {
         assets.excludes.addAll(

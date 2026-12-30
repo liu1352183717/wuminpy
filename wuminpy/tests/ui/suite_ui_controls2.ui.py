@@ -123,20 +123,24 @@ def run_tests():
         lambda: app._root._children[-1].view.isAttachedToWindow()))
     check("refreshing_state", lambda: bool(refreshing.get()) is False)
     host.run_sync(lambda: None)
-    print("CONTROLS2_SUITE " + json.dumps(RESULTS, ensure_ascii=False))
-    try:
-        with open("/sdcard/PYScripts/ui_suite_controls2.json", "w", encoding="utf-8") as fh:
-            json.dump(RESULTS, fh, ensure_ascii=False)
-    except Exception:
-        pass
 
 
 app = App(build_page)
 
 
-def _later():
-    run_tests()
+def _exercise():
+    try:
+        run_tests()
+    except Exception:
+        import traceback
+        RESULTS.append({"name": "controls_exception", "ok": False, "error": traceback.format_exc()})
+    try:
+        print("CONTROLS2_SUITE " + json.dumps(RESULTS, ensure_ascii=False))
+        with open("/sdcard/PYScripts/ui_suite_controls2.json", "w", encoding="utf-8") as fh:
+            json.dump(RESULTS, fh, ensure_ascii=False)
+    finally:
+        app.stop()
 
 
-threading.Timer(0.8, _later).start()
+app.on_create(lambda: threading.Thread(target=_exercise, name="ControlsSuite").start())
 app.run()

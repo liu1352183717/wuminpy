@@ -9,8 +9,8 @@ try:
     import numpy as np
 except ImportError as _exc:  # 典型的新环境：还没装 numpy
     raise ImportError(
-        "wumin.ml 需要 numpy：在终端执行  pip install numpy  "
-        "（首次会从源码编译，约 10 分钟）") from _exc
+        "wumin.ml 需要 numpy：请优先在「扩展 → 扩展包」安装 NumPy 2.5.4（免编译）；"
+        "也可在终端执行  pip install numpy==2.5.4  ") from _exc
 
 from .fields import INDEX, ORT_API_VERSION, OrtApi, OrtApiBase
 

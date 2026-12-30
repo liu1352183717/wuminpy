@@ -73,6 +73,7 @@ public class PythonAIAgentService extends Service {
         runtime = new DedicatedScript(intent, false, () ->
                 new Thread(() -> runAgent(debug), "AI-Agent-" + mScriptId).start(), this::stopSelf,
                 AIAgentBridge::stopWaitingForTasks);
+        runtime.connect(false);
         return START_NOT_STICKY;
     }
 

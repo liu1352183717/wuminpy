@@ -84,6 +84,22 @@ def check_factories(host):
     ))
     check("plain_batch_parity", all(same_layout(host, a, b)[0]
                                     for a, b in zip(plain._children, slow._children)))
+    styled = Text("Title", text_size="20sp", text_color="#112233", background="#445566",
+                  padding="14dp", width="200dp")
+    styled_ref = ReferenceLabel("Title", text_size="20sp", text_color="#112233",
+                                background="#445566", padding="14dp", width="200dp")
+    sized = Text("OnlySize", text_size="16sp", text_color="#223344")
+    sized_ref = ReferenceLabel("OnlySize", text_size="16sp", text_color="#223344")
+    app.root.add(Row(styled, styled_ref, sized, sized_ref))
+    host.sync()
+    time.sleep(0.1)
+    host.sync()
+    styled_ok, styled_diff = same_layout(host, styled, styled_ref)
+    sized_ok, sized_diff = same_layout(host, sized, sized_ref)
+    check("styled_label_factory_parity", styled_ok and sized_ok and host.run_sync(
+        lambda: (int(styled._view.getBackground().getColor()) & 0xffffffff) == 0xff445566
+        and (int(styled_ref._view.getBackground().getColor()) & 0xffffffff) == 0xff445566),
+        styled=styled_diff, sized=sized_diff)
     fast.set_prop("radius", "10dp")
     fast._children[1].set_prop("hint", "updated")
     fast._children[1].set_prop("text", "new")
@@ -93,6 +109,61 @@ def check_factories(host):
         and str(fast._children[1]._view.getText()) == "new"
         and int(fast._view.getBackground().getCornerRadius()) == dimension("10dp")
     ))
+
+
+def check_creation_paths(host):
+    from wumin.ui.xml import inflate
+
+    class SingleCard(Card):
+        pass
+
+    def make(cls):
+        return cls(Text(label="title"), Button(value="go", bg="#123456"),
+                   Input(value="alice", placeholder="account"), gap="5px",
+                   corner_radius="13px", card_background="#654321")
+
+    def snapshot(card):
+        label, button, field = (node.view for node in card._children)
+        return [str(label.getText()), str(button.getText()), str(field.getText()),
+                str(field.getHint()), int(button.getBackground().getColor()) & 0xffffffff,
+                int(card.view.getBackground().getCornerRadius()),
+                int(card.view.getBackground().getColor().getDefaultColor()) & 0xffffffff,
+                int(button.getLayoutParams().topMargin)]
+
+    expected = ["title", "go", "alice", "account", 0xff123456, 13, 0xff654321, 5]
+    xml = ('<Column><Card gap="5px" corner_radius="13px" card_background="#654321">'
+           '<Text label="title"/><Button value="go" bg="#123456"/>'
+           '<Input value="alice" placeholder="account"/></Card></Column>')
+    for name, root, path in (("single", make(SingleCard), None),
+                             ("leaves", make(Card), "leaf_batch"),
+                             ("tree", Column(make(Card)), "nested_batch"),
+                             ("xml", inflate(xml), "nested_batch")):
+        card = root if isinstance(root, Card) else root._children[0]
+        before = stats()
+        root._mount_tree()
+        try:
+            actual = host.run_sync(lambda: snapshot(card))
+            after = stats()
+            hits = [key for key in ("leaf_batch", "nested_batch")
+                    if after[key]["calls"] > before[key]["calls"]]
+            check("alias_" + name, actual == expected and hits == ([path] if path else []),
+                  actual=actual, hits=hits)
+        finally:
+            root._dispose_subtree()
+
+    source = State("first")
+    dynamic = Row()
+    dynamic._mount_tree()
+    try:
+        dynamic.add_all([Text(label=source), Input(value="alice", placeholder=None)])
+        label, field = dynamic._children
+        initial = host.run_sync(lambda: str(label.view.getText()))
+        source.set("second")
+        check("dynamic_alias_binding", initial == "first" and host.run_sync(
+            lambda: str(label.view.getText()) == "second" and str(field.view.getText()) == "alice"
+            and str(field.view.getHint()) == ""))
+    finally:
+        dynamic._dispose_subtree()
 
 
 def exercise():
@@ -149,6 +220,7 @@ def exercise():
         check("batch_child_dynamic_update",
               after["text"] == "changed" and after["pad"] == (want_pad,) * 4, value=after)
         check_factories(host)
+        check_creation_paths(host)
     except Exception:
         check("exception", False, error=traceback.format_exc())
     finally:

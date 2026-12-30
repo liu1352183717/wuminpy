@@ -3,7 +3,7 @@
 页面按钮「打开两个悬浮窗」→ 同时 show 两个独立 window；每个都可以拖标题行、
 各自用「关闭这个」关闭；「全部关闭」调用 floaty.close_all()。
 """
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import App, Button, Column, Text
 
 app = App(title="06 多个悬浮窗")

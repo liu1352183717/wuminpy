@@ -20,8 +20,8 @@ def stop():
 
 def is_active():
     try:
-        res = client.send_cmd({"action": "dump_ai_context"})
-        return res.get("status") == "ok"
+        res = client.send_cmd({"action": "is_inspector_active"})
+        return res.get("status") == "ok" and bool(res.get("active"))
     except Exception:
         return False
 

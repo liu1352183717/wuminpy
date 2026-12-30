@@ -10,19 +10,39 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 import time
-import traceback
-from typing import Callable
+from collections.abc import Callable
 
+from . import _errors
 from .host import UiHost, reset_host, set_host
 from .scope import Scope, pop_scope, push_scope
 from .state import Computed, State
 from .theme import get_theme, set_theme
-from .view import Widget, get_widget_by_key
+from .view import Widget, _MountBatch, get_widget_by_event_id
 
 __all__ = ["App", "run_ui", "LifecycleEvent"]
 
 _LIFECYCLE_HOOKS = ("create", "start", "resume", "pause", "stop", "destroy", "back")
+
+
+def _set_script_content_view(activity, view, lp):
+    from wumin.util.context import call_script_window
+
+    handled, _ = call_script_window(
+        activity, "setScriptContentView",
+        "(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V", view, lp)
+    if not handled:
+        activity.setScriptContentView(view, lp)
+
+
+def _notify_destroy_handled(activity):
+    from wumin.util.context import call_script_window
+
+    handled, _ = call_script_window(activity, "notifyUiDestroyHandled", "()V")
+    if not handled:
+        activity.notifyUiDestroyHandled()
+
 
 class LifecycleEvent:
     """Small wrapper describing an Android lifecycle event."""
@@ -90,7 +110,7 @@ class App:
             try:
                 set_theme(theme)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
         self.theme = get_theme()
         self._host = None
         self._scheduler = None
@@ -155,7 +175,7 @@ class App:
                     self._startup_probe.start()
                     self._mark("probe_started")
                 except Exception:
-                    traceback.print_exc()
+                    _errors.print_error()
                     if self._startup_probe is not None:
                         self._startup_probe.close()
         if not host.post_frame(mark_frame):
@@ -177,7 +197,7 @@ class App:
             try:
                 self._theme = set_theme(value)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
                 self._theme = get_theme()
 
     def set_theme(self, theme):
@@ -315,19 +335,30 @@ class App:
             try:
                 fn(*args)
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
 
     # ---- lifecycle loop ----
 
     def run(self, host=None):
+        self._start_host(host)
+        try:
+            self._mount(self._host)
+            self._loop(self._host)
+        finally:
+            self._finish_host()
+
+    def _start_host(self, host=None):
         if self._running:
             raise RuntimeError("App is already running")
         if self._closed:
             raise RuntimeError("App has already finished")
-        self._running = True
+        from .host import current_host
+        if current_host() is not None:
+            raise RuntimeError("A UI host is already running; use a child window")
         self._mark("run_enter")
         if host is None:
             host = UiHost()
+        self._running = True
         self._host = host
         host.app_scope = self._scope
         self._mark("host_created")
@@ -341,25 +372,31 @@ class App:
         set_scheduler(scheduler)
         push_scope(self._scope)
         self._mark("host_ready")
+
+    def _finish_host(self):
+        from .scheduler import set_scheduler
+        if not self._running:
+            return
         try:
-            self._mount(host)
-            self._loop(host)
-        finally:
             if not self._destroyed:
-                self._handle_lifecycle(host, "destroy", "")
+                self._handle_lifecycle(self._host, "destroy", "")
+        finally:
             pop_scope(self._scope)
-            scheduler.close()
+            if self._scheduler is not None:
+                self._scheduler.close()
             set_scheduler(None)
             self._scheduler = None
             try:
                 self._scope.dispose()
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
             self._running = False
             self._closed = True
             reset_host()
             self._host = None
-        return None
+
+    def _attach_root_main(self, host, root, lp, *, progressive=False):
+        _set_script_content_view(host.activity, root._view, lp)
 
     def _mount(self, host):
         self._mark("mount_start")
@@ -380,9 +417,10 @@ class App:
         if not isinstance(root, Widget):
             raise TypeError("@app builder must return a Widget, got %r" % (type(root).__name__,))
         self._mark("root_built")
-        from .router import Router
-
-        if isinstance(root, Router):
+        router_module = sys.modules.get(__package__ + ".router")
+        router_type = getattr(router_module, "Router", None)
+        if router_type is not None and isinstance(root, router_type):
+            Router = router_type
             for path, route_builder in self._routes.items():
                 root.routes.setdefault(path, route_builder)
             if self._initial_route is not None:
@@ -416,8 +454,26 @@ class App:
                 height="match_parent",
                 background="@surface",
             )
-        self._root = root
-        root._prepare_tree()
+        # App teardown must detach the native root before disposing it.
+        with _MountBatch((root,), cleanup=False) as batch:
+            self._root = root
+            self._mount_root(host, root, batch)
+        if self._router is not None:
+            restored = False
+            if self._restored_router is not None:
+                try:
+                    restored = bool(self._router.restore_stack(self._restored_router))
+                except BaseException:
+                    _errors.print_error()
+                    restored = False
+                self._restored_router = None
+            if not restored:
+                self._router.start()
+        if self.title is not None:
+            host.run_sync(lambda: host.activity.setTitle(str(self.title)))
+
+    def _mount_root(self, host, root, batch):
+        batch.prepare()
         self._mark("prepare")
         if self._measure_startup:
             try:
@@ -425,9 +481,9 @@ class App:
                 self._startup_probe = StartupProbe(self, host).prepare()
                 self._mark("probe_prepared")
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
                 self._startup_probe = None
-        from .mount import count_widgets, is_progressive_container, start_progressive_mount
+        from .mount import _start_reserved, count_widgets, is_progressive_container
 
         use_progressive = (
             self._progressive is True
@@ -439,13 +495,13 @@ class App:
             )
         )
         if use_progressive:
-            root._bind_reactive_tree()
+            batch.bind()
             self._mark("bind")
 
             def attach_root():
                 lp = root._make_root_lp_main()
                 self._mark("attach_lp")
-                host.activity.setScriptContentView(root._view, lp)
+                self._attach_root_main(host, root, lp, progressive=True)
                 self._mark("attach")
                 self._schedule_first_frame(host)
                 self._mark("attach_probe")
@@ -455,14 +511,13 @@ class App:
                 if self._mount_budget_ms is not None
                 else host.frame_scheduler.budget_ms
             )
-            self._mount_job = start_progressive_mount(
+            self._mount_job = _start_reserved(
                 root,
                 budget_ms=budget_ms,
                 adaptive=self._adaptive_mount,
                 on_done=self._on_mount_done,
+                on_error=lambda job, exc: self.stop(),
                 attach=attach_root,
-                prepare=False,
-                bind=False,
             )
             self._mark("progressive_started")
         else:
@@ -470,27 +525,14 @@ class App:
                 root._build_tree_main(None)
                 lp = root._make_root_lp_main()
                 self._mark("attach_lp")
-                host.activity.setScriptContentView(root._view, lp)
+                self._attach_root_main(host, root, lp)
                 self._mark("attach")
                 self._schedule_first_frame(host)
                 self._mark("attach_probe")
             host.run_sync(mount_main)
-            root._bind_reactive_tree()
+            batch.bind()
             self._mark("bind")
             self._mark("mount_done")
-        if self._router is not None:
-            restored = False
-            if self._restored_router is not None:
-                try:
-                    restored = bool(self._router.restore_stack(self._restored_router))
-                except BaseException:
-                    traceback.print_exc()
-                    restored = False
-                self._restored_router = None
-            if not restored:
-                self._router.start()
-        if self.title is not None:
-            host.run_sync(lambda: host.activity.setTitle(str(self.title)))
 
     def _loop(self, host):
         scheduler = self._scheduler
@@ -519,23 +561,26 @@ class App:
             elif kind == "ui":
                 if len(item) < 4:
                     continue
-                key, event_name, value = item[1], item[2], item[3]
-                widget = get_widget_by_key(key)
+                event_id, event_name, value = item[1], item[2], item[3]
+                widget = get_widget_by_event_id(event_id)
                 if widget is None or widget._disposed:
                     continue
                 try:
                     widget._dispatch_event(event_name, value, item[4] if len(item) > 4 else None)
                 except BaseException:
-                    traceback.print_exc()
+                    _errors.print_error()
             elif kind == "callback":
                 fn = item[1]
                 args = item[2] if len(item) > 2 else ()
                 try:
                     fn(*args)
                 except BaseException:
-                    traceback.print_exc()
+                    _errors.print_error()
 
     def _handle_lifecycle(self, host, name, payload):
+        if name == "configuration":
+            host.configuration_changed()
+            return
         if name == "destroy":
             if self._destroyed:
                 return
@@ -551,13 +596,13 @@ class App:
                 try:
                     consumed = bool(self._router.on_system_back())
                 except BaseException:
-                    traceback.print_exc()
+                    _errors.print_error()
             for fn in hooks:
                 try:
                     if fn() is True:
                         consumed = True
                 except BaseException:
-                    traceback.print_exc()
+                    _errors.print_error()
             if not consumed:
                 self.stop()
             return
@@ -575,7 +620,7 @@ class App:
         try:
             saved = json.loads(str(raw))
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
             return
         if not isinstance(saved, dict):
             return
@@ -596,7 +641,7 @@ class App:
             try:
                 raw = self._router.export_state()
             except BaseException:
-                traceback.print_exc()
+                _errors.print_error()
                 raw = None
             if isinstance(raw, dict):
                 stack = []
@@ -624,7 +669,7 @@ class App:
             text = json.dumps(payload, ensure_ascii=False)
             host.set_saved_state(text)
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
 
     def save_state(self):
         """Snapshot current persistent states and route stack for restoration."""
@@ -640,35 +685,35 @@ class App:
             try:
                 host.run_sync(probe.close)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
         job = self._mount_job
         self._mount_job = None
         if job is not None:
             try:
                 job.cancel()
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
         self._router = None
         root = self._root
         if root is None:
             try:
-                host.activity.notifyUiDestroyHandled()
+                _notify_destroy_handled(host.activity)
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
             return
         try:
             if root._view is not None:
                 host.run_sync(lambda: self._detach_root_main(root))
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
         try:
             root._dispose_subtree()
         except BaseException:
-            traceback.print_exc()
+            _errors.print_error()
         try:
-            host.activity.notifyUiDestroyHandled()
+            _notify_destroy_handled(host.activity)
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
 
     @staticmethod
     def _detach_root_main(root):
@@ -680,7 +725,7 @@ class App:
             if parent is not None:
                 parent.removeView(view)
         except Exception:
-            traceback.print_exc()
+            _errors.print_error()
 
     def stop(self):
         """Close the UI from any thread (finishes the host Activity)."""

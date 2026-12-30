@@ -34,6 +34,28 @@
     }
   },
   {
+    "name": "ui_assist_dump",
+    "description": "通过系统默认语音助手的 AssistStructure 读取当前焦点界面树（需先把 WuminPy 设为默认助手；不依赖无障碍）。目标应用可能屏蔽 assist/安全窗口，失败会返回明确 error。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "timeout_ms": {
+          "type": "integer",
+          "description": "等待 Assist 回调毫秒，默认 8000，最大 30000"
+        },
+        "max_nodes": {
+          "type": "integer",
+          "description": "最多节点数，默认 1500，最大 5000"
+        },
+        "redact": {
+          "type": "boolean",
+          "description": "密码输入文本是否脱敏，默认 true"
+        }
+      },
+      "required": []
+    }
+  },
+  {
     "name": "ui_dump",
     "description": "读取界面节点树。mode=interactive 只保留可点击/有文字节点。",
     "inputSchema": {
@@ -342,6 +364,10 @@
         "scale": {
           "type": "number",
           "description": "缩放比例 0.1-1，默认 1"
+        },
+        "source": {
+          "type": "string",
+          "description": "截屏通道：auto（默认，无障碍→MediaProjection→Shizuku）/ accessibility / mediaprojection / shizuku"
         },
         "as_image": {
           "type": "boolean",
@@ -1221,6 +1247,48 @@
     }
   },
   {
+    "name": "logs_wait",
+    "description": "等待 App 日志出现匹配条目（长轮询）：支持 kind/tag/text/error_only/since_ms；默认从调用时刻开始等新日志。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "app / plugin / script / crash，默认 app"
+        },
+        "text": {
+          "type": "string",
+          "description": "文本包含（不区分大小写）"
+        },
+        "tag": {
+          "type": "string",
+          "description": "标签包含该字符串"
+        },
+        "error_only": {
+          "type": "boolean",
+          "description": "只看错误"
+        },
+        "since_ms": {
+          "type": "integer",
+          "description": "起始时间戳；不传则从调用时刻开始"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 5000，最大 60000"
+        },
+        "interval_ms": {
+          "type": "integer",
+          "description": "轮询间隔毫秒，默认 150"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 20"
+        }
+      },
+      "required": []
+    }
+  },
+  {
     "name": "plugins_list",
     "description": "列出插件与状态。",
     "inputSchema": {
@@ -1738,6 +1806,22 @@
     }
   },
   {
+    "name": "runtime_get_resources",
+    "description": "按任务查询资源，运行时返回 current，结束后返回清理前后的 before 和 after；未采集到时 available=false。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "description": "runtime_list_tasks 返回的任务 id"
+        }
+      },
+      "required": [
+        "task_id"
+      ]
+    }
+  },
+  {
     "name": "runtime_get_diagnostics",
     "description": "运行时诊断快照：槽位/任务/队列 + 进程内存（与页面同源）。",
     "inputSchema": {
@@ -1977,6 +2061,417 @@
       "required": [
         "command"
       ]
+    }
+  },
+  {
+    "name": "app_state",
+    "description": "读取主 App 的进程内状态聚合：app/activity/config/permissions/mcp，以及已注册的 DebugStateProvider 状态片段。不需要无障碍服务。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "description": "可选：只返回指定 section，如 [\"app\",\"config\"]"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "app_ui_tree",
+    "description": "读取当前主 App Activity 的进程内 View 树（android.view.View 层级），包含 resource-id、text、hint、desc、class、bounds、checked/enabled/clickable/visible 等；不依赖无障碍服务，新增标准界面自动可见。非标准节点带 meta：WebView 的 url/title/progress，Compose 根节点的语义节点列表（node_id/text/desc/test_tag/role/checked/bounds 等）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "max_depth": {
+          "type": "integer",
+          "description": "最大深度，默认 12"
+        },
+        "max_nodes": {
+          "type": "integer",
+          "description": "最多节点数，默认 600"
+        },
+        "include_invisible": {
+          "type": "boolean",
+          "description": "是否包含不可见节点，默认 false"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "app_ui_action",
+    "description": "对当前主 App 的 View 执行通用动作：click / long_click / set_text / clear_text / scroll / tap / swipe / back。选择器支持 id、text、desc、class、path，可用 index 和 contains；不可点击的文本节点会自动尝试可点击祖先/子节点（例如抽屉行）。tap/swipe 用窗口坐标 x,y(,x2,y2,duration_ms) 派发真实触摸事件，可操作 Compose/自绘等View 树不可见的区域（配合 app_screenshot）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "click|long_click|set_text|clear_text|scroll|tap|swipe|back"
+        },
+        "id": {
+          "type": "string",
+          "description": "resource-id 或 entry 名，如 tv_title / sw_item"
+        },
+        "text": {
+          "type": "string",
+          "description": "控件文本"
+        },
+        "desc": {
+          "type": "string",
+          "description": "contentDescription"
+        },
+        "class": {
+          "type": "string",
+          "description": "类名全称或简单名，如 TextView / MaterialSwitch"
+        },
+        "path": {
+          "type": "string",
+          "description": "app_ui_tree 返回的 path，如 0/1/0"
+        },
+        "index": {
+          "type": "integer",
+          "description": "多个匹配时的序号，默认 0"
+        },
+        "contains": {
+          "type": "boolean",
+          "description": "text/desc 是否包含匹配，默认 false（精确）"
+        },
+        "value": {
+          "type": "string",
+          "description": "set_text 的目标文本"
+        },
+        "direction": {
+          "type": "string",
+          "description": "scroll 方向：up/down/left/right，默认 down"
+        },
+        "amount": {
+          "type": "integer",
+          "description": "scroll 像素量，默认 600"
+        },
+        "x": {
+          "type": "integer",
+          "description": "tap/swipe 起点 x（窗口坐标）"
+        },
+        "y": {
+          "type": "integer",
+          "description": "tap/swipe 起点 y（窗口坐标）"
+        },
+        "x2": {
+          "type": "integer",
+          "description": "swipe 终点 x"
+        },
+        "y2": {
+          "type": "integer",
+          "description": "swipe 终点 y"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "swipe 时长毫秒，50-1500，默认 250"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "保留参数，默认 0"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "app_action",
+    "description": "执行注册到主 App 的语义动作（DebugActionProvider）。当前内置：accessibility.set/toggle（args.enabled，有 WRITE_SECURE_SETTINGS 或 Shizuku 时静默开关无障碍）；webview.eval（args.js，在可见 WebView 上执行 JS）；compose.click/long_click/set_text（args.node_id/text/desc/test_tag/value，按 Compose 语义节点操作，无 OnClick 时回退节点 bounds 触摸）。其它模块可注册新动作而无需新增 MCP 工具。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "语义动作名，如 accessibility.set"
+        },
+        "args": {
+          "type": "object",
+          "description": "动作参数，如 {\"enabled\": true}"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "app_screenshot",
+    "description": "截取当前主 App Activity 窗口（优先 PixelCopy，失败回退 decorView.draw），不依赖无障碍且支持 Android 8+；返回 PNG 路径、宽高和来源，as_image=true 附带 base64。整屏/其它应用截图仍用 screen_capture 或 shizuku_exec。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "可选文件名（会自动加 .png）"
+        },
+        "scale": {
+          "type": "number",
+          "description": "缩放比例 0.1-1，默认 1"
+        },
+        "as_image": {
+          "type": "boolean",
+          "description": "是否返回 base64 图像，默认 false"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "app_events",
+    "description": "读取主 App Activity 生命周期事件（created/started/resumed/paused/stopped/destroyed），支持 since_seq 增量拉取与 wait_ms 长轮询（有新事件立即返回）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "since_seq": {
+          "type": "integer",
+          "description": "只返回 seq 大于该值的事件；首次可传 0"
+        },
+        "wait_ms": {
+          "type": "integer",
+          "description": "没有事件时最多等待毫秒，0-30000，默认 0"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 100，最大 200"
+        },
+        "types": {
+          "type": "array",
+          "description": "可选事件类型过滤，如 [\"resumed\",\"paused\"]"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "app_wait_for",
+    "description": "等待主 App 满足条件后返回（减少轮询）：可等控件按 text/desc/id/class 出现或消失（gone=true），等 Activity 切换（activity，支持简单类名），或等 app_state 里的字段（state 用点路径，如 permissions.accessibilityConnected，可配 equals；不配 equals 时等待真值）。多个条件同时给出时需全部满足；超时返回 ok:false, timeout:true, last 诊断。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "等待出现的控件文本"
+        },
+        "desc": {
+          "type": "string",
+          "description": "等待出现的 contentDescription"
+        },
+        "id": {
+          "type": "string",
+          "description": "等待出现的 resource-id entry 名"
+        },
+        "class": {
+          "type": "string",
+          "description": "等待出现的控件类名（全称或简单名）"
+        },
+        "activity": {
+          "type": "string",
+          "description": "等待当前 Activity 类名匹配"
+        },
+        "state": {
+          "type": "string",
+          "description": "app_state 中的点路径，如 permissions.accessibilityConnected"
+        },
+        "equals": {
+          "type": "string",
+          "description": "state 字段期望值（字符串比较，如 true / 1）"
+        },
+        "contains": {
+          "type": "boolean",
+          "description": "text/desc/activity 是否包含匹配，默认 false"
+        },
+        "gone": {
+          "type": "boolean",
+          "description": "true 表示等待控件/Activity 消失，默认 false"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，默认 5000，最大 60000"
+        },
+        "interval_ms": {
+          "type": "integer",
+          "description": "轮询间隔毫秒，默认 150"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "app_record_start",
+    "description": "开始基于通用树录制主 App 操作（不依赖无障碍）：会记录 MCP 的 app_ui_action/app_action 调用，以及用户在主 App 窗口里的真实点击、长按、滑动和返回键。录制文件为 /sdcard/PYScripts/recordings/<name>.app.jsonl，用 app_record_stop 停止、app_replay 回放。跨 App 录制仍用 record_start（无障碍）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "录制名称（可选，默认 app_record_月日_时分）"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "app_record_stop",
+    "description": "停止通用树录制并返回 JSONL 路径与步数；生成的步骤可用 app_replay 回放。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "app_record_status",
+    "description": "查看通用树录制/回放状态：是否在录制、是否在回放、名称、路径、已录步数。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "app_replay",
+    "description": "按通用树录制文件（app_record_start/stop 生成的 .app.jsonl）顺序回放：UI 动作走 app_ui_action，语义动作走 app_action，真实触摸优先用通用树选择器（含 Compose 语义节点）匹配，失败回退坐标 tap/long_click/swipe。默认按录制时间间隔回放（可用 delay_ms 固定间隔或 speed 加速）；失败默认停在出错步骤并返回诊断。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "录制文件绝对路径或 recordings 下的文件名（可省略 .app.jsonl）"
+        },
+        "speed": {
+          "type": "number",
+          "description": "回放速度倍率 0.1-10，默认 1"
+        },
+        "delay_ms": {
+          "type": "integer",
+          "description": "固定步骤间隔毫秒（覆盖录制时间间隔）"
+        },
+        "stop_on_error": {
+          "type": "boolean",
+          "description": "某步失败时停止，默认 true"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "最多返回的步骤结果数，默认 100"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "shizuku_status",
+    "description": "查看 Shizuku 状态：是否安装/服务运行/已授权/可用，以及版本与执行身份 uid。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "shizuku_exec",
+    "description": "通过 Shizuku 的 shell/root 身份执行一条命令（例如 pm grant、settings、am、screencap）；以 App uid 运行的 shell_exec 不能完成这些特权操作。返回 stdout（上限 100000 字符）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "description": "要执行的 shell 命令"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "超时毫秒，1000-300000，默认 15000"
+        }
+      },
+      "required": [
+        "command"
+      ]
+    }
+  },
+  {
+    "name": "logcat_tail",
+    "description": "通过 Shizuku 读取设备 logcat 末尾（需要 Shizuku 已授权运行）。crash_only=true 读取 crash buffer（FATAL EXCEPTION/ANR）；filter 做不区分大小写的包含过滤。Shizuku 不可用时提示改用 logs_read kind=crash 查看 App 崩溃日志。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "integer",
+          "description": "读取行数，默认 200，最大 2000"
+        },
+        "filter": {
+          "type": "string",
+          "description": "可选：只保留包含该文本的行（不区分大小写）"
+        },
+        "crash_only": {
+          "type": "boolean",
+          "description": "true 读取 crash buffer，默认 false"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "description": "命令超时毫秒，默认 10000"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "media_projection",
+    "description": "可选的 MediaProjection 整屏截图/录屏通道（不依赖无障碍或 Shizuku）。action=status 查状态；request 通过 MainActivity 弹出系统录屏授权（用户需在手机弹窗点“立即开始”）；授权后 screen_capture 可传 source=\"mediaprojection\" 或 auto 自动使用；record_start/record_stop 用 MediaRecorder 录制 MP4 到 /sdcard/Download/DSH-Go/recordings/；restore_capture 在录制后恢复截图输出（output_mode=capture_unavailable 时）；stop 关闭投屏会话。MediaProjection 授权每次会话有效，进程重启后需重新 request。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "status|request|stop|record_start|record_stop|restore_capture"
+        },
+        "name": {
+          "type": "string",
+          "description": "录屏文件名（record_start 可选，自动加 .mp4；同名自动编号不覆盖）"
+        },
+        "bitrate": {
+          "type": "integer",
+          "description": "录屏码率 bps（record_start，默认 6000000）"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "mcp_tasks",
+    "description": "MCP 统一任务管理：列出/查询/取消 MCP 长耗时任务（动作录制回放、UI 等待、logs_wait、Shizuku 执行、屏幕录制、python_run、后台 shell job 等）。每个任务有统一 task_id、type、state（running/completed/failed/cancelled/timed_out）、elapsed_ms、timeout_ms、ref_id、error/result 摘要；取消会触发对应能力的取消钩子。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "list（默认）| status | cancel | cancel_all"
+        },
+        "id": {
+          "type": "string",
+          "description": "status/cancel 的任务 ID（mcp-...）"
+        },
+        "type": {
+          "type": "string",
+          "description": "按任务类型过滤，如 action_replay / action_record / ui_wait / logs_wait / shizuku_exec / logcat_tail / screen_record / python_run / shell_job"
+        },
+        "state": {
+          "type": "string",
+          "description": "列表过滤：running/completed/failed/cancelled/timed_out"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "list 最多返回条数，默认 50"
+        }
+      },
+      "required": []
     }
   },
   {

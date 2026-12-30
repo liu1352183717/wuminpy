@@ -1,9 +1,8 @@
 package com.wumin.ui;
 
-import android.util.TypedValue;
+import android.util.Log;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.Arrays;
 
 /** Mount a consecutive run of ordinary labels on the UI thread. No retained state. */
 public final class PythonTextBatch {
@@ -12,15 +11,42 @@ public final class PythonTextBatch {
     /** Avoid marshalling six per-label arrays when every style is identical. */
     public static TextView[] appendPlain(LinearLayout parent, String[] labels, int color,
                                          int width, int height, int spacing) {
-        int n = labels.length;
-        int[] colors = new int[n], widths = new int[n], heights = new int[n];
-        float[] sizes = new float[n];
-        Arrays.fill(colors, color);
-        Arrays.fill(widths, width);
-        Arrays.fill(heights, height);
-        Arrays.fill(sizes, Float.NaN);
-        int[] zeroInsets = new int[4 * n];
-        return append(parent, labels, colors, sizes, widths, heights, zeroInsets, zeroInsets, spacing);
+        int start = parent.getChildCount();
+        TextView[] result = new TextView[labels.length];
+        try {
+            for (int i = 0; i < labels.length; i++) {
+                TextView text = PythonViewFactory.label(parent.getContext(), labels[i], color);
+                text.setPadding(0, 0, 0, 0);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, height);
+                PythonViewFactory.addLinearChild(parent, text, lp, spacing);
+                result[i] = text;
+            }
+        } catch (RuntimeException failure) {
+            parent.removeViews(start, parent.getChildCount() - start);
+            throw failure;
+        }
+        return result;
+    }
+
+    /** Each entry is one ordered setter. Null marks a color write, never a text value. */
+    public static void update(TextView[] views, String[] text, int[] colors) {
+        if (views.length != text.length || views.length != colors.length) {
+            throw new IllegalArgumentException("Invalid label update lengths");
+        }
+        for (int i = 0; i < views.length; i++) {
+            try {
+                if (text[i] == null) {
+                    views[i].setTextColor(colors[i]);
+                } else {
+                    views[i].setText(text[i]);
+                    views[i].requestLayout();
+                    views[i].invalidate();
+                }
+            } catch (RuntimeException failure) {
+                // Preserve per-property failure isolation. Never replay successful writes.
+                Log.w("PythonTextBatch", "Failed to update entry " + i, failure);
+            }
+        }
     }
 
     public static TextView[] append(LinearLayout parent, String[] labels, int[] colors,
@@ -33,29 +59,16 @@ public final class PythonTextBatch {
             throw new IllegalArgumentException("Text batch arrays must have the same length");
         }
         int start = parent.getChildCount();
-        boolean vertical = parent.getOrientation() == LinearLayout.VERTICAL;
         TextView[] result = new TextView[count];
         try {
             for (int i = 0; i < count; i++) {
-                TextView text = new TextView(parent.getContext());
-                text.setText(labels[i]);
-                text.setTextColor(colors[i]);
-                if (!Float.isNaN(sizesSp[i])) {
-                    text.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizesSp[i]);
-                }
                 int p = i * 4;
-                text.setPadding(paddings[p], paddings[p + 1], paddings[p + 2], paddings[p + 3]);
+                TextView text = PythonViewFactory.styledLabel(parent.getContext(), labels[i],
+                        colors[i], sizesSp[i], 0, 0, paddings[p], paddings[p + 1],
+                        paddings[p + 2], paddings[p + 3]);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(widths[i], heights[i]);
-                int left = margins[p];
-                int top = margins[p + 1];
-                int right = margins[p + 2];
-                int bottom = margins[p + 3];
-                if (start + i > 0 && spacing != 0) {
-                    if (vertical) top += spacing;
-                    else left += spacing;
-                }
-                lp.setMargins(left, top, right, bottom);
-                parent.addView(text, lp);
+                lp.setMargins(margins[p], margins[p + 1], margins[p + 2], margins[p + 3]);
+                PythonViewFactory.addLinearChild(parent, text, lp, spacing);
                 result[i] = text;
             }
         } catch (RuntimeException failure) {

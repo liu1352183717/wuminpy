@@ -5,158 +5,192 @@ import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.net.Uri;
 import android.provider.Settings;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewParent;
 import android.view.WindowManager;
 
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
 
-/**
- * 悬浮窗（overlay）支持：添加/移除/移动/拖拽/贴边。
- *
- * <p>视图树由 Python 侧构建（UiBatchBuilder 或逐节点），这里只负责
- * WindowManager 与触摸拖拽，避免触摸回调频繁过桥。</p>
- */
+/** System overlays for both embedded and standalone Python windows. Mutations run on main. */
 public final class FloatyWindow {
+    private static final Map<View, FloatyWindow> WINDOWS =
+            Collections.synchronizedMap(new IdentityHashMap<>());
+    private final WindowManager wm;
+    private final View root;
+    private final WindowManager.LayoutParams lp;
+    private final int slop;
+    private View dragHandle;
+    private boolean snap;
 
-    private static final Map<View, WindowManager> WMS = new HashMap<>();
-
-    private FloatyWindow() {}
+    private FloatyWindow(Context context, View root, int width, int height, int x, int y,
+                         boolean focusable, boolean snap) {
+        this.root = root;
+        this.snap = snap;
+        wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+        if (wm == null) throw new IllegalStateException("WindowManager unavailable");
+        slop = ViewConfiguration.get(context).getScaledTouchSlop();
+        int flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        if (!focusable) flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        lp = new WindowManager.LayoutParams(width, height,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSLUCENT);
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN;
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = x;
+        lp.y = y;
+    }
 
     public static boolean canDraw(Context context) {
         return Settings.canDrawOverlays(context);
     }
 
     public static void requestPermission(Context context) {
-        Intent intent = new Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + context.getPackageName()));
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(intent);
+        context.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + context.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
-    /**
-     * 显示悬浮窗。
-     *
-     * @param dragHandle 非空时，拖动此 View 移动整个窗口（一般为标题栏）。
-     */
-    public static View show(Context context, View view, View dragHandle,
-                            int width, int height, int x, int y,
-                            boolean focusable, boolean snapEdge) {
-        WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-        if (wm == null) throw new IllegalStateException("WindowManager unavailable");
-        int flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
-        if (!focusable) flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                width, height,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                flags,
-                PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = x;
-        lp.y = y;
-        wm.addView(view, lp);
-        WMS.put(view, wm);
-        if (dragHandle != null) attachDrag(context, view, dragHandle, wm, snapEdge);
-        return view;
+    private static FloatyWindow require(View root) {
+        FloatyWindow window = WINDOWS.get(root);
+        if (window == null) throw new IllegalStateException("overlay is closed");
+        return window;
     }
 
-    private static void attachDrag(final Context context, final View root,
-                                   View handle, final WindowManager wm,
-                                   final boolean snapEdge) {
-        final float density = context.getResources().getDisplayMetrics().density;
-        final int snapPx = (int) (24 * density);
-        handle.setOnTouchListener(new View.OnTouchListener() {
-            private float downRawX, downRawY;
-            private int startX, startY;
+    public static void show(Context context, View view, View handle, int width, int height,
+                            int x, int y, boolean focusable, boolean snap) {
+        if (WINDOWS.containsKey(view)) throw new IllegalStateException("overlay is already mounted");
+        FloatyWindow window = new FloatyWindow(context, view, width, height, x, y, focusable, snap);
+        window.wm.addView(view, window.lp);
+        WINDOWS.put(view, window);
+        try {
+            window.bindDrag(handle);
+        } catch (RuntimeException | Error error) {
+            remove(view);
+            throw error;
+        }
+    }
 
-            @Override
-            public boolean onTouch(View v, MotionEvent e) {
-                WindowManager.LayoutParams lp =
-                        (WindowManager.LayoutParams) root.getLayoutParams();
-                if (lp == null) return false;
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downRawX = e.getRawX();
-                        downRawY = e.getRawY();
-                        startX = lp.x;
-                        startY = lp.y;
-                        return true;
-                    case MotionEvent.ACTION_MOVE: {
-                        int dx = (int) (e.getRawX() - downRawX);
-                        int dy = (int) (e.getRawY() - downRawY);
-                        int screenW = context.getResources().getDisplayMetrics().widthPixels;
-                        int screenH = context.getResources().getDisplayMetrics().heightPixels;
-                        int maxX = Math.max(0, screenW - root.getWidth());
-                        int maxY = Math.max(0, screenH - root.getHeight());
-                        lp.x = Math.max(0, Math.min(maxX, startX + dx));
-                        lp.y = Math.max(0, Math.min(maxY, startY + dy));
-                        try {
-                            wm.updateViewLayout(root, lp);
-                        } catch (Exception ignored) {
-                        }
-                        return true;
+    private boolean contains(View view) {
+        for (View current = view; current != null;) {
+            if (current == root) return true;
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    public static void setDragHandle(View view, View handle) {
+        require(view).bindDrag(handle);
+    }
+
+    private void bindDrag(View handle) {
+        if (handle != null && !contains(handle)) {
+            throw new IllegalArgumentException("drag handle must belong to the overlay");
+        }
+        if (dragHandle == handle) return;
+        if (dragHandle != null) dragHandle.setOnTouchListener(null);
+        dragHandle = handle;
+        if (handle != null) handle.setOnTouchListener(new Drag());
+    }
+
+    private final class Drag implements View.OnTouchListener {
+        private float downX, downY;
+        private int startX, startY;
+        private boolean dragging;
+
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            if (dragHandle != v || !contains(v) || WINDOWS.get(root) != FloatyWindow.this) return false;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    startX = lp.x;
+                    startY = lp.y;
+                    dragging = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    int dx = Math.round(e.getRawX() - downX);
+                    int dy = Math.round(e.getRawY() - downY);
+                    if (!dragging && Math.hypot(dx, dy) <= slop) return true;
+                    dragging = true;
+                    DisplayMetrics metrics = root.getResources().getDisplayMetrics();
+                    lp.x = clamp(startX + dx, metrics.widthPixels - root.getWidth());
+                    lp.y = clamp(startY + dy, metrics.heightPixels - root.getHeight());
+                    wm.updateViewLayout(root, lp);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (!dragging) {
+                        if (v.isClickable()) v.performClick();
+                    } else if (snap) {
+                        DisplayMetrics display = root.getResources().getDisplayMetrics();
+                        int max = Math.max(0, display.widthPixels - root.getWidth());
+                        int inset = Math.min(max / 2, Math.round(24 * display.density));
+                        lp.x = lp.x < max / 2 ? inset : max - inset;
+                        wm.updateViewLayout(root, lp);
                     }
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL: {
-                        if (snapEdge) {
-                            int screenW = context.getResources()
-                                    .getDisplayMetrics().widthPixels;
-                            int viewW = root.getWidth();
-                            lp.x = lp.x + viewW / 2 < screenW / 2
-                                    ? snapPx : screenW - viewW - snapPx;
-                            try {
-                                wm.updateViewLayout(root, lp);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                        return true;
-                    }
-                    default:
-                        return false;
-                }
+                    dragging = false;
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    return true;
+                default:
+                    return false;
             }
-        });
+        }
     }
 
-    public static void update(View view, int x, int y, int width, int height) {
-        WindowManager wm = WMS.get(view);
-        if (wm == null) return;
-        WindowManager.LayoutParams lp = (WindowManager.LayoutParams) view.getLayoutParams();
-        if (lp == null) return;
-        lp.x = x;
-        lp.y = y;
-        if (width != 0) lp.width = width;
-        if (height != 0) lp.height = height;
-        wm.updateViewLayout(view, lp);
+    private static int clamp(int value, int max) {
+        return Math.max(0, Math.min(max, value));
+    }
+
+    public static void move(View view, int x, int y) {
+        FloatyWindow w = require(view);
+        w.lp.x = x;
+        w.lp.y = y;
+        w.wm.updateViewLayout(view, w.lp);
+    }
+
+    public static void resize(View view, int width, int height) {
+        FloatyWindow w = require(view);
+        w.lp.width = width;
+        w.lp.height = height;
+        w.wm.updateViewLayout(view, w.lp);
+    }
+
+    public static int[] bounds(View view) {
+        WindowManager.LayoutParams p = require(view).lp;
+        return new int[]{p.x, p.y, p.width, p.height};
+    }
+
+    public static void configure(View view, boolean focusable, boolean touchable,
+                                 boolean snap, float alpha) {
+        FloatyWindow w = require(view);
+        w.snap = snap;
+        w.lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        if (!focusable) w.lp.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        if (!touchable) w.lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        w.lp.alpha = alpha;
+        w.wm.updateViewLayout(view, w.lp);
     }
 
     public static void remove(View view) {
-        WindowManager wm = WMS.remove(view);
-        if (wm == null) return;
+        FloatyWindow window = WINDOWS.remove(view);
+        if (window == null) return;
+        window.bindDrag(null);
         try {
-            wm.removeView(view);
-        } catch (Exception ignored) {
+            window.wm.removeViewImmediate(view);
+        } catch (IllegalArgumentException alreadyRemoved) {
+            if (view.isAttachedToWindow()) throw alreadyRemoved;
         }
     }
 
     public static int count() {
-        return WMS.size();
-    }
-
-    public static void removeAll() {
-        for (View v : new java.util.ArrayList<>(WMS.keySet())) {
-            remove(v);
-        }
-    }
-
-    public static int[] position(View view) {
-        WindowManager.LayoutParams lp = (WindowManager.LayoutParams) view.getLayoutParams();
-        if (lp == null) return new int[]{0, 0};
-        return new int[]{lp.x, lp.y};
+        return WINDOWS.size();
     }
 }

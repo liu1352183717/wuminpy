@@ -101,3 +101,7 @@ wuminpy/tools/.tmp_build_so.ps1
 
 # 桥接基准/压力测试的本地输出
 wuminpy/tests/bridge/.bench/
+
+# 私有实验目录里的第三方研究克隆（仅有 .git 元数据，保留本地引用不入库）
+/dynamic-load-lab/artifacts/research-src/termux-apps/
+/dynamic-load-lab/artifacts/research-src/termux-exec/

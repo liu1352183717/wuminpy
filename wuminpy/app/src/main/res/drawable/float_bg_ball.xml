@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 科幻 HUD 悬浮球：外层青色辉光 + 深色玻璃内盘 + 细内环。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="24dp"
+                android:startColor="#B82FE7FF"
+                android:centerColor="#5525B8FF"
+                android:endColor="#00124FFF" />
+        </shape>
+    </item>
+    <item
+        android:left="2dp"
+        android:top="2dp"
+        android:right="2dp"
+        android:bottom="2dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:startColor="#FF132B3E"
+                android:endColor="#FF030812"
+                android:type="linear" />
+            <stroke
+                android:width="1.25dp"
+                android:color="#FF5CF6FF" />
+        </shape>
+    </item>
+    <item
+        android:left="6dp"
+        android:top="6dp"
+        android:right="6dp"
+        android:bottom="6dp">
+        <shape android:shape="oval">
+            <stroke
+                android:width="1dp"
+                android:color="#6645D9FF" />
+        </shape>
+    </item>
+</layer-list>

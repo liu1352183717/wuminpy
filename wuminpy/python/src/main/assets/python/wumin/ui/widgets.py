@@ -1,10 +1,10 @@
 """Basic controls for the unified wumin.ui framework (stage 2)."""
 
-import inspect
-
 from wumin.bridge import JavaClass
 from wumin.jtypes import jboolean, jfloat, jint
 
+from . import _errors
+from . import _creation as factory
 from . import events as _events
 from .props import (
     MATCH_PARENT,
@@ -12,6 +12,7 @@ from .props import (
     PropDef,
     color_jint,
     dimension,
+    text_value,
     sp_value,
 )
 from .view import Widget, _ViewFactory, _is_reactive_value
@@ -19,9 +20,6 @@ from .view import Widget, _ViewFactory, _is_reactive_value
 _UNSET = object()
 _GradientDrawable = JavaClass("android.graphics.drawable.GradientDrawable")
 _ScaleType = None
-_LABEL_PROPS = frozenset(("text", "text_color", "width", "height", "margin", "weight", "layout_gravity"))
-_BUTTON_PROPS = _LABEL_PROPS | {"background"}
-_INPUT_PROPS = _LABEL_PROPS | {"hint"}
 
 
 def _scale_type_enum(name):
@@ -82,6 +80,8 @@ def _normalize_int_event(raw):
 
 
 class TextView(Widget):
+    _factory_kind = factory.LABEL
+    _INITIAL_DEFAULTS = (("text", ""), ("text_color", "@on_surface"))
     _java_class_name = "android.widget.TextView"
     _IS_EDITABLE = False
     _OWN_PROPS = {
@@ -102,36 +102,27 @@ class TextView(Widget):
                     "%s positional argument must be text or a reactive value"
                     % self.__class__.__name__
                 )
-        props.setdefault("text", "")
-        if not any(k in props for k in ("text_color", "textColor", "color")):
-            props["text_color"] = "@on_surface"
         super().__init__(**props)
 
     def _initialize_view_main(self):
-        # Only exact built-ins. Keep custom construction, setters and all
-        # unsupported prop combinations on the normal path.
+        kind = factory.leaf_kind(self, factory.SINGLE_PROPS)
+        if kind is None:
+            return super()._initialize_view_main()
         props = self._resolved
-        cls = type(self)
-        if "text" not in props or "text_color" not in props:
-            return super()._initialize_view_main()
-        if cls is TextView and props.keys() <= _LABEL_PROPS:
-            create = _ViewFactory.label
-            extra = ()
-        elif cls is Button and props.keys() <= _BUTTON_PROPS and "background" in props:
-            create = _ViewFactory.button
-            extra = (color_jint(props["background"]),)
-        elif cls is EditText and props.keys() <= _INPUT_PROPS:
-            create = _ViewFactory.input
-            hint = props.get("hint")
-            if "hint" in props:
-                hint = "" if hint is None else str(hint)
-            extra = (hint,)
+        text, color, bg, hint = factory.leaf_values(kind, props)
+        context = self._context_main()
+        if kind == factory.BUTTON:
+            self._view = _ViewFactory.button(context, text, jint(color), jint(bg))
+        elif kind == factory.INPUT:
+            self._view = _ViewFactory.input(context, text, jint(color), hint)
+        elif props.keys() <= factory.PLAIN_LABEL:
+            self._view = _ViewFactory.label(context, text, jint(color))
         else:
-            return super()._initialize_view_main()
-        text = props["text"]
-        self._view = create(self._context_main(), "" if text is None else str(text),
-                            color_jint(props["text_color"]), *extra)
-        for name in ("width", "height", "margin", "weight", "layout_gravity"):
+            size, (left, top, right, bottom) = factory.label_style(props)
+            self._view = _ViewFactory.styledLabel(
+                context, text, jint(color), jfloat(size), jint(bg), jint(1 if "background" in props else 0),
+                jint(left), jint(top), jint(right), jint(bottom))
+        for name in factory.LAYOUT:
             if name in props:
                 self._layout_props[name] = props[name]
 
@@ -140,7 +131,7 @@ class TextView(Widget):
         if view is None:
             return
         if name == "text":
-            text = "" if value is None else str(value)
+            text = text_value(value)
             if self._IS_EDITABLE:
                 try:
                     current = str(view.getText())
@@ -212,16 +203,12 @@ Text = TextView
 
 class Button(TextView):
     _java_class_name = "android.widget.Button"
-
-    def __init__(self, *args, **props):
-        if not any(k in props for k in ("background", "background_color")):
-            props["background"] = "@primary"
-        if not any(k in props for k in ("text_color", "textColor", "color")):
-            props["text_color"] = "@on_primary"
-        super().__init__(*args, **props)
+    _factory_kind = factory.BUTTON
+    _INITIAL_DEFAULTS = (("text", ""), ("background", "@primary"), ("text_color", "@on_primary"))
 
 
 class EditText(TextView):
+    _factory_kind = factory.INPUT
     _java_class_name = "android.widget.EditText"
     _IS_EDITABLE = True
     _OWN_PROPS = {
@@ -233,21 +220,7 @@ class EditText(TextView):
 
     def __init__(self, *args, field_key=None, **props):
         self._field_key = field_key
-        if args:
-            first = args[0]
-            if isinstance(first, str) or _is_reactive_value(first):
-                props.setdefault("text", first)
-            else:
-                raise TypeError("EditText positional argument must be text or reactive value")
-        props.setdefault("text", "")
-        super().__init__(**props)
-
-    def _canonical_prop(self, name):
-        if name in ("hint", "placeholder"):
-            return "hint"
-        if name in ("input_type", "inputType"):
-            return "input_type"
-        return super()._canonical_prop(name)
+        super().__init__(*args, **props)
 
     def _apply_prop_main(self, name, value, initial=False):
         view = self._view
@@ -357,7 +330,7 @@ class CheckBox(TextView):
         return super()._normalize_event_value(event, raw)
 
     def _bind_change_event_main(self, view):
-        _events.bind_checked(view, self._key)
+        _events.bind_checked(view, self._event_id)
 
     def checked(self, value=_UNSET):
         if value is _UNSET:
@@ -400,7 +373,7 @@ class SeekBar(Widget):
         return super()._normalize_event_value(event, raw)
 
     def _bind_change_event_main(self, view):
-        _events.bind_seekbar(view, self._key)
+        _events.bind_seekbar(view, self._event_id)
 
     def max(self, value=_UNSET):
         if value is _UNSET:
@@ -573,7 +546,7 @@ class RadioGroup(Widget):
         return self
 
     def _bind_change_event_main(self, view):
-        _events.bind_radio(view, self._key)
+        _events.bind_radio(view, self._event_id)
 
     def _normalize_event_value(self, event, raw):
         if event == "change":
@@ -686,7 +659,7 @@ class Spinner(Widget):
         return super()._normalize_event_value(event, raw)
 
     def _bind_change_event_main(self, view):
-        _events.bind_item_selected(view, self._key)
+        _events.bind_item_selected(view, self._event_id)
 
     def items(self, value=_UNSET):
         if value is _UNSET:
@@ -803,7 +776,7 @@ class RatingBar(Widget):
         return super()._normalize_event_value(event, raw)
 
     def _bind_change_event_main(self, view):
-        _events.bind_ratingbar(view, self._key)
+        _events.bind_ratingbar(view, self._event_id)
 
     def _apply_prop_main(self, name, value, initial=False):
         view = self._view
@@ -859,7 +832,7 @@ class NumberPicker(Widget):
         return super()._normalize_event_value(event, raw)
 
     def _bind_change_event_main(self, view):
-        _events.bind_numberpicker(view, self._key)
+        _events.bind_numberpicker(view, self._event_id)
 
     def _apply_bounds(self, view):
         lo = self._resolved.get("min_value")
@@ -885,7 +858,7 @@ class NumberPicker(Widget):
             try:
                 view.setValue(jint(int(value)))
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
             return
         if name == "wrap_selector":
             try:
@@ -922,7 +895,7 @@ class RichText(TextView):
 
     def _apply_prop_main(self, name, value, initial=False):
         if name == "text" and self._view is not None:
-            text = "" if value is None else str(value)
+            text = text_value(value)
             try:
                 spanned = JavaClass("android.text.Html").fromHtml(text)
                 self._view.setText(spanned)
@@ -930,7 +903,7 @@ class RichText(TextView):
                 self._view.invalidate()
                 return
             except Exception:
-                traceback.print_exc()
+                _errors.print_error()
         super()._apply_prop_main(name, value, initial)
 
 

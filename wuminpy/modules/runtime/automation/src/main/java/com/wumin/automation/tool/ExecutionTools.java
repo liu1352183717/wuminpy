@@ -37,8 +37,35 @@ final class ExecutionTools {
                 new String[]{"path"},
                 () -> new AgentTools.P().add("path", "string", "脚本绝对路径")
                         .add("debug", "boolean", "调试模式，默认 false").json(),
-                (c, a) -> AgentTools.pythonRun(AgentTools.requireString(a, "path"),
-                        a.optBoolean("debug", false)));
+                (c, a) -> {
+                    String path = AgentTools.requireString(a, "path");
+                    boolean debug = a.optBoolean("debug", false);
+                    JSONObject out = AgentTools.pythonRun(path, debug);
+                    String scriptId = out.optString("scriptId", "");
+                    if (out.optBoolean("ok", false) && !scriptId.isEmpty()) {
+                        String label;
+                        try {
+                            label = new java.io.File(path).getName();
+                        } catch (Throwable t) {
+                            label = path;
+                        }
+                        final String sid = scriptId;
+                        McpTaskManager.Task task = McpTaskManager.start("python_run", label, 0L,
+                                (cause, reason) -> {
+                                    try {
+                                        com.wumin.python.runtime.PythonRuntimeManager.getInstance()
+                                                .requestStop(sid);
+                                    } catch (Throwable ignored) {
+                                    }
+                                    return false;
+                                },
+                                scriptId,
+                                () -> PythonTaskReporter.probe(sid));
+                        PythonTaskReporter.register(scriptId, task);
+                        out.put("task_id", task.id);
+                    }
+                    return out;
+                });
 
         register("script_pool", "脚本进程池：status / diagnostics / reset（卡死恢复）。"
                         + " status 返回 slots/general_slots/session_slots/busy/free/running/queued "

@@ -1,5 +1,6 @@
 """Rebuild UI suite: checks unified wumin.ui core, routing, XML, theme, cleanup."""
 import json
+import threading
 import time
 
 from wumin.ui import (
@@ -326,17 +327,15 @@ def run_tests():
     host.run_sync(lambda: root2._dispose_subtree())
     host.run_sync(lambda: w._dispose_subtree())
 
+
+def _write_report():
     passed = sum(1 for r in RESULTS if r["ok"])
     failed = [r for r in RESULTS if r["ok"] is False]
     payload = {"passed": passed, "failed": len(failed),
                "skipped": len(RESULTS) - passed - len(failed), "results": RESULTS}
     print("REBUILD_SUITE " + json.dumps(payload, ensure_ascii=False))
-    try:
-        with open("/sdcard/PYScripts/ui_suite_rebuild.json", "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False)
-    except Exception:
-        import traceback
-        traceback.print_exc()
+    with open("/sdcard/PYScripts/ui_suite_rebuild.json", "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
 
 
 app = App()
@@ -344,14 +343,20 @@ app = App()
 
 @app
 def page():
-    status = State("running rebuild suite...")
-    def later():
+    return Column(Text("WuminPy UI rebuild suite"), padding="16dp", spacing="8dp")
+
+
+def _exercise():
+    try:
         run_tests()
-        status.set("done")
-    # run once host and root exist
-    import threading
-    threading.Timer(0.5, later).start()
-    return Column(Text("WuminPy UI rebuild suite"), Text(status), padding="16dp", spacing="8dp")
+    except Exception:
+        import traceback
+        RESULTS.append({"name": "rebuild_exception", "ok": False, "error": traceback.format_exc()})
+    try:
+        _write_report()
+    finally:
+        app.stop()
 
 
+app.on_create(lambda: threading.Thread(target=_exercise, name="RebuildSuite").start())
 app.run()

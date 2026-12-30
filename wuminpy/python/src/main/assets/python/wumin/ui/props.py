@@ -8,7 +8,7 @@ the widget.
 
 import dataclasses
 import re
-from typing import Any, Callable, Dict, Optional
+from collections.abc import Callable
 
 from wumin.jtypes import jfloat, jint
 
@@ -84,9 +84,9 @@ def color_jint(value):
 
 _DIM_RE = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*(dp|dip|px|sp)?\s*$", re.IGNORECASE)
 # 属性批量构建时同一批字符串（"16dp"、"#fff" 等）会被反复解析，缓存解析结果。
-_DIM_PARSE_CACHE: Dict[tuple, tuple] = {}
-_COLOR_CACHE: Dict[str, int] = {}
-_SIZE_CACHE: Dict[str, int] = {}
+_DIM_PARSE_CACHE: dict[tuple, tuple] = {}
+_COLOR_CACHE: dict[str, int] = {}
+_SIZE_CACHE: dict[str, int] = {}
 _CACHE_LIMIT = 512
 # 首次调用时缓存 host.dp / host.sp 引用，避免每次换算都走一次延迟 import。
 _DP_FN = None
@@ -228,18 +228,23 @@ def gravity_value(value):
 
 
 def visibility_value(value):
+    return jint(visibility_int(value))
+
+
+def visibility_int(value):
+    """Return the Android constant directly for primitive-array batches."""
     if isinstance(value, bool):
         return VISIBLE if value else GONE
-    if value in (VISIBLE, INVISIBLE, GONE) and isinstance(value, int):
-        return jint(value)
+    if isinstance(value, int) and value in (VISIBLE, INVISIBLE, GONE):
+        return int(value)
     if isinstance(value, str):
         low = value.strip().lower()
         if low in ("visible", "show", "1", "true"):
-            return jint(VISIBLE)
+            return VISIBLE
         if low in ("invisible", "hidden"):
-            return jint(INVISIBLE)
+            return INVISIBLE
         if low in ("gone", "none", "hide", "0", "false"):
-            return jint(GONE)
+            return GONE
     raise ValueError("Invalid visibility: %r" % (value,))
 
 
@@ -249,6 +254,8 @@ def margins_tuple(value):
     Accepted: number | "1" / "8,16" / "1 2 3 4" (l t r b) |
     (h, v) | (l, t, r, b) | dict with left/top/right/bottom.
     """
+    if value is None:
+        return (0, 0, 0, 0)
     if isinstance(value, bool):
         raise ValueError("margin/padding cannot be a bool")
     if isinstance(value, str):
@@ -286,6 +293,10 @@ def margins_tuple(value):
 # Property registry
 # ---------------------------------------------------------------------------
 
+def text_value(value):
+    return "" if value is None else str(value)
+
+
 CONVERTERS = {
     "color": lambda value, widget: color_jint(value),
     "sp": lambda value, widget: sp_value(value),
@@ -296,7 +307,7 @@ CONVERTERS = {
     "bool": lambda value, widget: bool(value),
     "int": lambda value, widget: jint(int(value)),
     "float": lambda value, widget: jfloat(float(value)),
-    "text": lambda value, widget: "" if value is None else str(value),
+    "text": lambda value, widget: text_value(value),
     "string": lambda value, widget: None if value is None else str(value),
     "any": lambda value, widget: value,
 }
@@ -306,11 +317,11 @@ CONVERTERS = {
 class PropDef:
     name: str
     kind: str = "any"
-    setter: Optional[str] = None
-    getter: Optional[str] = None
+    setter: str | None = None
+    getter: str | None = None
     aliases: tuple = ()
-    default: Any = None
-    converter: Optional[Callable[[Any, Any], Any]] = None
+    default: object = None
+    converter: Callable[[object, object], object] | None = None
     xml_names: tuple = ()
 
     def convert(self, value, widget):
@@ -322,7 +333,7 @@ class PropDef:
 
 # Common structural properties are handled by view.Widget itself; the entries
 # here exist so XML/editors can introspect names and types.
-BASE_PROPS: Dict[str, PropDef] = {
+BASE_PROPS: dict[str, PropDef] = {
     "width": PropDef("width", kind="size"),
     "height": PropDef("height", kind="size"),
     "min_width": PropDef("min_width", kind="size", setter="setMinimumWidth"),
@@ -365,10 +376,10 @@ _EVENT_PROPS = {
 _RESERVED_PROPS = _EVENT_PROPS | {"key", "children"}
 
 # widget-specific property tables, keyed by canonical widget type name
-WIDGET_PROPS: Dict[str, Dict[str, PropDef]] = {}
+WIDGET_PROPS: dict[str, dict[str, PropDef]] = {}
 
 
-PLACEMENT_PROPS: Dict[str, PropDef] = {
+PLACEMENT_PROPS: dict[str, PropDef] = {
     name: PropDef(name, kind="any", setter=None)
     for name in (
         "align_parent_left", "align_parent_right", "align_parent_top", "align_parent_bottom",
@@ -381,6 +392,22 @@ PLACEMENT_PROPS: Dict[str, PropDef] = {
 for _pname, _pdef in PLACEMENT_PROPS.items():
     BASE_PROPS.setdefault(_pname, _pdef)
 
+def _property_index(*tables):
+    """Subclass first, explicit names before aliases within each class."""
+    index = {}
+    for table in tables:
+        if not table:
+            continue
+        for name, spec in table.items():
+            index.setdefault(name, spec)
+        for spec in table.values():
+            for alias in spec.aliases:
+                index.setdefault(alias, spec)
+            for alias in spec.xml_names:
+                index.setdefault(alias, spec)
+    return index
+
+
 def register_widget_props(type_name, mapping):
     """Register property defs for a widget type (name -> PropDef)."""
     table = WIDGET_PROPS.setdefault(type_name, {})
@@ -392,14 +419,7 @@ def register_widget_props(type_name, mapping):
         else:
             # shorthand: setter method name
             table[key] = PropDef(key, kind="any", setter=spec)
-    expanded = {}
-    for key, spec in list(table.items()):
-        expanded[key] = spec
-        for alias in spec.aliases:
-            expanded.setdefault(alias, spec)
-        for alias in spec.xml_names:
-            expanded.setdefault(alias, spec)
-    WIDGET_PROPS[type_name] = expanded
+    WIDGET_PROPS[type_name] = _property_index(table)
     return table
 
 

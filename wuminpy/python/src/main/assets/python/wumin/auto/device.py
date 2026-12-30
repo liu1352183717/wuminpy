@@ -23,7 +23,7 @@ def height():
 
 def currentPackage(fast=False):
     """获取当前前台应用包名。fast=False 时会遍历窗口树获取准确结果，fast=True 则更快但可能不准确"""
-    res = client.send_cmd({"action": "current_package"})
+    res = client.send_cmd({"action": "current_package", "fast": bool(fast)})
     return res.get("package", "")
 
 def currentActivity():
@@ -53,7 +53,8 @@ def wakeUp():
 
 def keepScreenOn(on=True):
     """保持屏幕常亮或取消"""
-    client.send_cmd({"action": "keep_screen_on", "on": bool(on)})
+    res = client.send_cmd({"action": "keep_screen_on", "on": bool(on)})
+    return res.get("status") == "ok"
 
 def toast(message, long=False):
     """显示 Toast 消息"""

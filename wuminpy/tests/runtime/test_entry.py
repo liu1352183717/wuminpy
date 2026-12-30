@@ -2,6 +2,8 @@
 import contextlib
 import importlib
 import io
+import os
+import py_compile
 from pathlib import Path
 import sys
 import tempfile
@@ -36,6 +38,20 @@ class EntryTests(unittest.TestCase):
             return self.runtime.execute(self, "task", kind, entry,
                                         ["--debug", "--module", "中文😄"], external, debug)
 
+    def test_completion_before_cleanup(self):
+        events = self.host.events = []
+        source = ("import wumin, wumin.runtime as r\n"
+                  "r._set_entry_completion(lambda ok: wumin.events.append((ok, r.current_task_id())))\n"
+                  "wumin.events.append('body')\n")
+        for tail, status in [("", 0), ("raise ValueError('bad')", 1), ("raise SystemExit(3)", 3)]:
+            events.clear()
+            self.assertEqual(self.execute(source + tail)[0], status)
+            self.assertEqual(events, ["body", (status == 0, "task")])
+            self.runtime._finish("task")
+            self.assertEqual(self.execute("pass")[0], 0)
+            self.assertEqual(len(events), 2)
+            self.runtime._finish("task")
+
     def test_user_arguments_and_cleanup(self):
         before = sys.argv, sys.orig_argv, sys.path
         with tempfile.TemporaryDirectory() as folder:
@@ -54,6 +70,63 @@ class EntryTests(unittest.TestCase):
                 self.assertIs(old, new)
             self.assertEqual(self.execute("测试", "MODULE", external=folder)[0], 0)
             self.assertEqual(self.seen[1:], ["--debug", "--module", "中文😄"])
+
+    def test_project_source_wins_over_equal_timestamp_pyc(self):
+        before = list(sys.meta_path)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            package = root / "local_pkg"
+            package.mkdir()
+            (package / "__init__.py").write_text("from . import helper\n", encoding="utf8")
+            helper = package / "helper.py"
+            stamp = 1700000000
+            helper.write_text("VALUE = 'A'\n", encoding="utf8")
+            os.utime(helper, (stamp, stamp))
+            pyc = Path(py_compile.compile(str(helper), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+            cached = pyc.read_bytes()
+            main = root / "main.py"
+            main.write_text("import wumin, local_pkg, local_pkg.helper as h\n"
+                            "assert h is local_pkg.helper\n"
+                            "wumin.seen = h.VALUE\n", encoding="utf8")
+            for value, mode, entry, external in (
+                    ("B", "FILE", str(main), None),
+                    ("C", "MODULE", "main", folder),
+                    ("D", "CODE", main.read_text("utf8"), folder)):
+                helper.write_text(f"VALUE = '{value}'\n", encoding="utf8")
+                os.utime(helper, (stamp, stamp))
+                result = self.execute(entry, mode, external=external)
+                self.assertEqual(result[0], 0, result)
+                self.assertEqual(self.host.seen, value)
+                self.assertEqual(pyc.read_bytes(), cached)
+                self.assertIn("local_pkg.helper", sys.modules)
+                self.runtime._finish("task")
+                self.assertNotIn("local_pkg.helper", sys.modules)
+                self.assertNotIn("local_pkg", sys.modules)
+                self.assertEqual(sys.meta_path, before)
+
+    def test_script_imports_preserve_other_loaders_and_cleanup_after_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder) / "project"
+            outside = Path(folder) / "project-other"
+            project.mkdir()
+            outside.mkdir()
+            (outside / "outside_helper.py").write_text("x = 1", encoding="utf8")
+            (project / "inside_helper.py").write_text("x = 2", encoding="utf8")
+            main = project / "main.py"
+            main.write_text("import sys, inside_helper, outside_helper, importlib\n"
+                            "importlib.invalidate_caches()\n"
+                            "raise RuntimeError('intentional')", encoding="utf8")
+            before = list(sys.meta_path)
+            with patch.object(sys, "path", [str(outside), *sys.path]):
+                result = self.execute(str(main), "FILE")
+                self.assertIn("intentional", result[2])
+                normal = sys.modules["outside_helper"]
+                self.assertIs(type(normal.__loader__), importlib.machinery.SourceFileLoader)
+                self.runtime._finish("task")
+                self.assertNotIn("inside_helper", sys.modules)
+                self.assertIs(sys.modules["outside_helper"], normal)
+                self.assertEqual(sys.meta_path, before)
 
     def test_resources_loaded_before_first_task_and_reused(self):
         self.host.__path__.append(str(PACKAGE.parent / "assets/python/wumin"))
@@ -137,6 +210,13 @@ class EntryTests(unittest.TestCase):
         self.assertEqual(result[:2], (1, "EXECUTE"))
         self.assertIn("ZeroDivisionError", result[2])
         self.assertIn("<string>:3", result[2])
+
+    def test_missing_traceback_module_preserves_original_failure(self):
+        with patch.dict(sys.modules, {"traceback": None}):
+            result = self.execute("value = 3\nraise ValueError('original')")
+        self.assertEqual(result[:2], (1, "EXECUTE"))
+        self.assertIn("ValueError: original", result[2])
+        self.assertIn("<string>:2", result[2])
 
 
 if __name__ == "__main__":

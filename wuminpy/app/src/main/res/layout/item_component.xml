@@ -56,6 +56,31 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="10.5 MB" />
 
+        <LinearLayout
+            android:id="@+id/component_progress_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/component_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100" />
+
+            <TextView
+                android:id="@+id/tv_component_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Wuminpy.Caption"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="下载 52%（4.6 MB / 8.5 MB）" />
+        </LinearLayout>
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_component_action"
             style="@style/Widget.Material3.Button.TextButton"

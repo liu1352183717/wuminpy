@@ -95,3 +95,100 @@ class ScopeLifetimeTests(unittest.TestCase):
         self.sched.pump()
         self.sched.close()
         self.assertEqual(events, ["closed"])
+
+    def test_interleaved_tasks_keep_independent_scopes(self):
+        scopes = importlib.import_module("_test_ui.scope")
+        page = scopes.Scope("page", parent=self.scope)
+        seen = []
+
+        async def page_work():
+            with scopes.Scope("nested") as nested:
+                await asyncio.sleep(0)
+                seen.append(("nested", scopes.current_scope() is nested))
+            seen.append(("page", scopes.current_scope() is page))
+            scopes.on_cleanup(lambda: seen.append("page closed"))
+
+        async def app_work():
+            seen.append(("app", scopes.current_scope() is self.scope))
+
+        scopes.push_scope(page)
+        try:
+            page.launch(page_work)
+            self.scope.launch(app_work)
+        finally:
+            scopes.pop_scope(page)
+        for _ in range(3):
+            self.sched.pump()
+            self.assertIsNone(scopes.current_scope())
+        page.dispose()
+        self.assertEqual(seen, [
+            ("app", True), ("nested", True), ("page", True), "page closed"
+        ])
+
+    def test_cancelled_page_task_does_not_fall_back_to_app_scope(self):
+        scopes = importlib.import_module("_test_ui.scope")
+        page = scopes.Scope("page", parent=self.scope)
+        seen = []
+
+        async def worker():
+            try:
+                await asyncio.sleep(60)
+            finally:
+                seen.append(scopes.current_scope())
+
+        with self.scope:
+            task = page.launch(worker)
+            self.sched.pump()
+            page.dispose()
+            self.sched.pump()
+            self.assertTrue(task.cancelled())
+            self.assertEqual(seen, [None])
+            self.assertIs(scopes.current_scope(), self.scope)
+
+    def test_timer_callback_restores_owning_scope(self):
+        scope_mod = importlib.import_module("_test_ui.scope")
+        parent = scope_mod.Scope("app")
+        self.addCleanup(parent.dispose)
+        child = scope_mod.Scope("page", parent=parent)
+        self.addCleanup(child.dispose)
+        seen, nested = [], []
+
+        def callback():
+            seen.append(scope_mod.current_scope())
+            scope_mod.delay(0, lambda: nested.append(scope_mod.current_scope()))
+
+        scope_mod.push_scope(parent)
+        try:
+            child.delay(0, callback)
+            self.sched.pump()
+            self.drain()
+            self.assertEqual(seen, [child])
+            # The timer registered inside the callback belongs to the page scope.
+            self.assertEqual(len(child._cleanups), 1)
+            self.sched.pump()
+            self.drain()
+            self.assertEqual(nested, [child])
+            self.assertFalse(child._cleanups)
+        finally:
+            scope_mod.pop_scope(parent)
+
+    def test_watch_callback_restores_owning_scope(self):
+        scope_mod = importlib.import_module("_test_ui.scope")
+        state_mod = importlib.import_module("_test_ui.state")
+        parent = scope_mod.Scope("app")
+        self.addCleanup(parent.dispose)
+        child = scope_mod.Scope("page", parent=parent)
+        self.addCleanup(child.dispose)
+        source = state_mod.State(1)
+        seen = []
+        scope_mod.push_scope(parent)
+        try:
+            child.watch(
+                source,
+                lambda value: seen.append((value, scope_mod.current_scope())),
+                immediate=False,
+            )
+            source.set(2)
+        finally:
+            scope_mod.pop_scope(parent)
+        self.assertEqual(seen, [(2, child)])

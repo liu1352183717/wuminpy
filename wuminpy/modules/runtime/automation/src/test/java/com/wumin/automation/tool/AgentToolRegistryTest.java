@@ -53,6 +53,7 @@ public class AgentToolRegistryTest {
     @Test
     public void remainingToolsAreRegistered() {
         String[] names = {"logs_clear", "logs_read", "plugins_list", "plugin_toggle",
+                "logs_wait",
                 "components_list", "component_remove", "component_install",
                 "files_list", "file_read", "file_write", "http_fetch", "download",
                 "clipboard", "notify", "apps_list", "events_recent", "events_wait",
@@ -77,6 +78,16 @@ public class AgentToolRegistryTest {
     @Test
     public void debugToolsAreRegistered() {
         String[] names = {"debug_session", "debug_breakpoints", "debug_control", "debug_state"};
+        for (String name : names) assertEquals(name, AgentToolRegistry.get(name).name());
+    }
+
+    @Test
+    public void appDebugAndShizukuToolsAreRegistered() {
+        String[] names = {"app_state", "app_ui_tree", "app_ui_action",
+                "app_action", "app_screenshot", "app_events", "app_wait_for",
+                "app_record_start", "app_record_stop", "app_record_status", "app_replay",
+                "shizuku_status", "shizuku_exec", "logcat_tail", "media_projection",
+                "mcp_tasks"};
         for (String name : names) assertEquals(name, AgentToolRegistry.get(name).name());
     }
 

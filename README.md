@@ -5,7 +5,7 @@
 内置 CPython 3.14 运行时、终端模拟器、代码编辑器、调试与自动化工具，以及统一的声明式 Python UI
 `wumin.ui`。写几行 Python 就能在手机上跑出界面，也能把脚本打包成独立 APK。
 
-- 源码版本 [3.0.0](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
+- 源码版本 [3.1.0](wuminpy/app/build.gradle.kts)　·　包名 `com.wumin.wuminpy`
 - **系统要求**：Android 8.0（API 26）及以上，**仅 arm64-v8a**
 - **许可证**：[MIT](LICENSE)
 
@@ -30,6 +30,7 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 - **终端与编辑器**：内置 merminal（真 PTY，带 coreutils）、代码编辑器、LSP 补全与 DAP 断点调试；支持 Shizuku 终端命令代理。
 - **自动化与 MCP**：通过无障碍服务做点击、滑动、找控件；内置 MCP 工具供 AI/自动化客户端调用，支持 Agent 工具和悬浮/虚拟屏 UI 调试。
 - **调试与资源观测**：编辑器、MCP 可共享调试会话与断点；`runtime_get_resources` 可查看任务运行中及结束清理后的资源计数。
+- **离线文档中心**：App 内直接查看 WuminPy 产品介绍、真机截图与桥接框架 API 文档，完全离线，跟随当前主色、背景和日夜模式；主页面顶部文档图标是唯一入口。
 - **打包成 APK**：把脚本和运行时一起打成独立的 APK 发给别人。
 - **插件**：宿主支持插件扩展（`wuminpy/plugins/` 有样例）。
 

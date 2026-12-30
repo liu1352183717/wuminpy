@@ -3,7 +3,8 @@
 
 token 解析顺序：
   1) 环境变量 WUMIN_TOKEN
-  2) 设备上的 /sdcard/Download/DSH-Go/.agent-token（Linux/手机 proot 直接读）
+  2) 设备应用专属目录 /sdcard/Android/data/com.wumin.wuminpy/files/agent-token
+     （旧 /sdcard/Download/DSH-Go/.agent-token 仅作老版本回退）
   3) 通过 adb 拉取该文件（PC 上运行）
   4) 当前目录的 .wumin_token（手动放置）
 
@@ -23,12 +24,13 @@ import urllib.request
 
 PORT = 8099
 URL = "http://127.0.0.1:%d/mcp" % PORT
-DEVICE_TOKEN_FILE = "/sdcard/Download/DSH-Go/.agent-token"
-# App 先写主路径；/sdcard 不可写时（首次安装还没授予存储权限）会退到自身外部
-# 目录再写一份，内容相同。两个位置都要看，否则新设备上会误报"token 不存在"。
+# App 把 token 写在自身专属外部目录（非公共 Download，避免其他应用直接读取）；
+# 旧路径仅作为老版本兼容回退。
+DEVICE_TOKEN_FILE = "/sdcard/Android/data/com.wumin.wuminpy/files/agent-token"
+LEGACY_TOKEN_FILE = "/sdcard/Download/DSH-Go/.agent-token"
 DEVICE_TOKEN_FILES = (
     DEVICE_TOKEN_FILE,
-    "/sdcard/Android/data/com.wumin.wuminpy/files/agent-token",
+    LEGACY_TOKEN_FILE,
 )
 APP_PKG = "com.wumin.wuminpy"
 
@@ -116,7 +118,7 @@ def load_token():
         "  任选其一：设置环境变量 WUMIN_TOKEN；或把 token 第一行写入 "
         "tests/bridge/.wumin_token。\n"
         "  token 由 App 内 MCP 服务生成，文件是两行（token、端口）——只取第一行。"
-        % DEVICE_TOKEN_FILE)
+        % " / ".join(DEVICE_TOKEN_FILES))
 
 
 def rpc(method, params=None, timeout=1800, token=None):

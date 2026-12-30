@@ -21,6 +21,7 @@ import com.wumin.wuminpy.drawer.DrawerMenuConfig;
 import com.wumin.wuminpy.drawer.DrawerMenuItem;
 import com.wumin.wuminpy.drawer.FrostDrawerBinder;
 import com.wumin.wuminpy.git.GitConfigActivity;
+import com.wumin.wuminpy.splash.SplashOverlayView;
 import com.wumin.wuminpy.ui.IOnBackPressed;
 import com.wumin.wuminpy.update.AppUpdateManager;
 
@@ -37,13 +38,19 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
@@ -73,6 +80,19 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     private DrawerController drawerController;
     private VSCodeBridge vscodeBridge;
     private AppUpdateManager updateManager;
+    // ── 冷启动动画 ──
+    private SplashOverlayView splashOverlay;
+    private boolean showLaunchSplash;
+    private boolean splashActive;
+    private boolean splashStarted;
+    private boolean splashWaitingForEnvironment;
+    private boolean environmentFinished = true;
+    private boolean pendingFloatAfterSplash;
+    private int splashSavedStatusBarColor;
+    private int splashSavedNavigationBarColor;
+    private boolean splashSavedLightStatusBars;
+    private boolean splashSavedLightNavigationBars;
+    private final Runnable splashStartRunnable = this::startSplashWhenVisible;
 
     // ── 悬浮窗 ──
     private FloatingWindowService.MsgBinder binder;
@@ -97,10 +117,30 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     };
 
     // ── 录屏 ──
+    /** MCP 发起 MediaProjection 授权请求的 Intent action（由 MediaProjectionBridgeImpl 触发）。 */
+    public static final String ACTION_REQUEST_MEDIA_PROJECTION =
+            "com.wumin.wuminpy.action.REQUEST_MEDIA_PROJECTION";
+    private static volatile boolean pendingProjectionCapture;
     private MediaProjectionManager mProjectionManager;
     private final ActivityResultLauncher<Intent> screenCaptureLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    if (pendingProjectionCapture) {
+                        pendingProjectionCapture = false;
+                        Intent serviceIntent = new Intent(this,
+                                com.wumin.wuminpy.capture.MediaProjectionService.class);
+                        serviceIntent.putExtra("resultCode", result.getResultCode());
+                        serviceIntent.putExtra("resultData", result.getData());
+                        DisplayMetrics metrics = new DisplayMetrics();
+                        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+                        serviceIntent.putExtra("screenWidth", metrics.widthPixels);
+                        serviceIntent.putExtra("screenHeight", metrics.heightPixels);
+                        serviceIntent.putExtra("screenDensity", metrics.densityDpi);
+                        startForegroundService(serviceIntent);
+                        Toast.makeText(this, "屏幕捕获已授权（MCP MediaProjection 通道）",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     Intent serviceIntent = new Intent(this, ScreenCaptureService.class);
                     serviceIntent.putExtra("resultCode", result.getResultCode());
                     serviceIntent.putExtra("resultData", result.getData());
@@ -114,6 +154,12 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
                     startForegroundService(serviceIntent);
                     // 🌟 不再在这里通知 VS Code，改由 ScreenCaptureService 在 H264 服务器就绪后通知
                 } else {
+                    if (pendingProjectionCapture) {
+                        pendingProjectionCapture = false;
+                        com.wumin.wuminpy.capture.MediaProjectionService.noteDenied();
+                        Toast.makeText(this, "已取消屏幕捕获授权", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     Toast.makeText(this, "已取消投屏", Toast.LENGTH_SHORT).show();
                     vscodeBridge.notifyScreenRejected();
                 }
@@ -125,10 +171,18 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // 启动预览窗用深色 Launch 主题（白图标）；Activity 运行时切回普通主题，
+        // 让状态栏/导航栏图标和页面主题按用户日夜间/背景档正常生效。
+        setTheme(com.wumin.core.R.style.Theme_Wuminpy_NoActionBar);
         super.onCreate(savedInstanceState);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        if (savedInstanceState == null) {
+            showLaunchSplash = true;
+            splashActive = true;
+            binding.getRoot().setAlpha(0f);
+        }
         // 界面效果：页面只负责"告诉基类结构在哪"，具体渲染由效果决定
         View drawerPanel = findViewById(R.id.drawer_panel);
         applySystemBarInsets(findViewById(R.id.app_bar), drawerPanel,
@@ -202,6 +256,110 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
         if (BuildConfig.DEBUG && !VSCodeDebugServer.getInstance().isRunning()) {
             VSCodeDebugServer.getInstance().start(VSCodeDebugServer.DebugMode.ADB, 8080);
         }
+        if (showLaunchSplash) {
+            installSplashOverlay();
+        }
+        handleMediaProjectionRequest(getIntent());
+    }
+
+    private void installSplashOverlay() {
+        final View root = binding.getRoot();
+        final SplashOverlayView overlay = new SplashOverlayView(this);
+        splashOverlay = overlay;
+        splashSavedStatusBarColor = getWindow().getStatusBarColor();
+        splashSavedNavigationBarColor = getWindow().getNavigationBarColor();
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        splashSavedLightStatusBars = controller.isAppearanceLightStatusBars();
+        splashSavedLightNavigationBars = controller.isAppearanceLightNavigationBars();
+        int brandBg = ContextCompat.getColor(this, R.color.palette_splash_bg);
+        applyTemporarySystemBars(brandBg, brandBg, false, false);
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null) {
+            splashOverlay = null;
+            root.setAlpha(1f);
+            restoreSystemBarsAfterSplash();
+            return;
+        }
+        content.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.setOnClickListener(v -> overlay.skip());
+        splashStarted = false;
+        // 兜底：个别系统不回调焦点变化时仍能开始动画。
+        overlay.postDelayed(splashStartRunnable, 1500L);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && splashOverlay != null && !splashStarted) {
+            // 兜底：个别系统不回调入场动画完成时，窗口聚焦后稍等预览窗退场再起跑。
+            splashOverlay.postDelayed(splashStartRunnable, 360L);
+        }
+    }
+
+    @Override
+    public void onEnterAnimationComplete() {
+        super.onEnterAnimationComplete();
+        if (splashOverlay != null && !splashStarted) {
+            // 系统入场动画结束、应用窗口真正可见后立刻开始动画，避免在预览窗下提前走完。
+            splashOverlay.removeCallbacks(splashStartRunnable);
+            splashOverlay.postDelayed(splashStartRunnable, 32L);
+        }
+    }
+
+    private void startSplashWhenVisible() {
+        if (splashStarted || splashOverlay == null || isFinishing() || isDestroyed()) return;
+        splashStarted = true;
+        final SplashOverlayView overlay = splashOverlay;
+        final View root = binding == null ? null : binding.getRoot();
+        if (root == null) return;
+        overlay.removeCallbacks(splashStartRunnable);
+        overlay.start(() -> {
+            if (splashOverlay != overlay || isFinishing() || isDestroyed()) return;
+            if (!environmentFinished) {
+                // 覆盖安装/首次初始化内置资源时，由启动画面继续承接状态而不是弹旧进度框。
+                splashWaitingForEnvironment = true;
+                overlay.setStatusText(getString(R.string.splash_syncing_resources));
+            } else {
+                finishSplashOverlay(overlay, root);
+            }
+        });
+    }
+
+    private void finishSplashOverlay(SplashOverlayView overlay, View root) {
+        if (splashOverlay != overlay) return;
+        splashWaitingForEnvironment = false;
+        restoreSystemBarsAfterSplash();
+        overlay.setOnClickListener(null);
+        long duration = 220L;
+        root.animate().alpha(1f).setDuration(duration)
+                .setInterpolator(new DecelerateInterpolator()).start();
+        overlay.animate().alpha(0f).setDuration(duration).withEndAction(() -> {
+            if (isDestroyed()) return;
+            ViewGroup parent = overlay.getParent() instanceof ViewGroup
+                    ? (ViewGroup) overlay.getParent() : null;
+            if (parent != null) parent.removeView(overlay);
+            if (splashOverlay == overlay) splashOverlay = null;
+            root.setAlpha(1f);
+            splashActive = false;
+            if (pendingFloatAfterSplash && !isFinishing() && !isDestroyed()) {
+                pendingFloatAfterSplash = false;
+                showFloat();
+            }
+        }).start();
+    }
+
+    private void releaseSplashIfEnvironmentReady() {
+        if (isFinishing() || isDestroyed()) return;
+        if (splashWaitingForEnvironment && splashOverlay != null && binding != null) {
+            finishSplashOverlay(splashOverlay, binding.getRoot());
+        }
+    }
+
+    private void restoreSystemBarsAfterSplash() {
+        applyTemporarySystemBars(splashSavedStatusBarColor, splashSavedNavigationBarColor,
+                splashSavedLightStatusBars, splashSavedLightNavigationBars);
     }
 
     @Override
@@ -240,6 +398,17 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
 
     @Override
     protected void onDestroy() {
+        if (splashOverlay != null) {
+            splashOverlay.removeCallbacks(splashStartRunnable);
+            splashOverlay.animate().cancel();
+            splashOverlay.cancel();
+            splashOverlay = null;
+        }
+        splashActive = false;
+        pendingFloatAfterSplash = false;
+        if (binding != null) {
+            binding.getRoot().animate().cancel();
+        }
         super.onDestroy();
         if (updateManager != null) {
             updateManager.onDestroy();
@@ -357,6 +526,10 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     // ═══════════════════════════════════════════════════════
 
     public void showFloat() {
+        if (splashActive) {
+            pendingFloatAfterSplash = true;
+            return;
+        }
         if (isBound && binder != null) {
             binder.showFloatingWindow();
             return;
@@ -368,6 +541,10 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     }
 
     public void hideFloat() {
+        if (splashActive) {
+            pendingFloatAfterSplash = false;
+            return;
+        }
         if (isBound && binder != null) binder.hideFloatingWindow();
     }
 
@@ -376,9 +553,34 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     // ═══════════════════════════════════════════════════════
 
     public void startScreenCapture() {
+        pendingProjectionCapture = false;
         if (mProjectionManager != null) {
             screenCaptureLauncher.launch(mProjectionManager.createScreenCaptureIntent());
         }
+    }
+
+    /** 为 MCP MediaProjection 通道发起系统录屏授权。 */
+    public void startMediaProjectionCapture() {
+        pendingProjectionCapture = true;
+        if (mProjectionManager != null) {
+            screenCaptureLauncher.launch(mProjectionManager.createScreenCaptureIntent());
+        } else {
+            pendingProjectionCapture = false;
+        }
+    }
+
+    private void handleMediaProjectionRequest(Intent intent) {
+        if (intent == null) return;
+        if (!ACTION_REQUEST_MEDIA_PROJECTION.equals(intent.getAction())) return;
+        intent.setAction(null);
+        binding.getRoot().post(this::startMediaProjectionCapture);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleMediaProjectionRequest(intent);
     }
 
     // ═══════════════════════════════════════════════════════
@@ -441,7 +643,7 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
             return true;
         }
         if (id == R.id.action_btn_3) {
-            startActivity(new Intent(this, PythonDocsActivity.class));
+            startActivity(new Intent(this, WuminDocsActivity.class));
             return true;
         }
         if (id == R.id.action_btn_4) {
@@ -486,17 +688,23 @@ public class MainActivity extends com.wumin.core.ui.BaseHostActivity {
     }
 
     private void initEnvironment() {
+        environmentFinished = false;
+        boolean quiet = splashActive;
         new EnvironmentBootstrapper(this).ensure(new EnvironmentBootstrapper.Callback() {
             @Override
             public void onReady() {
+                environmentFinished = true;
                 ensurePythonRuntime(true);
+                releaseSplashIfEnvironmentReady();
             }
 
             @Override
             public void onIncomplete() {
+                environmentFinished = true;
                 ensurePythonRuntime(false);
+                releaseSplashIfEnvironmentReady();
             }
-        });
+        }, !quiet);
     }
 
     /** Python/LSP completion is owned by App; the Activity only binds UI follow-ups. */

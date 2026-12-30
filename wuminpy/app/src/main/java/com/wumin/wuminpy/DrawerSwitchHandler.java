@@ -8,7 +8,6 @@ import java.util.Map;
 import com.hjq.permissions.permission.base.IPermission;
 import com.hjq.permissions.permission.PermissionLists;
 import com.hjq.permissions.XXPermissions;
-import com.wumin.automation.AutoRuntime;
 import com.wumin.core.AppConfig;
 import com.wumin.core.effect.EffectRegistry;
 import com.wumin.core.ShizukuApi;
@@ -19,6 +18,7 @@ import com.wumin.wuminpy.drawer.DrawerAdapter;
 import com.wumin.wuminpy.drawer.DrawerMenuConfig;
 import com.wumin.wuminpy.drawer.DrawerMenuItem;
 import com.wumin.wuminpy.keepalive.KeepAliveGuard;
+import com.wumin.wuminpy.util.AccessibilitySwitchHelper;
 import com.wumin.wuminpy.util.ThemeHelper;
 
 import android.app.Activity;
@@ -27,9 +27,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.util.Log;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 
@@ -39,9 +42,17 @@ import androidx.appcompat.app.AlertDialog;
  */
 public class DrawerSwitchHandler {
 
+    private static final java.util.concurrent.ExecutorService ACCESSIBILITY_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread thread = new Thread(r, "accessibility-toggle");
+                thread.setDaemon(true);
+                return thread;
+            });
+
     private final Activity activity;
     private final DrawerAdapter adapter;
     private final List<DrawerMenuItem> menuItems;
+    private boolean accessibilityTogglePending;
 
     public DrawerSwitchHandler(Activity activity, DrawerAdapter adapter, List<DrawerMenuItem> menuItems) {
         this.activity = activity;
@@ -126,9 +137,7 @@ public class DrawerSwitchHandler {
                 DrawerSwitchHandler::toggleAccessibility,
                 on -> AppConfig.INSTANCE.setPermissionAccessi(on),
                 () -> AppConfig.INSTANCE.getPermissionAccessi(),
-                a -> XXPermissions.isGrantedPermission(a,
-                        PermissionLists.getBindAccessibilityServicePermission(
-                                AutoRuntime.accessibilityServiceClass())), true, null));
+                AccessibilitySwitchHelper::isEnabled, true, null));
 
         ACTIONS.put(DrawerMenuConfig.ID_PERM_FOREGROUND, action(
                 (h, item, on) -> h.requestPermission(item, on,
@@ -292,25 +301,64 @@ public class DrawerSwitchHandler {
     // ═══════════════════════════════════════════════════════
 
     private void toggleAccessibility(DrawerMenuItem item, boolean isChecked) {
-        List<IPermission> accPerms = Arrays.asList(
-                PermissionLists.getBindAccessibilityServicePermission(AutoRuntime.accessibilityServiceClass()));
-        if (isChecked) {
-            XXPermissions.with(activity).permissions(accPerms).request((grantedList, deniedList) -> {
-                if (deniedList.isEmpty()) {
-                    Toast.makeText(activity, "无障碍服务已开启", Toast.LENGTH_SHORT).show();
-                    saveSwitchState(item, true);
+        final Context appContext = activity.getApplicationContext();
+        if (AccessibilitySwitchHelper.isEnabled(appContext) == isChecked) {
+            saveSwitchState(item, isChecked);
+            return;
+        }
+        boolean silent = AccessibilitySwitchHelper.hasWriteSecureSettings(appContext)
+                || AccessibilitySwitchHelper.canUseShizuku();
+        if (!silent) {
+            Toast.makeText(activity, isChecked
+                    ? "请在系统设置中开启 WuminPy 无障碍服务"
+                    : "请在无障碍设置中关闭服务", Toast.LENGTH_LONG).show();
+            openAccessibilitySettings(activity);
+            rollbackSwitch(item);
+            return;
+        }
+        if (accessibilityTogglePending) {
+            rollbackSwitch(item);
+            return;
+        }
+        accessibilityTogglePending = true;
+        final Activity owner = activity;
+        ACCESSIBILITY_EXECUTOR.execute(() -> {
+            boolean ok = false;
+            try {
+                ok = AccessibilitySwitchHelper.setEnabledSilently(appContext, isChecked);
+            } catch (Throwable t) {
+                Log.w("DrawerSwitchHandler", "切换无障碍服务失败", t);
+            }
+            final boolean silentOk = ok;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                accessibilityTogglePending = false;
+                if (owner.isFinishing() || owner.isDestroyed()) return;
+                boolean actual = AccessibilitySwitchHelper.isEnabled(appContext);
+                item.isChecked = actual;
+                adapter.notifyItemFor(item);
+                saveSwitchState(item, actual);
+                if (actual == isChecked) {
+                    Toast.makeText(owner, isChecked ? "无障碍服务已开启" : "无障碍服务已关闭",
+                            Toast.LENGTH_SHORT).show();
                 } else {
-                    rollbackSwitch(item);
+                    if (!silentOk) {
+                        Log.w("DrawerSwitchHandler", "静默切换无障碍服务失败，转手动设置");
+                    }
+                    Toast.makeText(owner, isChecked
+                                    ? "无法静默开启，请在系统设置中手动打开无障碍服务"
+                                    : "无法静默关闭，请在系统设置中手动关闭无障碍服务",
+                            Toast.LENGTH_LONG).show();
+                    openAccessibilitySettings(owner);
                 }
             });
-        } else {
-            if (XXPermissions.isGrantedPermissions(activity, accPerms)) {
-                Toast.makeText(activity, "请在无障碍设置中关闭服务", Toast.LENGTH_LONG).show();
-                activity.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                rollbackSwitch(item);
-            } else {
-                saveSwitchState(item, false);
-            }
+        });
+    }
+
+    private static void openAccessibilitySettings(Activity activity) {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } catch (Exception e) {
+            Toast.makeText(activity, "无法打开无障碍设置", Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -261,11 +261,36 @@ A proxy stays registered until its script ends or you release it. If you are
 finished with a listener before the script ends, detach it from the Java
 component and call `javabridge.release_object(listener.__proxy__.ref)`.
 The proxy and its Java superclass share one native handle. Pass that handle
-directly. Its printed representation is for diagnostics only. Strings such as
-`"OBJREF:NULL"` are literal text. Use `None` for Java null. Callback IDs are
-process-local integers and expire when the proxy is released.
+directly. Its printed representation is for diagnostics only: the current
+`_JniObject` holder looks like `<_JniObject ... live>`, or `released` after
+release. The bridge no longer produces legacy `OBJREF:...` or `PYREF:...`
+reference strings; even `"OBJREF:NULL"` is an ordinary literal string, not a
+reference, and passing it to `release_object` releases nothing. Use `None` for
+Java null. Callback IDs are process-local integers and expire when the proxy is released.
 Releasing it also unregisters the Python callback. A later Java notification
 returns the Java default value without calling the released listener.
+
+Proxy notes:
+
+- Python classes may extend another proxy class (for example `BaseView(View)`,
+  `CustomButton(BaseView)`); the bridge resolves the real Java superclass/interfaces
+  along the Python MRO and merges overridden methods from every Python layer.
+- Assigning to a Java field on a proxy (`p.x = 9`) writes the Java field; Python-only
+  attributes stay on the Python instance. Internal attributes such as `__proxy__`,
+  `_java_super` and `_py_ref` are written directly.
+- Callback dispatch checks instance-level method overrides first, then cached class
+  methods validated against a class method version; replacing a class method takes
+  effect for later Java callbacks.
+- `JavaObject.ref` is read-only after construction (assignment, re-calling `__init__` and
+  `del obj.ref` all raise `AttributeError`); `javaObj == "text"` is `False`
+  (use `str(javaObj) == "text"` explicitly).
+- `isinstance` checks the Python proxy hierarchy first (so `Child(Base)` instances match
+  `Base`), then falls back to Java type checks for real `JavaClass` handles/interfaces.
+- Java field descriptors on proxy classes take precedence over same-named Python class
+  attributes; plain Python mixin methods are called through dynamic forwarders so replacing
+  a mixin method immediately affects Python and Java callbacks. Adding/removing override
+  methods updates `_defined_methods` for `JavaClass`-derived proxy classes and applies to
+  instances created afterwards; already-created Java proxy objects keep their original hook set.
 
 ### Explicit primitive types (jtypes)
 

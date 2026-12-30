@@ -13,7 +13,10 @@ import os
 import time
 import urllib.request
 
-TOKEN_FILE = "/sdcard/Download/DSH-Go/.agent-token"
+TOKEN_FILES = (
+    "/sdcard/Android/data/com.wumin.wuminpy/files/agent-token",
+    "/sdcard/Download/DSH-Go/.agent-token",
+)
 BASE = "/sdcard/Download/DSH-Go"
 DATA = BASE + "/yolo_dataset/data.yaml"
 PRETRAINED = BASE + "/yolo/pretrained/yolov8n.pt"
@@ -22,7 +25,16 @@ MODEL_DIR = BASE + "/models"
 
 
 def rpc(tool, **args):
-    token = open(TOKEN_FILE).read().splitlines()[0].strip()
+    token = ""
+    for path in TOKEN_FILES:
+        try:
+            token = open(path).read().splitlines()[0].strip()
+            if token:
+                break
+        except OSError:
+            continue
+    if not token:
+        raise RuntimeError("找不到 MCP token: " + " / ".join(TOKEN_FILES))
     url = "http://127.0.0.1:8099/mcp?token=" + token
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": tool, "arguments": args}}

@@ -1,0 +1,1833 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="WuminPy 学习文档：Python 基础、Wumin UI 与桥接框架">
+      
+      
+      
+      
+        <link rel="prev" href="../theme-animation/">
+      
+      
+        <link rel="next" href="../advanced/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/app-icon.webp">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>对话框与导航控件 - WuminPy 文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/wumin.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#_1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="WuminPy 文档" class="md-header__button md-logo" aria-label="WuminPy 文档" data-md-component="logo">
+      
+  <img src="../../assets/app-icon.webp" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WuminPy 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              对话框与导航控件
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="切换到深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换到深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="切换到浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换到浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="WuminPy 文档" class="md-nav__button md-logo" aria-label="WuminPy 文档" data-md-component="logo">
+      
+  <img src="../../assets/app-icon.webp" alt="logo">
+
+    </a>
+    WuminPy 文档
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../python/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python 基础
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python 基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/variables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    变量、数字、字符串与格式化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/collections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    列表、元组、字典与集合
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/flow-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    流程控制与函数
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    类、数据类与 with
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/modules-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模块、异常与文件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/async-thread/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    异步与线程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python/project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    从脚本到小项目
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wumin UI
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Wumin UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    布局、尺寸与样式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../widgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基础控件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    状态、派生值与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dynamic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    条件、动态列表与组件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lists/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    长列表与模板
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../navigation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App、路由与页面
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theme-animation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    主题与动画
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    对话框与导航控件
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    对话框与导航控件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="本页目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      本页目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对话框与反馈速查
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对话框完整示例
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tabsbottomnav-navigationrail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabs、BottomNav 与 NavigationRail
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#swiperefresh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SwipeRefresh：下拉刷新
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#viewstub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ViewStub：首次需要时再创建
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        动手改一改
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        小练习
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        当前边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    异步、资源与扩展
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../bridge/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    桥接框架
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    桥接框架
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/java-class/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaClass 与 Java 对象
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/types-and-arrays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基本类型与数组
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/batch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    批量调用 batch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实现 Java 接口
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bridge/errors-and-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    异常、取消与底层入口
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="本页目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      本页目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对话框与反馈速查
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对话框完整示例
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tabsbottomnav-navigationrail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabs、BottomNav 与 NavigationRail
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#swiperefresh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SwipeRefresh：下拉刷新
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#viewstub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ViewStub：首次需要时再创建
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        动手改一改
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        小练习
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        当前边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="_1">对话框与导航控件<a class="headerlink" href="#_1" title="复制本标题的链接">&para;</a></h1>
+<p>这一页覆盖原生对话框、轻提示和几种 Material 导航控件。它们都是对 Android 控件的薄封装：调用不阻塞脚本，你通过回调更新 <code>State</code>，界面再响应式更新。读完你能正确接住回调值、组合标签页与内容，并实现带加载状态的拖动刷新。</p>
+<h2 id="_2">对话框与反馈速查<a class="headerlink" href="#_2" title="复制本标题的链接">&para;</a></h2>
+<p>所有对话框 API 都必须在运行中的 App 回调里调用。显示请求会切到 Android 主线程，用户操作后的回调再投递回脚本线程；<strong>没有哪个对话框同步返回用户的选择结果</strong>。返回的 <code>AlertDialog</code>、<code>Snackbar</code>、<code>PopupMenu</code> 等只是原生句柄，结果请从回调拿。</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>show_alert(title="", message="", positive_text="确定", positive_callback=None,
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>           negative_text=None, negative_callback=None, *, cancelable=True)
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>alert(title="", message="", positive_text="确定", on_confirm=None)
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>confirm(title="", message="", positive_text="确定", negative_text="取消",
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        on_confirm=None, on_cancel=None)
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>prompt(title="", message="", default="", hint="", positive_text="确定",
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>       negative_text="取消", on_confirm=None, on_cancel=None, *, cancelable=True)
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>toast(message, duration="short")
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>snackbar(message, duration="short", action_text=None, on_action=None)
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>popup_menu(anchor, items, on_select=None, *, gravity=None)
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>date_picker(title="", year=None, month=None, day=None, on_pick=None,
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>            *, cancelable=True)
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>time_picker(hour=None, minute=None, on_pick=None, *, is_24h=True,
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>            cancelable=True)
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>bottom_sheet(title="", message="", items=None, on_item=None, content=None,
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>             *, cancelable=True, on_dismiss=None)
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>回调与载荷</th>
+<th>返回/说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>show_alert</code></td>
+<td><code>positive_callback</code> 收到 <code>-1</code>（也可写零参）；有 <code>negative_text</code> 时 <code>negative_callback</code> 收到 <code>-2</code></td>
+<td>返回原生 <code>AlertDialog</code>；可配置为不可点外部取消</td>
+</tr>
+<tr>
+<td><code>alert</code></td>
+<td><code>on_confirm</code> 收到 <code>-1</code> 或零参</td>
+<td>返回 <code>None</code>；只有确认按钮的简化提示</td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td><code>on_confirm</code> 收到 <code>-1</code>，<code>on_cancel</code> 收到 <code>-2</code></td>
+<td>返回 <code>None</code>；负按钮触发 <code>on_cancel</code>，点外部或系统返回不触发回调</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td><code>on_confirm</code> 收到用户输入的字符串；<code>on_cancel</code> 收到 <code>-2</code></td>
+<td>返回 <code>AlertDialog</code>；<code>default</code> 是初始文本，<code>hint</code> 是输入提示</td>
+</tr>
+<tr>
+<td><code>toast</code></td>
+<td>无回调</td>
+<td>返回 <code>None</code>；<code>duration="long"</code> 显示长提示，其它值按短提示</td>
+</tr>
+<tr>
+<td><code>snackbar</code></td>
+<td>有 <code>action_text</code> 时 <code>on_action</code> 收到 <code>None</code>；可写零参</td>
+<td>返回 Material <code>Snackbar</code>；<code>duration</code> 支持 <code>"short"</code>、<code>"long"</code>、<code>"indefinite"</code></td>
+</tr>
+<tr>
+<td><code>popup_menu</code></td>
+<td><code>on_select</code> 收到<strong>一个 tuple</strong> <code>(index, label)</code>，<code>index</code> 从 0 开始，<code>label</code> 为该索引 <code>str(item)</code></td>
+<td>返回原生 <code>PopupMenu</code>；<code>anchor</code> 是已挂载 Widget 或原生 View；<code>items</code> 每项转成字符串菜单行；<code>gravity</code> 可传 Android Gravity 整数</td>
+</tr>
+<tr>
+<td><code>date_picker</code></td>
+<td><code>on_pick</code> 收到一个 tuple <code>(year, month, day)</code>，月份从 1 开始</td>
+<td>返回原生对话框句柄；可指定初始年月日</td>
+</tr>
+<tr>
+<td><code>time_picker</code></td>
+<td><code>on_pick</code> 收到一个 tuple <code>(hour, minute)</code></td>
+<td>返回原生对话框句柄；<code>is_24h=True</code> 默认 24 小时制</td>
+</tr>
+<tr>
+<td><code>bottom_sheet</code></td>
+<td><code>on_item</code> 收到<strong>一个 tuple</strong> <code>(index, original_item)</code>；关闭后 <code>on_dismiss</code> 收到 <code>None</code></td>
+<td>返回原生 <code>BottomSheetDialog</code>；见下方说明</td>
+</tr>
+</tbody>
+</table>
+<p>回调只能声明零个或一个位置参数。官方 32 号旧示例里的 <code>lambda index, item: ...</code> 是两个参数，<strong>与当前 <code>popup_menu</code> 的载荷约定不符</strong>；请写 <code>lambda result: result[0], result[1]</code> 形式，例如下例。官方 30 号示例使用 <code>lambda *_: ...</code> 也被框架按可调用处理，但推荐明确写一个参数或零参。</p>
+<p>取消语义容易混淆：</p>
+<ul>
+<li><code>confirm</code>、<code>prompt</code>、<code>show_alert</code> 的负按钮回调只在点击负按钮时触发并收到 <code>-2</code>；警告/确认/输入/日期/时间对话框被外部点击或系统返回关闭时，<strong>不会调用取消回调</strong>。不要依赖“点外部一定收到 -2”做数据提交或回滚。</li>
+<li><code>bottom_sheet</code> 是例外：无论点项、点外部还是返回，关闭时都会触发 <code>on_dismiss</code>；点项会先关闭再回调 <code>on_item</code>。不要把 <code>on_dismiss</code> 当成“取消”专用信号：点项后它也可能执行。</li>
+<li>所有这些调用都不阻塞等待；打开后代码继续往下执行。用户可能先操作别的按钮再回应本对话框，业务状态要能处理并发打开的多个对话框。</li>
+<li>对话框需要系统窗口：在虚拟屏预览中只有 <code>toast</code> / <code>snackbar</code> 可用，请在手机 App 中运行这些示例。</li>
+</ul>
+<h2 id="_3">对话框完整示例<a class="headerlink" href="#_3" title="复制本标题的链接">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">App</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">State</span><span class="p">,</span> <span class="n">Text</span><span class="p">,</span> <span class="n">bottom_sheet</span><span class="p">,</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>                      <span class="n">confirm</span><span class="p">,</span> <span class="n">date_picker</span><span class="p">,</span> <span class="n">popup_menu</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">show_alert</span><span class="p">,</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>                      <span class="n">snackbar</span><span class="p">,</span> <span class="n">time_picker</span><span class="p">,</span> <span class="n">toast</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"反馈与对话框"</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nd">@app</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">page</span><span class="p">():</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">status</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="s2">"等待操作"</span><span class="p">)</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">note</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">ask_delete</span><span class="p">():</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">confirm</span><span class="p">(</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"确认删除？"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"该操作不可撤销。"</span><span class="p">,</span> <span class="n">positive_text</span><span class="o">=</span><span class="s2">"删除"</span><span class="p">,</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>            <span class="n">on_confirm</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"已确认删除"</span><span class="p">),</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>            <span class="n">on_cancel</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"取消了删除"</span><span class="p">),</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="p">)</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">ask_name</span><span class="p">():</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>        <span class="n">prompt</span><span class="p">(</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"输入昵称"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"请输入一个称呼"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"Wumin"</span><span class="p">,</span> <span class="n">hint</span><span class="o">=</span><span class="s2">"昵称"</span><span class="p">,</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>            <span class="n">on_confirm</span><span class="o">=</span><span class="k">lambda</span> <span class="n">text</span><span class="p">:</span> <span class="n">note</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">text</span><span class="p">),</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>            <span class="n">on_cancel</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"没有修改昵称"</span><span class="p">),</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>        <span class="p">)</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>    <span class="n">menu_button</span> <span class="o">=</span> <span class="n">Button</span><span class="p">(</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>        <span class="s2">"弹出菜单"</span><span class="p">,</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>        <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">popup_menu</span><span class="p">(</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>            <span class="n">menu_button</span><span class="p">,</span> <span class="p">[</span><span class="s2">"重命名"</span><span class="p">,</span> <span class="s2">"移动"</span><span class="p">,</span> <span class="s2">"属性"</span><span class="p">],</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>            <span class="n">on_select</span><span class="o">=</span><span class="k">lambda</span> <span class="n">picked</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"菜单：</span><span class="si">%s</span><span class="s2"> (#</span><span class="si">%d</span><span class="s2">)"</span> <span class="o">%</span> <span class="p">(</span><span class="n">picked</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">picked</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>        <span class="p">),</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>    <span class="p">)</span>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>    <span class="k">return</span> <span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>        <span class="n">Text</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">text_size</span><span class="o">=</span><span class="s2">"@title"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@primary"</span><span class="p">),</span>
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>        <span class="n">Text</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="s2">"昵称：</span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">note</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">"未设置"</span><span class="p">),</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface_variant"</span><span class="p">),</span>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"警告对话框"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">show_alert</span><span class="p">(</span>
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"提示"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"这是一个原生 AlertDialog。"</span><span class="p">,</span>
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>            <span class="n">positive_text</span><span class="o">=</span><span class="s2">"知道了"</span><span class="p">,</span> <span class="n">positive_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"已关闭警告"</span><span class="p">),</span>
+</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>        <span class="p">)),</span>
+</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"确认删除"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">ask_delete</span><span class="p">),</span>
+</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"输入昵称"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">ask_name</span><span class="p">),</span>
+</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"打开底部菜单"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">bottom_sheet</span><span class="p">(</span>
+</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"选择操作"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"请选择一项"</span><span class="p">,</span>
+</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>            <span class="n">items</span><span class="o">=</span><span class="p">[</span><span class="s2">"复制"</span><span class="p">,</span> <span class="s2">"分享"</span><span class="p">,</span> <span class="s2">"删除"</span><span class="p">],</span>
+</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>            <span class="n">on_item</span><span class="o">=</span><span class="k">lambda</span> <span class="n">picked</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"底部菜单：</span><span class="si">%s</span><span class="s2"> (#</span><span class="si">%d</span><span class="s2">)"</span> <span class="o">%</span> <span class="p">(</span><span class="n">picked</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">picked</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
+</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>            <span class="n">on_dismiss</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>        <span class="p">)),</span>
+</span><span id="__span-1-50"><a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a>        <span class="n">menu_button</span><span class="p">,</span>
+</span><span id="__span-1-51"><a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"选择日期"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">date_picker</span><span class="p">(</span>
+</span><span id="__span-1-52"><a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"选择日期"</span><span class="p">,</span> <span class="n">on_pick</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+</span><span id="__span-1-53"><a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a>                <span class="s2">"日期：</span><span class="si">%04d</span><span class="s2">-</span><span class="si">%02d</span><span class="s2">-</span><span class="si">%02d</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="mi">2</span><span class="p">])),</span>
+</span><span id="__span-1-54"><a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a>        <span class="p">)),</span>
+</span><span id="__span-1-55"><a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"选择时间"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">time_picker</span><span class="p">(</span>
+</span><span id="__span-1-56"><a id="__codelineno-1-56" name="__codelineno-1-56" href="#__codelineno-1-56"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"选择时间"</span><span class="p">,</span> <span class="n">on_pick</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+</span><span id="__span-1-57"><a id="__codelineno-1-57" name="__codelineno-1-57" href="#__codelineno-1-57"></a>                <span class="s2">"时间：</span><span class="si">%02d</span><span class="s2">:</span><span class="si">%02d</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">])),</span>
+</span><span id="__span-1-58"><a id="__codelineno-1-58" name="__codelineno-1-58" href="#__codelineno-1-58"></a>        <span class="p">)),</span>
+</span><span id="__span-1-59"><a id="__codelineno-1-59" name="__codelineno-1-59" href="#__codelineno-1-59"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"轻提示"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">toast</span><span class="p">(</span><span class="s2">"已保存到草稿"</span><span class="p">)),</span>
+</span><span id="__span-1-60"><a id="__codelineno-1-60" name="__codelineno-1-60" href="#__codelineno-1-60"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"可撤销提示"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">snackbar</span><span class="p">(</span>
+</span><span id="__span-1-61"><a id="__codelineno-1-61" name="__codelineno-1-61" href="#__codelineno-1-61"></a>            <span class="s2">"已删除一条记录"</span><span class="p">,</span> <span class="n">duration</span><span class="o">=</span><span class="s2">"long"</span><span class="p">,</span> <span class="n">action_text</span><span class="o">=</span><span class="s2">"撤销"</span><span class="p">,</span>
+</span><span id="__span-1-62"><a id="__codelineno-1-62" name="__codelineno-1-62" href="#__codelineno-1-62"></a>            <span class="n">on_action</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">status</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"已撤销"</span><span class="p">),</span>
+</span><span id="__span-1-63"><a id="__codelineno-1-63" name="__codelineno-1-63" href="#__codelineno-1-63"></a>        <span class="p">)),</span>
+</span><span id="__span-1-64"><a id="__codelineno-1-64" name="__codelineno-1-64" href="#__codelineno-1-64"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_8"</span><span class="p">,</span>
+</span><span id="__span-1-65"><a id="__codelineno-1-65" name="__codelineno-1-65" href="#__codelineno-1-65"></a>        <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="s2">"@surface"</span><span class="p">,</span>
+</span><span id="__span-1-66"><a id="__codelineno-1-66" name="__codelineno-1-66" href="#__codelineno-1-66"></a>    <span class="p">)</span>
+</span><span id="__span-1-67"><a id="__codelineno-1-67" name="__codelineno-1-67" href="#__codelineno-1-67"></a>
+</span><span id="__span-1-68"><a id="__codelineno-1-68" name="__codelineno-1-68" href="#__codelineno-1-68"></a>
+</span><span id="__span-1-69"><a id="__codelineno-1-69" name="__codelineno-1-69" href="#__codelineno-1-69"></a><span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></code></pre></div>
+<p><code>bottom_sheet</code> 还可以用 <code>content=Widget</code> 替代 <code>title/message/items</code>，传入自定义内容树（必须是一个 Widget，否则 <code>TypeError</code>）。自定义内容随对话框关闭被释放，适合表单或列表式单选；内容里的 <code>Button</code> 回调更新你自己的状态后，可调用返回的 dialog 句柄或你自己的关闭逻辑。<code>on_dismiss</code> 可用于恢复按钮或清理临时状态，但记得它会在成功选中后也触发。</p>
+<h2 id="tabsbottomnav-navigationrail">Tabs、BottomNav 与 NavigationRail<a class="headerlink" href="#tabsbottomnav-navigationrail" title="复制本标题的链接">&para;</a></h2>
+<p>三者都是原生 Material 选择器：只接收字符串标签，只给出当前选中索引，<strong>不内置页面容器或路由切换</strong>。用 <code>tab = State(0)</code> 作为唯一选中状态，再把内容与 <code>tab</code> 用 <code>Show</code>、<code>Text(Computed(...))</code> 或 <code>Scaffold.set_content</code> 联动。</p>
+<table>
+<thead>
+<tr>
+<th>控件</th>
+<th>签名</th>
+<th>外观/默认尺寸</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tabs(items=None, *, selected=0, on_change=None, **props)</code></td>
+<td><code>TabLayout</code></td>
+<td>默认 <code>match_parent × wrap_content</code>，背景 <code>@surface</code></td>
+<td>顶部或内容区标签栏</td>
+</tr>
+<tr>
+<td><code>BottomNav(items=None, *, selected=0, on_change=None, **props)</code></td>
+<td><code>BottomNavigationView</code></td>
+<td>默认 <code>match_parent × wrap_content</code>，背景 <code>@surface_container</code></td>
+<td>底部主导航，建议不超过 5 项</td>
+</tr>
+<tr>
+<td><code>NavigationRail(items=None, *, selected=0, on_change=None, **props)</code></td>
+<td><code>NavigationRailView</code></td>
+<td>默认 <code>wrap_content × match_parent</code>，背景 <code>@surface_container</code></td>
+<td>横向分栏的一侧；必须给有界高度</td>
+</tr>
+</tbody>
+</table>
+<p>共同规则：</p>
+<ul>
+<li><code>items</code> 只显示字符串标签，不要传 Widget；没有每项的图标或自定义 item 构造参数。</li>
+<li><code>selected</code> 可传 <code>int</code> 或 <code>State</code>。用户点选标签会更新原生选中项，并以 <code>int</code> 调用 <code>on_change</code>。程序化 <code>selected = state</code> 后 <code>state.set(new_index)</code> 会更新高亮，但不会反过来调用 <code>on_change</code>。</li>
+<li>实例方法 <code>select(index, notify=True)</code> 选中指定索引，默认触发 <code>on_change</code>；<code>.selected_index()</code> 读当前索引。用 <code>notify=False</code> 仅同步视觉。</li>
+<li><code>NavigationRail</code> 放在 <code>Row</code> 里时给明确高度（例如 <code>height="280dp"</code>），右侧内容用 <code>width="0dp", weight=1</code> 填充剩余宽度。</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">Computed</span><span class="p">,</span> <span class="n">State</span><span class="p">,</span> <span class="n">Tabs</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"标签页与内容"</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nd">@app</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">page</span><span class="p">():</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">tab</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"概览"</span><span class="p">,</span> <span class="s2">"明细"</span><span class="p">,</span> <span class="s2">"设置"</span><span class="p">]</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">descriptions</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"概览内容"</span><span class="p">,</span> <span class="s2">"明细内容"</span><span class="p">,</span> <span class="s2">"设置内容"</span><span class="p">]</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="k">return</span> <span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>        <span class="n">Tabs</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">selected</span><span class="o">=</span><span class="n">tab</span><span class="p">,</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>             <span class="n">on_change</span><span class="o">=</span><span class="k">lambda</span> <span class="n">index</span><span class="p">:</span> <span class="n">tab</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">index</span><span class="p">)),</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>             <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">),</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="n">Text</span><span class="p">(</span><span class="n">Computed</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">descriptions</span><span class="p">[</span><span class="n">tab</span><span class="o">.</span><span class="n">get</span><span class="p">()]),</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>             <span class="n">text_size</span><span class="o">=</span><span class="s2">"@title"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface"</span><span class="p">,</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>             <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">),</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>        <span class="n">Text</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="s2">"当前标签：</span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">labels</span><span class="p">[</span><span class="n">tab</span><span class="o">.</span><span class="n">get</span><span class="p">()],</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>             <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface_variant"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">),</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"0dp"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"0dp"</span><span class="p">,</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>        <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="s2">"@surface"</span><span class="p">,</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>    <span class="p">)</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></code></pre></div>
+<p>把 <code>Tabs</code> 换成 <code>BottomNav(labels, selected=tab, on_change=...)</code> 就是底部导航版本；换成 <code>NavigationRail(labels, ...)</code> 时把它与内容放进 <code>Row</code> 并指定 <code>height</code>。需要每个标签各自保留局部状态时，用多个 <code>Show</code> 分开承载内容；也可以按当前索引用 <code>Scaffold.set_content(...)</code> 替换内容。</p>
+<h2 id="swiperefresh">SwipeRefresh：下拉刷新<a class="headerlink" href="#swiperefresh" title="复制本标题的链接">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>SwipeRefresh(child=None, *, on_refresh=None, refreshing=False, **props)
+</span></code></pre></div>
+<p><code>SwipeRefresh</code> 是 AndroidX <code>SwipeRefreshLayout</code> 的单子项容器，<code>child</code> 必须是 Widget（不要把多个子项位置传入）。<code>refreshing</code> 可传 <code>bool</code> 或 <code>State</code>，也可用 <code>set_refreshing(value=True)</code>；<code>is_refreshing</code> 读 Python 侧当前状态。</p>
+<p>关键点：用户手势触发 <code>on_refresh</code>（回调可为无参，若声明一个参数会收到空字符串），<strong>手势本身不会自动把 <code>refreshing</code> 置为 True</strong>，也不会在任务结束后自动清除。你需要自己设置进行中样式、异步执行任务、无论成功失败都复位。</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">App</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">State</span><span class="p">,</span> <span class="n">SwipeRefresh</span><span class="p">,</span> <span class="n">Text</span><span class="p">,</span> <span class="n">launch</span><span class="p">,</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>                      <span class="n">sleep</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"下拉刷新"</span><span class="p">)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">refreshing</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">version</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">reload_data</span><span class="p">():</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="k">await</span> <span class="n">sleep</span><span class="p">(</span><span class="mf">0.8</span><span class="p">)</span>              <span class="c1"># 真实项目里替换为网络/文件等异步等待</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">version</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="k">lambda</span> <span class="n">n</span><span class="p">:</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">refreshing</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nd">@app</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">page</span><span class="p">():</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">refresh</span><span class="p">():</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="k">if</span> <span class="n">refreshing</span><span class="o">.</span><span class="n">get</span><span class="p">():</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>            <span class="k">return</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="n">refreshing</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>        <span class="n">launch</span><span class="p">(</span><span class="n">reload_data</span><span class="p">())</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="k">return</span> <span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>        <span class="n">SwipeRefresh</span><span class="p">(</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>            <span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>                <span class="n">Text</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="s2">"数据版本：</span><span class="si">%d</span><span class="s2">"</span> <span class="o">%</span> <span class="n">version</span><span class="o">.</span><span class="n">get</span><span class="p">(),</span>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>                     <span class="n">text_size</span><span class="o">=</span><span class="s2">"@title"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface"</span><span class="p">),</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>                <span class="n">Text</span><span class="p">(</span><span class="s2">"下拉或点按钮刷新"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface_variant"</span><span class="p">),</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>                <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_8"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>            <span class="p">),</span>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>            <span class="n">refreshing</span><span class="o">=</span><span class="n">refreshing</span><span class="p">,</span> <span class="n">on_refresh</span><span class="o">=</span><span class="n">refresh</span><span class="p">,</span>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>            <span class="n">height</span><span class="o">=</span><span class="s2">"280dp"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>        <span class="p">),</span>
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"模拟刷新"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">refresh</span><span class="p">),</span>
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_8"</span><span class="p">,</span>
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>        <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="s2">"@surface"</span><span class="p">,</span>
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>    <span class="p">)</span>
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>
+</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></code></pre></div>
+<p>“模拟刷新”按钮与下拉手势走同一个 <code>refresh</code> 函数；<code>launch</code> / <code>sleep</code> 的规则见<a href="../advanced/">异步、资源与扩展</a>。真实网络请求请捕获异常并在 <code>finally</code> 中把 <code>refreshing</code> 复位，否则转圈可能永久停留。</p>
+<h2 id="viewstub">ViewStub：首次需要时再创建<a class="headerlink" href="#viewstub" title="复制本标题的链接">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ViewStub(builder=None, *, stub_layout=None, stub_handlers=None,
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>         stub_resources=None, **props)
+</span></code></pre></div>
+<p><code>ViewStub</code> 是纯 Python 的延迟 <code>FrameLayout</code>，<strong>不是</strong> Android 的 <code>android.view.ViewStub</code>。挂载时只创建空容器；首次调用 <code>inflate()</code> 才运行 <code>builder()</code>（或解析 <code>stub_layout</code>），把返回的子 Widget 挂进去并返回它。再次调用直接返回已创建的子控件，因此是幂等操作。<code>.inflated</code> 是只读布尔属性，<code>.get_inflated()</code> 在未展开时返回 <code>None</code>。</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">State</span><span class="p">,</span> <span class="n">Text</span><span class="p">,</span> <span class="n">ViewStub</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"按需展开"</span><span class="p">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nd">@app</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">page</span><span class="p">():</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">expanded</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="n">stub_holder</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">expand</span><span class="p">():</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>        <span class="n">stub_holder</span><span class="p">[</span><span class="s2">"view"</span><span class="p">]</span><span class="o">.</span><span class="n">inflate</span><span class="p">()</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="n">expanded</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="n">stub</span> <span class="o">=</span> <span class="n">ViewStub</span><span class="p">(</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="n">builder</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>            <span class="n">Text</span><span class="p">(</span><span class="s2">"只有展开时才构建这一段内容。"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface"</span><span class="p">),</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>            <span class="n">Text</span><span class="p">(</span><span class="s2">"再次调用 inflate 不会重复创建。"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@on_surface_variant"</span><span class="p">),</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>            <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_8"</span><span class="p">,</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="p">),</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>        <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="p">)</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>    <span class="n">stub_holder</span><span class="p">[</span><span class="s2">"view"</span><span class="p">]</span> <span class="o">=</span> <span class="n">stub</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    <span class="k">return</span> <span class="n">Column</span><span class="p">(</span>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>        <span class="n">Text</span><span class="p">(</span><span class="s2">"ViewStub 延迟构建"</span><span class="p">,</span> <span class="n">text_size</span><span class="o">=</span><span class="s2">"@title"</span><span class="p">,</span> <span class="n">text_color</span><span class="o">=</span><span class="s2">"@primary"</span><span class="p">),</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>        <span class="n">Button</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="s2">"已展开"</span> <span class="k">if</span> <span class="n">expanded</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"展开内容"</span><span class="p">,</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>               <span class="n">on_click</span><span class="o">=</span><span class="n">expand</span><span class="p">,</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>        <span class="n">stub</span><span class="p">,</span>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="s2">"@space_8"</span><span class="p">,</span>
+</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>        <span class="n">width</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="s2">"match_parent"</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="s2">"@surface"</span><span class="p">,</span>
+</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>    <span class="p">)</span>
+</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>
+</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>
+</span><span id="__span-6-34"><a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a><span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></code></pre></div>
+<p><code>builder</code> 必须返回 Widget，且只在首次 <code>inflate()</code> 调用，不会因为 <code>State</code> 变化自动重建。<code>stub_layout</code> 可接受简化 XML 字符串、路径或编译布局 id，<code>stub_handlers</code> / <code>stub_resources</code> 对应 XML 事件与脚本资源；详见<a href="../advanced/">异步、资源与扩展</a>。如果只是根据条件显示已存在的 Widget，用 <code>Show</code> 更直接；只有确实想延后重型子树的创建才用 <code>ViewStub</code>。</p>
+<h2 id="_4">动手改一改<a class="headerlink" href="#_4" title="复制本标题的链接">&para;</a></h2>
+<ol>
+<li>在“对话框完整示例”里把 <code>prompt</code> 的 <code>default="Wumin"</code> 改成自己的昵称，再打开“输入昵称”。输入框初始文字应变成新默认值。</li>
+<li>在“标签页与内容”示例里，把 <code>descriptions</code> 里的“明细内容”改成自己的话，再点“明细”标签；下方大标题应切换为你的文字，同时“当前标签”仍是“明细”。</li>
+<li>在“下拉刷新”示例里把 <code>sleep(0.8)</code> 改成 <code>sleep(2.0)</code>，点“模拟刷新”。转圈应持续约两秒，结束后数据版本从 0 变成 1，按钮才恢复空闲。</li>
+</ol>
+<h2 id="_5">小练习<a class="headerlink" href="#_5" title="复制本标题的链接">&para;</a></h2>
+<ol>
+<li><code>popup_menu</code> 的 <code>on_select</code> 应该写成几个参数？如果写成 <code>lambda index, label: ...</code> 会怎样？请写出正确的回调形式。</li>
+<li>用户点外部关闭 <code>confirm</code>、<code>prompt</code> 或 <code>show_alert</code> 时，<code>on_cancel</code> 会被调用吗？为什么不能用取消回调来做关键数据回滚？</li>
+<li><code>Tabs</code> 只提供当前索引，不会自己切换页面。请给出一种把 <code>tab</code> 状态与两块内容联动的写法。</li>
+</ol>
+<details class="example">
+<summary>参考答案（先自己做完再展开）</summary>
+<p><strong>练习 1：</strong> 只能声明零个或一个参数；菜单选中会把整个结果作为一个 tuple 传入：<code>picked = (index, label)</code>。正确写法如：</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">popup_menu</span><span class="p">(</span><span class="n">anchor</span><span class="p">,</span> <span class="p">[</span><span class="s2">"重命名"</span><span class="p">,</span> <span class="s2">"移动"</span><span class="p">],</span> <span class="n">on_select</span><span class="o">=</span><span class="k">lambda</span> <span class="n">picked</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="n">picked</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">picked</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+</span></code></pre></div>
+<p>写成两个参数时框架无法按签名传入，构建或触发阶段会报错（例如“不支持两个参数”）。</p>
+<p><strong>练习 2：</strong> 不会。这些对话框被外部点击或系统返回关闭时，取消回调不会触发；<code>bottom_sheet</code> 的 <code>on_dismiss</code> 是例外，但它在成功选中后也会触发。因此关键提交/回滚应只在明确的确认回调里执行，把“没有收到回调”当作没有改变，而不是依赖取消回调做必达通知。</p>
+<p><strong>练习 3：</strong> 用 <code>Tabs</code> 的 <code>selected</code> 绑定 <code>tab</code>，内容用 <code>Text(Computed(...))</code> 或 <code>Show(lambda: tab.get() == index, ...)</code> 联动，例如：</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wumin.ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">Show</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">tab</span> <span class="o">=</span> <span class="n">State</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">Tabs</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">selected</span><span class="o">=</span><span class="n">tab</span><span class="p">,</span> <span class="n">on_change</span><span class="o">=</span><span class="k">lambda</span> <span class="n">index</span><span class="p">:</span> <span class="n">tab</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">index</span><span class="p">)))</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">Text</span><span class="p">(</span><span class="n">Computed</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">descriptions</span><span class="p">[</span><span class="n">tab</span><span class="o">.</span><span class="n">get</span><span class="p">()]))</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">Show</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">tab</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">Text</span><span class="p">(</span><span class="s2">"概览内容"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">))</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">Show</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">tab</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="mi">1</span><span class="p">,</span> <span class="n">Text</span><span class="p">(</span><span class="s2">"明细内容"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"@page_padding"</span><span class="p">))</span>
+</span></code></pre></div>
+<p>三处都读取同一个 <code>tab</code>，所以点标签、内容区和说明文字同步更新。需要页面栈时再把索引映射到 <code>Router</code>。</p>
+</details>
+<h2 id="_6">当前边界<a class="headerlink" href="#_6" title="复制本标题的链接">&para;</a></h2>
+<ul>
+<li>对话框没有 Promise/Future 式同步结果；不要写 <code>value = confirm(...)</code>。所有反馈都通过回调回到脚本线程。</li>
+<li>选择器仅标签与索引，不暴露图标、徽标、自定义项模板或自动页面栈；复杂底部导航需要结合 <code>Router</code> 手动同步选中状态。</li>
+<li>设备套件覆盖了标签页、底部导航、侧边导航的状态联动与刷新控件基本行为；<code>ViewStub</code> 与 XML 能力依赖简化解析器，不等同于 Android 原生 XML 全特性。</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../theme-animation/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 主题与动画">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                主题与动画
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../advanced/" class="md-footer__link md-footer__link--next" aria-label="下一页: 异步、资源与扩展">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                异步、资源与扩展
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.code.annotate", "content.tabs.link", "content.tooltips", "navigation.sections", "navigation.indexes", "navigation.tracking", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

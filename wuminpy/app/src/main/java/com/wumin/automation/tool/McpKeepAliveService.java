@@ -44,6 +44,10 @@ public class McpKeepAliveService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        try {
+            if (AgentServer.isEnabled(this)) AgentServer.start(this);
+        } catch (Throwable ignored) {
+        }
         return START_STICKY;
     }
 

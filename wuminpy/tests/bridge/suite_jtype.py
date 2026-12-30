@@ -2,6 +2,7 @@
 import json
 import math
 import time
+import javabridge
 
 from wumin import jtypes
 from wumin.bridge import JavaClass
@@ -217,6 +218,33 @@ def long_to_float():
 
 
 t("jtype_long_to_float", long_to_float, [0x5D800001] * 4)
+
+
+def float_rounding_paths():
+    # long→float 的半值及两边。先经过 double 会丢失最低位。
+    mid = (1 << 60) + (1 << 36)
+    values = [mid + 1, mid + 1, mid, mid - 1, -mid - 1, -mid, -mid + 1]
+    expected = [0x5D800001, 0x5D800001, 0x5D800000, 0x5D800000,
+                0xDD800001, 0xDD800000, 0xDD800000]
+    bits = JavaClass("java.lang.Float").floatToIntBits
+    fixed = javabridge.bind_static("java.lang.Float", "floatToIntBits", "(F)I")
+    copy = JavaClass("java.util.Arrays").copyOf
+    copy_float = javabridge.bind_static("java.util.Arrays", "copyOf", "([FI)[F")
+    paths = {
+        "dynamic": [bits(v) for v in values],
+        "fixed": [fixed(v) for v in values],
+        "jlong": [bits(jtypes.jlong(v)) for v in values],
+        "jfloat": [bits(jtypes.jfloat(v)) for v in values],
+        "implicit_array": [bits(v) for v in copy_float(values, len(values))],
+    }
+    for name, array in (("native", javabridge.new_array("float", values)),
+                        ("boxed", javabridge.new_array("java.lang.Float", values)),
+                        ("factory", jtypes.jfloat_array(values))):
+        paths[name] = [bits(v) for v in copy(array, len(values))]
+    return [name for name, raw in paths.items() if [v & 0xffffffff for v in raw] != expected]
+
+
+t("float_rounding_paths", float_rounding_paths, [])
 
 
 def negative_zero_sign():

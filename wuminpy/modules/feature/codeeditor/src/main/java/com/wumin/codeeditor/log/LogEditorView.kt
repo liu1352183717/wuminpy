@@ -66,6 +66,7 @@ class LogEditorView @JvmOverloads constructor(
     private val layouts = mutableListOf<StaticLayout?>()
     private val heights = mutableListOf<Int>()
     private val prefixHeights = mutableListOf<Int>()
+    private var validPrefix = 0
 
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 30f
@@ -156,6 +157,7 @@ class LogEditorView @JvmOverloads constructor(
 
     fun setTextSize(sizeSp: Float) {
         textPaint.textSize = sizeSp * resources.displayMetrics.scaledDensity
+        validPrefix = 0
         for (i in layouts.indices) {
             layouts[i] = null
             heights[i] = 0
@@ -176,6 +178,7 @@ class LogEditorView @JvmOverloads constructor(
     fun setHangingIndentEnabled(enabled: Boolean) {
         if (hangingIndentEnabled == enabled) return
         hangingIndentEnabled = enabled
+        validPrefix = 0
         for (i in layouts.indices) {
             layouts[i] = null
             heights[i] = 0
@@ -304,6 +307,7 @@ class LogEditorView @JvmOverloads constructor(
         layouts.clear()
         heights.clear()
         prefixHeights.clear()
+        validPrefix = 0
 
         logs.forEach { _ ->
             layouts.add(null)
@@ -313,6 +317,19 @@ class LogEditorView @JvmOverloads constructor(
 
         clearSelection()
         invalidate()
+    }
+
+    /** Keep measured layouts for the overlap of two consecutive ring snapshots. */
+    fun slideLogs(removed: Int, appended: List<LogEntry>) {
+        if (removed > 0) {
+            logs.subList(0, removed).clear()
+            layouts.subList(0, removed).clear()
+            heights.subList(0, removed).clear()
+            prefixHeights.subList(0, removed).clear()
+            validPrefix = 0
+            invalidate()
+        }
+        appendLogs(appended)
     }
 
     fun appendLogs(newLogs: List<LogEntry>) {
@@ -466,6 +483,7 @@ class LogEditorView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         textWidth = w - paddingLeft - paddingRight
+        validPrefix = 0
         layouts.indices.forEach { i ->
             layouts[i] = null
             heights[i] = 0
@@ -791,12 +809,14 @@ class LogEditorView @JvmOverloads constructor(
     }
 
     private fun updatePrefixHeightsIfNeeded() {
-        var sum = 0
-        for (i in logs.indices) {
+        if (textWidth <= 0 || validPrefix == logs.size) return
+        var sum = if (validPrefix == 0) 0 else prefixHeights[validPrefix - 1]
+        for (i in validPrefix until logs.size) {
             if (heights[i] == 0) ensureLayout(i)
             sum += heights[i]
             prefixHeights[i] = sum
         }
+        validPrefix = logs.size
     }
 
     private fun positionForXY(x: Float, y: Float): Position {

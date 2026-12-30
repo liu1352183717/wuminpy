@@ -95,6 +95,21 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
      * 没有 runtime，但 scriptId 同样有效——wumin.util.resources 的按任务清理依赖它。
      */
     public String getScriptTaskId() { return scriptId; }
+
+    /** PythonRunner passes this Activity to the script. Check identity as
+     * well as task ID because Android can recreate a window with the same ID. */
+    public final boolean ownsScriptWindow(String taskId) {
+        return !destroyStarted && getActivityForScript(taskId) == this;
+    }
+
+    // Activities are constructed on the main looper. A script starting in
+    // parallel with onCreate must not queue a synchronous lookup behind layout.
+    private final android.view.Choreographer scriptChoreographer =
+            android.view.Choreographer.getInstance();
+
+    public android.view.Choreographer getScriptChoreographer() {
+        return scriptChoreographer;
+    }
     private String scriptPath;
     private boolean debug;
     private boolean finishedNotified;
@@ -110,6 +125,8 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
     private final Object eventLock = new Object();
     private final ArrayList<String[]> pendingUiEvents = new ArrayList<>();
     private UiEventSink uiEventSink;
+    private final UiConfigurationObserver configurationObserver =
+            new UiConfigurationObserver(() -> deliverUiEvent("configuration", ""));
     private HandlerThread eventThread;
     private Handler eventHandler;
 
@@ -159,7 +176,8 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        boolean prewarmed = UiWarmupService.claim();
+        boolean dedicated = getIntent().hasExtra(DedicatedScript.HOST);
+        boolean prewarmed = UiWarmupService.claim(this, dedicated);
         createdUptime = android.os.SystemClock.uptimeMillis();
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
@@ -171,19 +189,19 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
         installScriptContentInsets();
         cancelPendingProcessKill();
         LogManager.getInstance().init(this);
-        // 解释器初始化放在脚本线程的 PythonRunner.execute() 里，避免冷启动时压在主线程；
-        // 预热命中时初始化已在 UiWarmupService 完成。
-
         readIntent();
         registerActivity();
         recordUiEvent("create", "");
 
-        // 新界面启动时关闭上一次残留的界面，避免用户点到已失效的旧界面
-        for (PythonUIActivity other : new java.util.ArrayList<>(ACTIVE_ACTIVITIES.values())) {
-            if (other != this && !other.isFinishing()) {
-                try {
-                    other.finish();
-                } catch (Throwable ignored) {
+        // Dedicated tasks are serialized by the host. A restored, stale Intent
+        // must not close a newer Activity before the host checks its identity.
+        if (!dedicated) {
+            for (PythonUIActivity other : new java.util.ArrayList<>(ACTIVE_ACTIVITIES.values())) {
+                if (other != this && !other.isFinishing()) {
+                    try {
+                        other.finish();
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
         }
@@ -194,9 +212,9 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
             return;
         }
 
-        if (getIntent().hasExtra(DedicatedScript.HOST)) {
-            runtime = new DedicatedScript(getIntent(), true, this::startScriptThread, this::finish,
-                    null, prewarmed);
+        if (dedicated) {
+            runtime = new DedicatedScript(getIntent(), true, this::startScriptThread, this::finish, null);
+            runtime.connect(prewarmed, savedUiState != null);
         } else {
             registerStopReceiver();
             startScriptThread();
@@ -350,10 +368,19 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
     @Override
     protected void onDestroy() {
         AppLog.i(TAG, "onDestroy id=" + scriptId);
-        destroyStarted = true;
+        synchronized (eventLock) {
+            destroyStarted = true;
+            configurationObserver.detach();
+        }
         recordUiEvent("destroy", "");
         PROCESS_HANDLER.removeCallbacks(destroyTimeoutRunnable);
         PROCESS_HANDLER.removeCallbacks(destroyForceRunnable);
+        if (runtime != null && runtime.rejected()) {
+            unregisterActivity();
+            if (ACTIVE_ACTIVITIES.isEmpty()) UiWarmupService.releaseUnusedClaim(this);
+            super.onDestroy();
+            return;
+        }
         if (!debugManagedDestroy) {
             PROCESS_HANDLER.postDelayed(destroyTimeoutRunnable, UI_DESTROY_GRACE_MS);
             PROCESS_HANDLER.postDelayed(destroyForceRunnable, UI_DESTROY_FORCE_MS);
@@ -417,6 +444,7 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
         List<String[]> pending;
         synchronized (eventLock) {
             uiEventSink = (UiEventSink) sink;
+            if (!destroyStarted) configurationObserver.attach(this);
             ensureEventThreadLocked();
             pending = new ArrayList<>(pendingUiEvents);
             pendingUiEvents.clear();
@@ -429,6 +457,7 @@ public class PythonUIActivity extends com.wumin.core.ui.BaseHostActivity {
     public void clearUiEventSink() {
         synchronized (eventLock) {
             uiEventSink = null;
+            configurationObserver.detach();
         }
     }
 

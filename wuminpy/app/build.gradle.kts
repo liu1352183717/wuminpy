@@ -1,4 +1,4 @@
-import java.util.Properties
+﻿import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -16,13 +16,13 @@ android {
         // auto-increment per build；本地验证更新链路时可用 -PtestVersionCode=xxx 压到更低
         versionCode = (project.findProperty("testVersionCode") as String?)?.toInt()
             ?: (System.currentTimeMillis() / 1000 / 60).toInt()
-        versionName = "3.0.0"
+        versionName = "3.1.0"
 
         // Runtime resources are copied according to these versions.
         // RUNTIME_BUNDLE_VERSION: Python stdlib, headers, coreutils, shell runtime.
         // ASSET_BUNDLE_VERSION: wumin packages, examples, certs, AI tools, skills.
         buildConfigField("int", "RUNTIME_BUNDLE_VERSION", "1")
-        buildConfigField("int", "ASSET_BUNDLE_VERSION", "247")
+        buildConfigField("int", "ASSET_BUNDLE_VERSION", "293")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -106,7 +106,7 @@ android {
 
     resourcePrefix="app_"
 
-    aaptOptions.ignoreAssetsPattern = ".git"
+    aaptOptions.ignoreAssetsPattern = ".git:__pycache__:*.pyc.bak"
 
     kotlinOptions {
         jvmTarget = "1.8"

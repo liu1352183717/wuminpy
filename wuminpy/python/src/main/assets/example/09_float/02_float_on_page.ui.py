@@ -3,7 +3,7 @@
 这是 .ui.py 界面页脚本。页面和悬浮窗共享同一个 State；悬浮窗也可以拖动标题行、
 输入内容，点「关闭」只关闭悬浮窗，页面继续在。
 """
-import wumin.float as floaty
+from wumin import floaty
 from wumin.ui import App, Button, Column, Input, State, Text
 
 message = State("页面与悬浮窗共享同一个 State")

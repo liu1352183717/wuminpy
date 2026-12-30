@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 
+import com.wumin.ui.UiConfigurationObserver;
 import com.wumin.ui.UiEventSink;
 
 import java.util.ArrayList;
@@ -56,6 +57,8 @@ final class VirtualUiWindow extends ContextThemeWrapper {
     private final Object lock = new Object();
     private final List<String[]> pendingEvents = new ArrayList<>();
     private volatile Object eventSink;
+    private final UiConfigurationObserver configurationObserver =
+            new UiConfigurationObserver(() -> deliver("configuration", ""));
     private volatile Object backHandler;
     private volatile boolean backEnabled;
     private volatile String savedUiState;
@@ -94,7 +97,9 @@ final class VirtualUiWindow extends ContextThemeWrapper {
         }
         List<String[]> replay;
         synchronized (lock) {
+            if (closed) return;
             eventSink = sink;
+            configurationObserver.attach(this);
             replay = new ArrayList<>(pendingEvents);
             pendingEvents.clear();
         }
@@ -106,6 +111,7 @@ final class VirtualUiWindow extends ContextThemeWrapper {
     public void clearUiEventSink() {
         synchronized (lock) {
             eventSink = null;
+            configurationObserver.detach();
         }
     }
 
@@ -217,6 +223,7 @@ final class VirtualUiWindow extends ContextThemeWrapper {
         REGISTRY.remove(scriptId, this);
         synchronized (lock) {
             eventSink = null;
+            configurationObserver.detach();
             pendingEvents.clear();
         }
         try {

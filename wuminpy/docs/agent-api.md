@@ -8,8 +8,8 @@ App 内置本机 Agent 服务，把"操控手机 / 读界面 / 截图 / 脚本 /
 - 协议：MCP（JSON-RPC 2.0），`POST /mcp`
 - 认证：`?token=<token>` 或请求头 `X-Agent-Token`
 - Token 文件（任一）：
-  - `/sdcard/Download/DSH-Go/.agent-token`
-  - `/sdcard/Android/data/com.wumin.wuminpy/files/agent-token`（兜底，无需存储权限）
+  - `/sdcard/Android/data/com.wumin.wuminpy/files/agent-token`
+  - `/sdcard/Download/DSH-Go/.agent-token`（仅老版本兼容；新版本启动时会删除旧文件）
 
 前提：debug 包在运行；界面类工具需要无障碍服务已开启。
 
@@ -37,7 +37,9 @@ App 内置本机 Agent 服务，把"操控手机 / 读界面 / 截图 / 脚本 /
 | `vision_detect` | 120s 超时（模型首次加载较慢） |
 | 所有长任务 | `job_status` 轮询、`job_cancel` 取消，输出上限 200KB |
 
-## 工具一览（39 个）
+## 工具一览
+
+工具数量持续增长，完整清单以 `tools/list` 返回和 [mcp-tools.md](mcp-tools.md) 为准。
 
 ### 状态
 | 工具 | 说明 |
@@ -111,7 +113,7 @@ App 内置本机 Agent 服务，把"操控手机 / 读界面 / 截图 / 脚本 /
 ```python
 import json, urllib.request
 
-TOKEN = open("/sdcard/Download/DSH-Go/.agent-token").read().splitlines()[0]
+TOKEN = open("/sdcard/Android/data/com.wumin.wuminpy/files/agent-token").read().splitlines()[0]
 URL = "http://127.0.0.1:8099/mcp?token=" + TOKEN
 
 def mcp(method, params=None):
@@ -257,12 +259,15 @@ def run(args):
 - 文件工具只能访问 `/sdcard` 或 App 私有目录（canonical 前缀校验，防 `..` 绕过）；
 - 组件安装强制 **sha256** 校验，清单缺失直接拒绝；
 - 组件解压前先用 `tar -t` 列出条目，拒绝绝对路径与 `../` 穿越；
-
-
-- 只监听 `127.0.0.1`，局域网不可达；
-- 只接受 App 自身 uid 的连接；
-- 仅 debug 包启动；
-- token 每次启动随机生成，重装会刷新。
+- 默认只监听 `127.0.0.1`；在 MCP 页面打开“允许局域网访问”后才监听 `0.0.0.0`，默认关闭。
+- 所有请求校验 token（`?token=` 或 `X-Agent-Token`）；当前由 `mcp_enabled` 开关控制启动（默认开启），
+  token 持久化在 SharedPreferences，并写入应用专属外部目录
+  `/sdcard/Android/data/com.wumin.wuminpy/files/agent-token`（启动时删除旧公共 Download 副本），
+  方便本机 adb/脚本读取。请勿在不可信环境或公共局域网开启 MCP。
+- 特权能力边界：`shell_exec` 以 App uid 运行；`shizuku_exec` 以 Shizuku 授权的 shell/root 身份运行；
+  `app_action accessibility.set` 需要 `WRITE_SECURE_SETTINGS` 或已授权 Shizuku；`app_*` 仅作用于本 App 进程内窗口。
+  另有独立“代理调试工具”开关（MCP 页，默认开启），关闭后 `app_*`/`shizuku_*`/`logcat_tail` 返回未启用；
+  这些工具的调用会写入 `McpAudit` 审计环。
 
 ## 已知限制
 

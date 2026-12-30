@@ -91,9 +91,58 @@ public final class ComponentManager {
     public interface Listener {
         void onProgress(String stage, long done, long total);
 
+        /** 下载被 pause() 暂停；断点已保留，再次 install 会续传。 */
+        default void onPaused(String stage, long done, long total) {
+        }
+
         void onDone(String message);
 
         void onError(String message);
+    }
+
+    /** 下载控制：pause() 会中断当前连接并保留 .part 断点，之后再次 install 从断点续传。 */
+    public static final class DownloadControl {
+        private volatile boolean paused;
+        private volatile HttpURLConnection connection;
+
+        public void pause() {
+            paused = true;
+            HttpURLConnection conn = connection;
+            if (conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        boolean isPaused() {
+            return paused;
+        }
+
+        void attach(HttpURLConnection conn) {
+            connection = conn;
+            if (paused && conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        void detach() {
+            connection = null;
+        }
+    }
+
+    private static final class PausedException extends Exception {
+        final long done;
+        final long total;
+
+        PausedException(long done, long total) {
+            this.done = done;
+            this.total = total;
+        }
     }
 
     private ComponentManager() {
@@ -108,10 +157,14 @@ public final class ComponentManager {
         merge(index, readAsset(context, "components.json"));
         String remote = getRemoteManifest(context);
         if (remote != null && !remote.isEmpty()) {
-            try {
-                merge(index, new JSONObject(httpGetString(remote)));
-            } catch (Exception e) {
-                AppLog.w(TAG, "远程清单加载失败: " + e.getMessage());
+            if (!isHttpUrl(remote.trim())) {
+                AppLog.w(TAG, "远程清单 URL 仅支持 http/https: " + remote);
+            } else {
+                try {
+                    merge(index, new JSONObject(httpGetString(remote.trim())));
+                } catch (Exception e) {
+                    AppLog.w(TAG, "远程清单加载失败: " + e.getMessage());
+                }
             }
         }
         File local = new File(context.getFilesDir(), "home/.wumin/components.json");
@@ -141,8 +194,53 @@ public final class ComponentManager {
             JSONObject o = list.optJSONObject(i);
             if (o == null) continue;
             Component c = Component.from(o);
-            if (!c.id.isEmpty()) index.put(c.id, c);
+            if (!isValidComponent(c)) {
+                AppLog.w(TAG, "忽略非法组件清单项: " + c.id);
+                continue;
+            }
+            index.put(c.id, c);
         }
+    }
+
+    /** 组件 id 仅允许简单字符，避免默认安装目录被 id 穿越。 */
+    private static boolean isValidId(String id) {
+        if (id == null || id.isEmpty() || id.length() > 80) return false;
+        if (".".equals(id) || "..".equals(id)) return false;
+        for (int i = 0; i < id.length(); i++) {
+            char ch = id.charAt(i);
+            boolean ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
+                    || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    /** 清单内路径必须是相对路径且不含空段/./..，防止越界写入或删除运行环境。 */
+    private static boolean isSafeRelativePath(String path) {
+        if (path == null || path.isEmpty()) return false;
+        if (path.indexOf('\\') >= 0 || path.indexOf('\0') >= 0) return false;
+        if (path.startsWith("/")) return false;
+        String[] parts = path.split("/", -1);
+        for (String part : parts) {
+            if (part.isEmpty() || ".".equals(part) || "..".equals(part)) return false;
+        }
+        return true;
+    }
+
+    private static boolean isHttpUrl(String url) {
+        return url != null && (url.regionMatches(true, 0, "https://", 0, 8)
+                || url.regionMatches(true, 0, "http://", 0, 7));
+    }
+
+    static boolean isValidComponent(Component c) {
+        if (c == null || !isValidId(c.id)) return false;
+        if (!isHttpUrl(c.url)) return false;
+        if (!isSafeRelativePath(c.installTo)) return false;
+        if (c.verifyPath != null && !c.verifyPath.isEmpty()
+                && !isSafeRelativePath(c.verifyPath)) return false;
+        for (String f : c.files) if (!isSafeRelativePath(f)) return false;
+        for (String f : c.exec) if (!isSafeRelativePath(f)) return false;
+        return true;
     }
 
     public static String getRemoteManifest(Context context) {
@@ -163,20 +261,41 @@ public final class ComponentManager {
     // ================= 安装 / 删除 =================
 
     public static File installDir(Context context, Component c) {
-        if (c.installTo.startsWith("/")) return new File(c.installTo);
-        return new File(context.getFilesDir(), c.installTo);
+        File filesDir = context.getFilesDir();
+        File dir;
+        if (c.installTo.startsWith("/")) dir = new File(c.installTo);
+        else dir = new File(filesDir, c.installTo);
+        try {
+            String base = filesDir.getCanonicalPath();
+            String target = dir.getCanonicalPath();
+            if (!target.equals(base) && !target.startsWith(base + File.separator)) {
+                throw new IllegalArgumentException("组件安装目录越界: " + c.installTo);
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalArgumentException("组件安装目录非法: " + c.installTo, e);
+        }
+        return dir;
     }
 
     public static boolean isInstalled(Context context, Component c) {
-        File dir = installDir(context, c);
-        if (c.verifyPath != null && !c.verifyPath.isEmpty()) {
-            return new File(dir, c.verifyPath).exists();
+        try {
+            File dir = installDir(context, c);
+            if (c.verifyPath != null && !c.verifyPath.isEmpty()) {
+                return new File(dir, c.verifyPath).exists();
+            }
+            File[] children = dir.listFiles();
+            return children != null && children.length > 0;
+        } catch (RuntimeException e) {
+            return false;
         }
-        File[] children = dir.listFiles();
-        return children != null && children.length > 0;
     }
 
     public static void install(Context context, Component c, Listener listener) {
+        install(context, c, listener, null);
+    }
+
+    public static void install(Context context, Component c, Listener listener,
+                               DownloadControl control) {
         final Listener target = listener;
         final int[] lastPercent = new int[]{-10};
         final long[] lastTick = new long[]{0};
@@ -194,6 +313,13 @@ public final class ComponentManager {
             }
 
             @Override
+            public void onPaused(String stage, long done, long total) {
+                int percent = total > 0 ? (int) (done * 100 / total) : 0;
+                notifyProgress(context, c.name, "已暂停", percent, false);
+                target.onPaused(stage, done, total);
+            }
+
+            @Override
             public void onDone(String message) {
                 notifyDone(context, c.name, message, true);
                 target.onDone(message);
@@ -205,7 +331,7 @@ public final class ComponentManager {
                 target.onError(message);
             }
         };
-        installInternal(context, c, notifying);
+        installInternal(context, c, notifying, control);
     }
 
     /** 下载/安装过程通知：离开组件页也能看到进度。 */
@@ -245,21 +371,33 @@ public final class ComponentManager {
         }
     }
 
-    private static void installInternal(Context context, Component c, Listener listener) {
+    private static void installInternal(Context context, Component c, Listener listener,
+                                        DownloadControl control) {
         File archive = null;
+        File target = null;
+        boolean targetCreated = false;
         try {
-            listener.onProgress("下载", 0, c.size);
-            archive = download(context, c, listener);
+            listener.onProgress("下载", cachedBytes(context, c), c.size);
+            archive = download(context, c, listener, control);
 
             listener.onProgress("校验", 0, 0);
-            verifySize(c, archive);
-            verifySha256(c, archive);
+            try {
+                verifySize(c, archive);
+                verifySha256(c, archive);
+            } catch (Exception e) {
+                // 缓存文件校验失败时删除，避免下次复用坏缓存反复失败
+                if (archive != null && archive.isFile() && !archive.delete()) {
+                    AppLog.w(TAG, "删除校验失败的缓存失败: " + archive);
+                }
+                throw e;
+            }
 
             listener.onProgress("校验归档", 0, 0);
             validateArchive(context, archive);
 
-            File target = installDir(context, c);
-            if (!target.exists() && !target.mkdirs()) {
+            target = installDir(context, c);
+            targetCreated = !target.exists();
+            if (targetCreated && !target.mkdirs()) {
                 throw new java.io.IOException("无法创建目录: " + target);
             }
             listener.onProgress("解压", 0, 0);
@@ -276,7 +414,10 @@ public final class ComponentManager {
                 throw new java.io.IOException("安装校验失败，缺少 " + c.verifyPath);
             }
             listener.onDone("已安装到 " + target.getAbsolutePath());
+        } catch (PausedException e) {
+            listener.onPaused("下载", e.done, e.total);
         } catch (Exception e) {
+            if (targetCreated && target != null) deleteRecursively(target);
             AppLog.e(TAG, "安装失败", e);
             listener.onError(String.valueOf(e.getMessage()));
         }
@@ -303,14 +444,17 @@ public final class ComponentManager {
         try {
             String path = dir.getCanonicalPath();
             String filesDir = context.getFilesDir().getCanonicalPath();
-            for (String shared : new String[]{"usr", "home", "cache", ""}) {
-                if (path.equals(shared.isEmpty() ? filesDir : new File(filesDir, shared).getCanonicalPath())) {
-                    return true;
-                }
-            }
-            if (path.equals(filesDir)) return true;
-            // 任何位于 files/usr 或 files/home 之下的目录也按共享处理，只删清单条目
-            if (path.startsWith(new File(filesDir, "usr").getCanonicalPath())) return true;
+            if (!path.startsWith(filesDir + File.separator)) return true;
+            // files/usr 整棵子树与缓存目录属于运行环境，只能按 files 清单逐项清理
+            String usr = new File(filesDir, "usr").getCanonicalPath();
+            String cache = new File(filesDir, "cache").getCanonicalPath();
+            if (path.equals(usr) || path.startsWith(usr + File.separator)) return true;
+            if (path.equals(cache) || path.startsWith(cache + File.separator)) return true;
+            // files、files/home、files/home/components 自身不能被组件整体删除
+            String home = new File(filesDir, "home").getCanonicalPath();
+            String components = new File(home, "components").getCanonicalPath();
+            if (path.equals(filesDir) || path.equals(home) || path.equals(components)) return true;
+            // 其余位于 files/home 下的组件自有目录（如 home/components/<id>、home/ndk）可以整体删除
             return false;
         } catch (Exception e) {
             return true;
@@ -319,51 +463,149 @@ public final class ComponentManager {
 
     /** 删除操作是否安全（供界面判断是否显示删除按钮）。 */
     public static boolean canRemove(Context context, Component c) {
-        File dir = installDir(context, c);
-        return !isSharedDir(context, dir) || !c.files.isEmpty();
+        try {
+            File dir = installDir(context, c);
+            return !isSharedDir(context, dir) || !c.files.isEmpty();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     // ================= 下载 =================
 
-    private static File download(Context context, Component c, Listener listener) throws Exception {
+    private static String downloadName(Component c) {
+        String name = c.url.substring(c.url.lastIndexOf('/') + 1);
+        int query = name.indexOf('?');
+        if (query >= 0) name = name.substring(0, query);
+        int fragment = name.indexOf('#');
+        if (fragment >= 0) name = name.substring(0, fragment);
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) {
+            name = "component-" + c.id + ".bin";
+        }
+        return name;
+    }
+
+    /** 当前缓存进度：完整缓存或可续传的 .part 字节数；没有则 0。 */
+    public static long cachedBytes(Context context, Component c) {
+        try {
+            File cacheDir = new File(context.getCacheDir(), "components");
+            String name = downloadName(c);
+            File dest = new File(cacheDir, name);
+            if (c.size > 0 && dest.isFile() && dest.length() == c.size) return c.size;
+            File part = new File(cacheDir, name + ".part");
+            if (part.isFile()) {
+                long len = part.length();
+                return c.size > 0 ? Math.min(len, c.size) : len;
+            }
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    /** 未完成的断点字节数（仅 .part，不含已下载完整的缓存）；用于界面提示可继续下载。 */
+    public static long partialBytes(Context context, Component c) {
+        try {
+            File part = new File(new File(context.getCacheDir(), "components"),
+                    downloadName(c) + ".part");
+            if (!part.isFile()) return 0;
+            long len = part.length();
+            return c.size > 0 ? Math.min(len, c.size) : len;
+        } catch (Exception ignored) {
+            return 0;
+        }
+    }
+
+    private static File download(Context context, Component c, Listener listener,
+                                 DownloadControl control) throws Exception {
         File cacheDir = new File(context.getCacheDir(), "components");
         if (!cacheDir.exists() && !cacheDir.mkdirs()) {
             throw new java.io.IOException("无法创建缓存目录");
         }
-        String name = c.url.substring(c.url.lastIndexOf('/') + 1);
-        if (name.contains("?")) name = name.substring(0, name.indexOf('?'));
-        File dest = new File(cacheDir, name);
+        File dest = new File(cacheDir, downloadName(c));
+        File part = new File(cacheDir, dest.getName() + ".part");
 
         if (dest.length() > 0 && c.size > 0 && dest.length() == c.size) {
             listener.onProgress("下载", dest.length(), c.size);
             return dest;
         }
+        if (dest.exists() && !dest.delete()) {
+            AppLog.w(TAG, "清理旧缓存失败: " + dest);
+        }
+        long existing = part.isFile() ? part.length() : 0;
+        if (c.size > 0 && existing > c.size) {
+            if (!part.delete()) AppLog.w(TAG, "清理超长断点失败: " + part);
+            existing = 0;
+        }
+        if (c.size > 0 && existing == c.size) {
+            if (dest.exists()) dest.delete();
+            if (part.renameTo(dest)) return dest;
+            existing = 0;
+            part.delete();
+        }
 
         Exception last = null;
         for (String url : candidates(c.url)) {
             HttpURLConnection conn = null;
+            long done = existing;
+            long total = c.size;
             try {
-                listener.onProgress("下载", 0, c.size);
+                if (control != null && control.isPaused()) {
+                    throw new PausedException(done, total > 0 ? total : c.size);
+                }
+                listener.onProgress("下载", existing, c.size);
                 conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
                 conn.setRequestProperty("User-Agent", "wuminpy-components");
                 conn.setInstanceFollowRedirects(true);
+                boolean append = existing > 0;
+                if (append) conn.setRequestProperty("Range", "bytes=" + existing + "-");
+                if (control != null) control.attach(conn);
                 conn.connect();
 
                 int code = conn.getResponseCode();
-                if (code != 200) throw new java.io.IOException("HTTP " + code);
-
-                long total = conn.getContentLengthLong();
+                if (code == 206 && append) {
+                    long[] range = parseContentRange(conn.getHeaderField("Content-Range"));
+                    if (range[0] >= 0 && range[0] != existing) {
+                        throw new java.io.IOException("续传位置不一致: " + range[0] + " != " + existing);
+                    }
+                    if (range[1] > 0) {
+                        if (c.size > 0 && range[1] != c.size) {
+                            throw new java.io.IOException("续传总大小不符: " + range[1] + " != " + c.size);
+                        }
+                        if (total <= 0) total = range[1];
+                    }
+                } else if (code == 200) {
+                    // 服务端不支持 Range（或首次下载）：从头写入
+                    append = false;
+                    existing = 0;
+                    done = 0;
+                    long length = conn.getContentLengthLong();
+                    if (length > 0) {
+                        if (c.size > 0 && length != c.size) {
+                            throw new java.io.IOException("下载大小不符: " + length + " != " + c.size);
+                        }
+                        if (total <= 0) total = length;
+                    }
+                } else if (code == 416 && append) {
+                    throw new java.io.IOException("续传请求被拒绝(416)");
+                } else {
+                    throw new java.io.IOException("HTTP " + code);
+                }
+                if (control != null && control.isPaused()) {
+                    throw new PausedException(done, total > 0 ? total : c.size);
+                }
                 if (total <= 0) total = c.size;
 
                 try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                     OutputStream out = new BufferedOutputStream(new FileOutputStream(dest))) {
+                     OutputStream out = new BufferedOutputStream(new FileOutputStream(part, append))) {
                     byte[] buf = new byte[256 * 1024];
-                    long done = 0;
                     long lastTick = 0;
                     int read;
                     while ((read = in.read(buf)) > 0) {
+                        if (control != null && control.isPaused()) {
+                            throw new PausedException(done, total);
+                        }
                         out.write(buf, 0, read);
                         done += read;
                         long now = System.currentTimeMillis();
@@ -374,16 +616,63 @@ public final class ComponentManager {
                     }
                     listener.onProgress("下载", done, total);
                 }
+                if (control != null && control.isPaused()) {
+                    throw new PausedException(done, total);
+                }
+                if (dest.exists() && !dest.delete()) {
+                    throw new java.io.IOException("无法覆盖旧缓存: " + dest);
+                }
+                if (!part.renameTo(dest)) {
+                    throw new java.io.IOException("无法保存下载文件");
+                }
                 return dest;
+            } catch (PausedException e) {
+                throw e;
             } catch (Exception e) {
+                if (control != null && control.isPaused()) {
+                    throw new PausedException(done, total > 0 ? total : c.size);
+                }
                 last = e;
                 AppLog.w(TAG, "下载失败(" + url + "): " + e.getMessage());
-                if (dest.exists() && !dest.delete()) AppLog.w(TAG, "临时文件删除失败");
+                // 保留 .part 供后续续传；损坏或超长的断点丢弃
+                long len = part.isFile() ? part.length() : 0;
+                if (c.size > 0 && len > c.size) {
+                    part.delete();
+                    len = 0;
+                }
+                existing = len;
+                if (c.size > 0 && existing == c.size) {
+                    if (dest.exists()) dest.delete();
+                    if (part.renameTo(dest)) return dest;
+                    existing = 0;
+                    part.delete();
+                }
             } finally {
+                if (control != null) control.detach();
                 if (conn != null) conn.disconnect();
             }
         }
         throw new java.io.IOException("下载失败: " + (last == null ? "unknown" : last.getMessage()));
+    }
+
+    /** 解析 Content-Range: "bytes start-end/total"；无法解析时返回 {-1, -1}。 */
+    private static long[] parseContentRange(String header) {
+        long[] out = {-1, -1};
+        if (header == null) return out;
+        String value = header.trim();
+        if (value.regionMatches(true, 0, "bytes ", 0, 6)) value = value.substring(6).trim();
+        int slash = value.indexOf('/');
+        if (slash <= 0) return out;
+        String range = value.substring(0, slash).trim();
+        String length = value.substring(slash + 1).trim();
+        int dash = range.indexOf('-');
+        if (dash <= 0) return out;
+        try {
+            out[0] = Long.parseLong(range.substring(0, dash).trim());
+            if (!"*".equals(length)) out[1] = Long.parseLong(length);
+        } catch (NumberFormatException ignored) {
+        }
+        return out;
     }
 
     /** GitHub 直连慢时先走镜像。 */
@@ -416,7 +705,7 @@ public final class ComponentManager {
             while ((read = in.read(buf)) > 0) digest.update(buf, 0, read);
         }
         StringBuilder sb = new StringBuilder();
-        for (byte b : digest.digest()) sb.append(String.format("%02x", b));
+        for (byte b : digest.digest()) sb.append(String.format(Locale.US, "%02x", b));
         String actual = sb.toString();
         if (!actual.equalsIgnoreCase(c.sha256)) {
             throw new java.io.IOException("sha256 校验失败");
@@ -506,7 +795,9 @@ public final class ComponentManager {
             while ((entry = zin.getNextEntry()) != null) {
                 File out = new File(target, entry.getName());
                 String canonicalTarget = target.getCanonicalPath();
-                if (!out.getCanonicalPath().startsWith(canonicalTarget)) {
+                String canonicalOut = out.getCanonicalPath();
+                if (!canonicalOut.equals(canonicalTarget)
+                        && !canonicalOut.startsWith(canonicalTarget + File.separator)) {
                     throw new java.io.IOException("非法压缩包路径: " + entry.getName());
                 }
                 if (entry.isDirectory()) {
@@ -526,12 +817,21 @@ public final class ComponentManager {
     }
 
     private static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) deleteRecursively(child);
+        if (file == null) return;
+        boolean symlink = false;
+        try {
+            symlink = java.nio.file.Files.isSymbolicLink(file.toPath());
+        } catch (Exception ignored) {
         }
-        if (!file.delete()) AppLog.w(TAG, "删除失败: " + file);
+        if (!symlink && file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) deleteRecursively(child);
+            }
+        }
+        if (!file.delete() && (file.exists() || symlink)) {
+            AppLog.w(TAG, "删除失败: " + file);
+        }
     }
 
     // ================= 小工具 =================

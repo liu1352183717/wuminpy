@@ -7,6 +7,25 @@ import os
 import numpy as np
 
 DEFAULT_THRESHOLD = 0.8
+_cv2_module = None
+
+
+def _load_cv2():
+    """加载 OpenCV；首次失败时用 wumin_cv2_hook 预加载组件库后重试。"""
+    global _cv2_module
+    if _cv2_module is not None:
+        return _cv2_module
+    try:
+        import cv2
+    except (ImportError, OSError):
+        try:
+            import wumin_cv2_hook
+            wumin_cv2_hook.preload()
+        except Exception:
+            pass
+        import cv2
+    _cv2_module = cv2
+    return _cv2_module
 
 
 def _as_image(x):
@@ -18,7 +37,7 @@ def _as_image(x):
 
 def _imread_raw(path):
     """读图，保留 alpha 通道。"""
-    import cv2
+    cv2 = _load_cv2()
     img = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     if img is None:
         from PIL import Image
@@ -29,7 +48,7 @@ def _imread_raw(path):
 
 
 def _imread(path):
-    import cv2
+    cv2 = _load_cv2()
     img = cv2.imread(path, cv2.IMREAD_COLOR)
     if img is not None:
         return img
@@ -76,7 +95,7 @@ def find_image(image, template, threshold=DEFAULT_THRESHOLD, region="", max_resu
                scale_y_min=None, scale_y_max=None, steps=3,
                angle_min=0.0, angle_max=0.0, angle_steps=1):
     """模板匹配找图，返回 [{x, y, w, h, score}]。"""
-    import cv2
+    cv2 = _load_cv2()
     hay = _as_image(image)
     tpl_raw = _imread_raw(template) if not isinstance(template, np.ndarray) else template
     if tpl_raw is None:
@@ -109,7 +128,7 @@ def find_image(image, template, threshold=DEFAULT_THRESHOLD, region="", max_resu
 
     if alpha is not None and float(alpha.min()) < 250 and sx_lo == sx_hi == 1.0 and sy_lo == sy_hi == 1.0:
         # 透明背景模板：只比较 alpha>0 的像素，用带掩码的平方差
-        import cv2
+        cv2 = _load_cv2()
         # 只用完全不透明的核心像素，避免半透明边缘被背景色拉低分数
         core = alpha >= 250
         if int(core.sum()) < 10:
@@ -251,7 +270,7 @@ def find_image(image, template, threshold=DEFAULT_THRESHOLD, region="", max_resu
 
 def find_color(image, color, tolerance=10, region="", limit=10, mode="all"):
     """找色：返回匹配点。mode=first 返回第一个，all 返回最多 limit 个。"""
-    import cv2
+    cv2 = _load_cv2()
     img = _as_image(image)
     img, ox, oy = _crop(img, region)
     bgr = _hex_to_bgr(color).astype(np.int16)
@@ -296,7 +315,7 @@ def find_multi_color(image, points, tolerance=10, region="", limit=10):
     img, ox, oy = _crop(img, region)
     if not points:
         raise ValueError("points 不能为空")
-    import cv2
+    cv2 = _load_cv2()
     base_mask = None
     for dx, dy, color in points:
         bgr = _hex_to_bgr(color).astype(np.int16)
@@ -321,7 +340,7 @@ def find_multi_color(image, points, tolerance=10, region="", limit=10):
 def find_shape(image, template, threshold=0.85, region="", max_results=5,
                min_area_ratio=0.4, max_area_ratio=2.5):
     """轮廓形状匹配（Hu 矩）：对旋转、缩放不敏感，适合图标/按钮等明显形状。"""
-    import cv2
+    cv2 = _load_cv2()
     img = _as_image(image)
     img, ox, oy = _crop(img, region)
     tpl_raw = _imread_raw(template) if not isinstance(template, np.ndarray) else template
@@ -368,7 +387,7 @@ def find_shape(image, template, threshold=0.85, region="", max_results=5,
 def find_feature(image, template, method="SIFT", ratio=0.75, min_matches=6,
                  region="", ransac=3.0):
     """特征点匹配（SIFT/ORB + 单应）：支持旋转、缩放、拉伸、透视变形。"""
-    import cv2
+    cv2 = _load_cv2()
     img = _as_image(image)
     img, ox, oy = _crop(img, region)
     tpl_raw = _imread_raw(template) if not isinstance(template, np.ndarray) else template
@@ -471,7 +490,7 @@ def color_check(image, x, y, color, tolerance=10, region=""):
 
 def find_color_any(image, colors, tolerance=10, region="", limit=10):
     """多颜色匹配：同时找多种颜色，返回命中点及对应颜色。"""
-    import cv2
+    cv2 = _load_cv2()
     img = _as_image(image)
     img, ox, oy = _crop(img, region)
     if isinstance(colors, str):
@@ -494,7 +513,7 @@ def find_color_any(image, colors, tolerance=10, region="", limit=10):
 
 def find_color_regions(image, color, tolerance=10, region="", min_area=20, max_regions=10):
     """找色并聚类成连通区域（返回 bbox），适合找按钮/色块。"""
-    import cv2
+    cv2 = _load_cv2()
     img = _as_image(image)
     img, ox, oy = _crop(img, region)
     bgr = _hex_to_bgr(color).astype(np.int16)
