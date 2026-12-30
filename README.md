@@ -55,21 +55,23 @@ CPython 运行时包 `prefix-python3.14-arm64-v8a.zip` **只在换运行时的�
 截图都在真机上截的（PKR110 / Android 16），源文件在 `wuminpy/docs/screenshots/`。
 更多可运行的例子在 App 内「例子」页，源码在 `wuminpy/python/src/main/assets/example/`。
 
-## 仓库说明（请先读这一段）
+## Python 调用 Java 的性能
 
-本仓公开**应用层与 Python 框架源码**；低层原生桥接实现以预编译二进制提供：
+`wumin` 的 Java 桥接在 CPython 内走原生 JNI 快路径，常见调用的耗时在**微秒级**。在 Redmi Note 7 Pro（Android 10 / arm64-v8a）上使用 Benchmark 包实测：
 
-| 部分 | 形态 | 位置 |
-| --- | --- | --- |
-| 应用层：宿主、编辑器、终端、AI、自动化、插件 SDK、示例 | **源码** | `wuminpy/app`、`wuminpy/modules`、`wuminpy/plugins` 等 |
-| Python 框架包（`wumin`、`wumin.ui`、`wumin.auto`、`wumin.ai` …） | **源码** | `wuminpy/python/src/main/assets/python/` |
-| 桥接 Java 封装与插件 SDK | **源码** | `wuminpy/modules/bridge/` |
-| 原生桥接（`libwuminpy.so`、`libmerminal.so`、`assets/bin/*` 等） | **预编译二进制** | `wuminpy/python/src/main/jniLibs/`、`wuminpy/modules/feature/merminal/prebuilt/assets/` |
-| CPython 运行时（约 108 MB / 6400+ 文件） | **Release 附件** | 用 `wuminpy/tools/fetch_prefix.py` 拉取到 `prefix/` |
+| 场景 | 单次耗时 |
+| --- | --- |
+| 静态方法，无参数 | 约 1.3 µs |
+| 静态方法，2 个 int | 约 1.2 µs |
+| 实例方法，无参数 | 约 1.6 µs |
+| 创建 Java 对象 | 约 3.8 µs |
+| 返回 Java 对象 | 约 3.3 µs |
+| 批量 8 次调用（`wumin.batch`） | 约 10.5 µs（约 1.3 µs/次） |
 
-也就是说：可以直接阅读、修改应用层、Python 框架和示例，按插件 SDK 写插件；
-`wumin.bridge` / `wumin.proxy` / `wumin.jtypes` / `wumin.runtime` 等 Cython/C++ 底层实现
-不在此公开仓提供源码，使用随包预编译 `libwuminpy.so`。若修改底层原生桥接，需要对应的私有原生源码与工具链。
+- 自动解析和显式签名绑定都走 `FastInvoke` 快路径：优先命中本地调用点缓存，常用基本类型免装箱传递。
+- `wumin.batch` 合并 Python → Java 提交并复用已解析调用点；Java 仍逐项执行，某项失败会返回对应异常，后续项继续。
+- 对象构造、Java 返回值包装、字段读取和 Java → Python 回调也做了缓存与对 GC 友好的优化。
+- 以上是 Benchmark 包（非 debuggable）的测量值；Debug 包会受 ART CheckJNI 影响偏慢，不同设备和系统版本会有差异。
 
 ## 从源码构建
 

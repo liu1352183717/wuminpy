@@ -67,23 +67,29 @@ All screenshots are from a real device (PKR110 / Android 16); the originals live
 `wuminpy/docs/screenshots/`. More runnable examples are in the app's "Examples" tab,
 with sources under `wuminpy/python/src/main/assets/example/`.
 
-## About this repository (please read first)
+## Python → Java performance
 
-This repository publishes **application and Python framework sources**; the low-level native
-bridge is supplied as a prebuilt binary:
+The `wumin` Java bridge uses a native JNI fast path inside CPython; typical calls cost
+**microseconds**. Measured on a Redmi Note 7 Pro (Android 10 / arm64-v8a) with the Benchmark build:
 
-| Part | Form | Location |
-| --- | --- | --- |
-| Application layer: host, editor, terminal, AI, automation, plugin SDK, examples | **source** | `wuminpy/app`, `wuminpy/modules`, `wuminpy/plugins`, … |
-| Python framework packages (`wumin`, `wumin.ui`, `wumin.auto`, `wumin.ai`, …) | **source** | `wuminpy/python/src/main/assets/python/` |
-| Bridge Java wrappers and plugin SDK | **source** | `wuminpy/modules/bridge/` |
-| Native bridge (`libwuminpy.so`, `libmerminal.so`, `assets/bin/*`, etc.) | **prebuilt binaries** | `wuminpy/python/src/main/jniLibs/`, `wuminpy/modules/feature/merminal/prebuilt/assets/` |
-| CPython runtime (~108 MB / 6400+ files) | **release asset** | fetched into `prefix/` by `wuminpy/tools/fetch_prefix.py` |
+| Case | Per call |
+| --- | --- |
+| Static method, no arguments | ~1.3 µs |
+| Static method, 2 ints | ~1.2 µs |
+| Instance method, no arguments | ~1.6 µs |
+| Construct a Java object | ~3.8 µs |
+| Return a Java object | ~3.3 µs |
+| 8-call batch (`wumin.batch`) | ~10.5 µs (~1.3 µs/call) |
 
-In other words: you can read and modify the application layer, Python framework and examples,
-and write plugins against the SDK. The Cython/C++ implementation behind `wumin.bridge`,
-`wumin.proxy`, `wumin.jtypes` and `wumin.runtime` is not included as source in this public
-repository; builds use the bundled precompiled `libwuminpy.so`.
+- Automatic resolution and explicit signature binding both use the `FastInvoke` fast path:
+  local call-site caching first, with unboxed primitive arguments for common types.
+- `wumin.batch` merges the Python → Java submission and reuses resolved call sites; Java
+  still executes each item, returning the corresponding exception on failure and continuing
+  with the rest.
+- Object construction, Java return-value wrapping, field reads and Java → Python callbacks
+  also use caching and GC-friendly optimisations.
+- These are Benchmark-build (non-debuggable) numbers; Debug builds are slower because of ART
+  CheckJNI, and values vary by device and OS version.
 
 ## Building from source
 
