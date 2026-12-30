@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.repository == 'liu1352183717/wuminpy'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
